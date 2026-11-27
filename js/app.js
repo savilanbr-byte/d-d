@@ -1,8 +1,8 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261118c';
-import { crearSync, claveSegura } from './sync.js?v=20261118c';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261118c';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261118c';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261118c';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261127a';
+import { crearSync, claveSegura } from './sync.js?v=20261127a';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261127a';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261127a';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261127a';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -332,6 +332,20 @@ function vistaPin(id) {
 }
 
 /* ================= MI PERSONAJE ================= */
+// Estado de la solicitud de personaje de este dispositivo (lo que el jugador mandó al DM)
+function htmlMiSolicitud() {
+  const sid = ls.get('mesa-solicitud'); const s = sid ? (E.solicitudes || {})[sid] : null;
+  let borrador = null; try { borrador = JSON.parse(ls.get('mesa-creador') || 'null'); } catch (e) { /* nada */ }
+  if (s) return `<div class="carta carta-espera" style="--c:var(--oro)">${s.retratoSrc ? `<img class="carta-img" src="${s.retratoSrc}" alt="">` : '<span class="carta-img avatar-ini" aria-hidden="true">⌛</span>'}<div class="carta-txt"><div class="carta-nombre">${esc(s.ficha.nombre)}</div>
+    ${s.rechazo ? `<div class="carta-sub">El DM pidió cambios: «${esc(s.rechazo)}»</div><div class="fila" style="margin-top:8px"><button type="button" class="btn btn-peq btn-oro" data-accion="cr-abrir">Corregir</button>${botonConfirmar('cancelar-sol', 'Cancelar', 'sol-cancelar', '', 'btn btn-peq')}</div>` : `<div class="carta-sub">Esperando la aprobación del DM…</div><div class="fila" style="margin-top:8px"><button type="button" class="btn btn-peq" data-accion="cr-abrir">Editar</button>${botonConfirmar('cancelar-sol', 'Cancelar', 'sol-cancelar', '', 'btn btn-peq')}</div>`}</div></div>`;
+  return `<button type="button" class="carta carta-nueva" data-accion="cr-abrir"><span class="carta-img avatar-ini" aria-hidden="true">+</span><div class="carta-txt"><div class="carta-nombre">${borrador && !borrador.dm && (borrador.especie || borrador.clase) ? 'Seguir creando mi personaje' : 'Crear personaje'}</div><div class="carta-sub">Paso a paso: especie, clase, atributos y retrato</div></div></button>`;
+}
+// Cuando el DM aprueba la solicitud, el personaje aparece con el mismo id: se abre solo en este dispositivo
+function revisarSolicitud() {
+  const sid = ls.get('mesa-solicitud');
+  if (sid && F(sid).nombre) { ls.set('mesa-solicitud', ''); ls.set('mesa-creador', ''); ui.yo = sid; ls.set('mesa-yo', sid); ui.ver = sid; setTimeout(() => aviso(`¡El DM aprobó a ${F(sid).nombre}!`), 50); }
+}
+
 function vistaElegir() {
   const pjs = listaPj();
   return `<section class="columna">
@@ -340,7 +354,7 @@ function vistaElegir() {
       const f = F(id);
       return `<button type="button" class="carta" style="--c:${f.color}" data-accion="elegir" data-id="${esc(id)}">${avatar(id, 'carta-img')}<div class="carta-txt"><div class="carta-nombre">${esc(f.nombre)}</div><div class="carta-sub">${esc([f.raza, f.clase].filter(Boolean).join(' · '))}</div><span class="candado">${puedeVer(id) ? 'Abierto en este dispositivo' : 'Pide PIN'}</span></div></button>`;
     }).join('')}
-      <button type="button" class="carta carta-nueva" data-accion="pj-nuevo"><span class="carta-img avatar-ini" aria-hidden="true">+</span><div class="carta-txt"><div class="carta-nombre">Crear personaje</div><div class="carta-sub">Ficha nueva con su propio PIN</div></div></button>
+      ${htmlMiSolicitud()}
     </div>
   </section>`;
 }
@@ -524,7 +538,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261118c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261127a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -615,6 +629,387 @@ function htmlLibro(id) {
     ${legado.length ? `<p class="sub" style="margin-top:14px">Anotados en la ficha</p>${legado.map((c) => `<div class="conjuro"><b>${esc(c.nombre)}</b>${c.texto ? `<p>${esc(c.texto)}</p>` : ''}</div>`).join('')}` : ''}
     ${dm ? htmlDarConjuro(id) : ''}
   </section>`;
+}
+
+/* ================= CREADOR DE PERSONAJES (asistente paso a paso) =================
+   Datos del SRD en reglas/creador.json (se cargan al abrir el creador).
+   Lo que va armando el usuario vive en ui.cr y se guarda en este dispositivo ('mesa-creador').
+   Un jugador lo manda al DM: solicitudes/<id> = { ts, ficha, estado, retratoSrc, rechazo }; el DM aprueba o pide cambios.
+   Opciones propias del DM: creador/especies/<id>, creador/trasfondos/<id>; ilustraciones: creador/img/<clave> = id de imagen. */
+let datosCreador = null; let cargandoCreador = false;
+function cargarCreador() {
+  if (datosCreador || cargandoCreador) return;
+  cargandoCreador = true;
+  fetch('reglas/creador.json?v=20261127a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+}
+const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
+const ATR_HAB = Object.fromEntries(HABILIDADES);
+const COSTE_PUNTOS = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+const ALINEAMIENTOS = ['Legal bueno', 'Neutral bueno', 'Caótico bueno', 'Legal neutral', 'Neutral', 'Caótico neutral', 'Legal malvado', 'Neutral malvado', 'Caótico malvado'];
+
+// Emblemas propios (líneas simples) para guiar la elección; el DM puede cambiarlos por ilustraciones de su Biblioteca
+const EMBLEMAS = {
+  'c:Bárbaro': '<path d="M12 3v18"/><path d="M12 5c-4 0-6.5 2.2-7.5 6 3.2.2 5.6-.9 7.5-2.6M12 5c4 0 6.5 2.2 7.5 6-3.2.2-5.6-.9-7.5-2.6"/>',
+  'c:Bardo': '<circle cx="8.5" cy="15.5" r="4.5"/><path d="M11.7 12.3L19 5M17 3l4 4M8.5 15.5h.01"/>',
+  'c:Brujo': '<path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2v2M12 20v2"/>',
+  'c:Clérigo': '<circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2L19 19M5 19l2.8-2.8M16.2 7.8L19 5"/>',
+  'c:Druida': '<path d="M5 19C5 9.5 11 4 20 4c0 9-5.5 15-15 15z"/><path d="M5 19l9-9"/>',
+  'c:Explorador': '<path d="M6 3c7.5 3 7.5 15 0 18M6 3v18M4 12h16M17 9l3 3-3 3"/>',
+  'c:Guerrero': '<path d="M14.5 3.5L20.5 3 20 9 9.5 19.5l-5-5z"/><path d="M7 17l-3.5 3.5M5.5 12.5l6 6"/>',
+  'c:Hechicero': '<path d="M12 2.5c1 4.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-3 2-4.5 2-6.5 1.2 1 2.2 2.2 2.2 4.2 1.2-2.4 1.6-5.4 1.3-8.7z"/>',
+  'c:Mago': '<path d="M3.5 20.5h17M6 20.5L12 3l6 17.5"/><path d="M9.5 13h5M15 6.5l1.2-1.2M17.5 9h1.5"/>',
+  'c:Monje': '<circle cx="12" cy="12" r="9"/><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9"/><circle cx="12" cy="7.5" r=".8"/><circle cx="12" cy="16.5" r=".8"/>',
+  'c:Paladín': '<path d="M12 2.5l8 3v6c0 5.2-3.6 8.6-8 10-4.4-1.4-8-4.8-8-10v-6z"/><path d="M12 7v10M8 11h8"/>',
+  'c:Pícaro': '<path d="M19.5 4.5L9 15"/><path d="M19.5 4.5l-.8 4.2-8.2 7.8M19.5 4.5l-4.2.8M7 13l4 4M4.5 19.5L8 16"/>',
+  'e:Dracónido': '<path d="M3 17.5c3-.6 5.5-3.6 6.2-7.8l3.1 3 1.8-5.2 2.4 4 4.5-3.2c-.6 5.4-3.8 9.6-9 10.4-3.3.5-6.4-.1-9-1.2z"/><circle cx="14.5" cy="13.5" r=".8"/>',
+  'e:Elfo': '<path d="M8.5 4c-3 2-4.2 6.2-3.2 10.2.8 3 3 5.3 6 6.3 1-2 1.2-4.2.3-6.3L20.5 2.5C16 2.5 11.8 2.7 8.5 4z"/>',
+  'e:Enano': '<path d="M4 4.5h11v5H4z"/><path d="M9.5 9.5v11M15 7h4.5"/>',
+  'e:Gnomo': '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  'e:Goliat': '<path d="M2 20.5l7-12.5 4 6.5 3-4.5 6 10.5z"/><path d="M9 8l1.6 2.6"/>',
+  'e:Humano': '<circle cx="12" cy="7" r="3.5"/><path d="M4.5 21c1-5.2 4-7.6 7.5-7.6s6.5 2.4 7.5 7.6"/>',
+  'e:Mediano': '<path d="M12 8c4 0 6.5 3 6.5 6.2S15 21 12 21s-6.5-3.6-6.5-6.8S8 8 12 8z"/><path d="M6.5 8.5C7.6 6 9.7 4.8 12 4.8s4.4 1.2 5.5 3.7M12 4.8V2.5"/>',
+  'e:Orco': '<path d="M5 9.5C5 6 8 3.5 12 3.5S19 6 19 9.5v4c0 4.2-3.1 7.5-7 7.5s-7-3.3-7-7.5z"/><path d="M9 17.5v-3M15 17.5v-3M9.5 10.5h.01M14.5 10.5h.01"/>',
+  'e:Tiefling': '<path d="M8 8.5C5.8 6.8 5 4.2 6 2c2 1.8 3.8 3 5 5M16 8.5c2.2-1.7 3-4.3 2-6.5-2 1.8-3.8 3-5 5"/><path d="M6.8 14a5.2 5.2 0 0 0 10.4 0c0-3.2-2.3-5.6-5.2-5.6S6.8 10.8 6.8 14z"/>',
+  't:Acólito': '<path d="M12 2.5c1.2 1.6 1.2 3 0 4.2-1.2-1.2-1.2-2.6 0-4.2z"/><path d="M9.5 8h5v13h-5z"/><path d="M7 21h10"/>',
+  't:Criminal': '<path d="M3 9.5c3-2 6-2.5 9-2.5s6 .5 9 2.5c-.5 4.5-3 7-6 7-1.4 0-2.3-1-3-2.2-.7 1.2-1.6 2.2-3 2.2-3 0-5.5-2.5-6-7z"/><path d="M7.5 11h2M14.5 11h2"/>',
+  't:Erudito': '<path d="M6 3.5h11a2 2 0 0 1 2 2V17H8a2 2 0 0 0-2 2V3.5z"/><path d="M6 19a2 2 0 0 0 2 2h11V17M10 8h6M10 11.5h6"/>',
+  't:Soldado': '<path d="M12 2.5l8 3v6c0 5.2-3.6 8.6-8 10-4.4-1.4-8-4.8-8-10v-6z"/><path d="M9 9l6 6M15 9l-6 6"/>',
+};
+const COLOR_OPCION = { 'c:Bárbaro': '#b5542f', 'c:Bardo': '#b34f8a', 'c:Brujo': '#6f4bb0', 'c:Clérigo': '#c9a24a', 'c:Druida': '#4f8f4a', 'c:Explorador': '#3f7f62', 'c:Guerrero': '#8a6a45', 'c:Hechicero': '#c2553a', 'c:Mago': '#3f63a8', 'c:Monje': '#3d8a8f', 'c:Paladín': '#b08b2e', 'c:Pícaro': '#4b4f5c',
+  'e:Dracónido': '#a8462f', 'e:Elfo': '#4f8f4a', 'e:Enano': '#8a6a45', 'e:Gnomo': '#3d8a8f', 'e:Goliat': '#6d7280', 'e:Humano': '#9a7b4f', 'e:Mediano': '#7a8f3f', 'e:Orco': '#5c7a3d', 'e:Tiefling': '#8a2f4a',
+  't:Acólito': '#c9a24a', 't:Criminal': '#4b4f5c', 't:Erudito': '#3f63a8', 't:Soldado': '#8a3a2f' };
+// Una línea propia (no del SRD) para orientar al jugador
+const RESUMEN_OPCION = {
+  'c:Bárbaro': 'Furia y resistencia: aguanta golpes y los devuelve más fuerte.', 'c:Bardo': 'Música y palabras con magia: apoya, engaña y encanta.', 'c:Brujo': 'Magia pactada con un ser poderoso: pocos conjuros, muy potentes.',
+  'c:Clérigo': 'Poder divino: sana, protege y castiga.', 'c:Druida': 'Magia de la naturaleza: plantas, bestias y elementos.', 'c:Explorador': 'Rastreador y cazador: arco, terreno y algo de magia natural.',
+  'c:Guerrero': 'Maestro de las armas y las armaduras: sencillo y sólido.', 'c:Hechicero': 'Magia innata en la sangre: pocos conjuros que se pueden moldear.', 'c:Mago': 'Estudioso de la magia: la lista de conjuros más amplia.',
+  'c:Monje': 'Artes marciales y disciplina: rápido y sin armadura.', 'c:Paladín': 'Guerrero sagrado: armadura pesada, juramentos y curación.', 'c:Pícaro': 'Sigilo y precisión: golpes furtivos y muchas habilidades.',
+  'e:Dracónido': 'Descendientes de dragones, con aliento elemental.', 'e:Elfo': 'Longevos y feéricos, con sentidos agudos.', 'e:Enano': 'Duros como la piedra, resistentes al veneno.',
+  'e:Gnomo': 'Pequeños, astutos y mágicos.', 'e:Goliat': 'Altísimos, con poderes de gigante.', 'e:Humano': 'Versátiles y ambiciosos.', 'e:Mediano': 'Pequeños, valientes y con suerte.',
+  'e:Orco': 'Incansables y difíciles de derribar.', 'e:Tiefling': 'Marcados por un legado de otros planos.',
+  't:Acólito': 'Creciste al servicio de un templo.', 't:Criminal': 'Sobreviviste al margen de la ley.', 't:Erudito': 'Pasaste años entre libros.', 't:Soldado': 'Te formaste en un ejército.',
+};
+function ilustracion(clave, nombre, clase = 'cr-ilu') {
+  const img = ((E.creador || {}).img || {})[clave];
+  if (img && srcDe(img)) return `<img class="${clase}" src="${srcDe(img)}" alt="">`;
+  const c = COLOR_OPCION[clave] || '#6d6250';
+  const trazo = EMBLEMAS[clave];
+  return `<span class="${clase} cr-emblema" style="--c:${c}" aria-hidden="true">${trazo ? `<svg viewBox="0 0 24 24">${trazo}</svg>` : `<b>${esc((nombre || '?').slice(0, 2))}</b>`}</span>`;
+}
+
+// Opciones (SRD + las del DM)
+const especiesCr = () => [...(datosCreador ? datosCreador.especies : []), ...Object.entries((E.creador || {}).especies || {}).filter(([, x]) => x && x.nombre).map(([k, x]) => ({ ...x, propio: k }))];
+const trasfondosCr = () => [...(datosCreador ? datosCreador.trasfondos : []), ...Object.entries((E.creador || {}).trasfondos || {}).filter(([, x]) => x && x.nombre).map(([k, x]) => ({ ...x, propio: k }))];
+const crEsp = () => especiesCr().find((x) => x.nombre === ui.cr.especie) || null;
+const crCla = () => (datosCreador ? datosCreador.clases.find((x) => x.nombre === ui.cr.clase) : null) || null;
+const crTra = () => trasfondosCr().find((x) => x.nombre === ui.cr.trasfondo) || null;
+const claveOp = (tipo, x) => `${tipo}:${x.propio ? 'p-' + x.propio : x.nombre}`;
+
+function nuevoCreador(dm) {
+  return { dm: !!dm, paso: 0, especie: '', opcionEspecie: '', clase: '', trasfondo: '', base: { FUE: 8, DES: 8, CON: 8, INT: 8, SAB: 8, CAR: 8 }, bonoModo: '21', bono2: '', bono1: '', habilidades: [], habEspecie: '', equipoClase: 'A', equipoTrasfondo: 'A', trucos: [], conjuros: [],
+    ap: { sexo: '', edad: '', altura: '', complexion: '', piel: '', pelo: '', ojos: '', rasgos: '', ropa: '', expresion: '', estilo: 'Pintura de fantasía' }, id: { nombre: '', epiteto: '', alineamiento: '', personalidad: '', objetivo: '', historia: '', cita: '', pin: '', color: '' }, retratoSrc: '', solicitud: null };
+}
+function guardarCr() { try { ls.set('mesa-creador', JSON.stringify(ui.cr)); } catch (e) { /* sin espacio */ } }
+function abrirCreador(dm) {
+  let previo = null; try { previo = JSON.parse(ls.get('mesa-creador') || 'null'); } catch (e) { /* nada */ }
+  ui.cr = previo && !!previo.dm === !!dm ? { ...nuevoCreador(dm), ...previo } : nuevoCreador(dm);
+  cargarCreador(); guardarCr();
+}
+
+// Cálculos
+const bonosTrasfondo = (cr = ui.cr) => {
+  const t = trasfondosCr().find((x) => x.nombre === cr.trasfondo); const b = {};
+  if (!t) return b;
+  const at = t.atributos || [];
+  if (cr.bonoModo === '111') { for (const a of at) b[a] = (b[a] || 0) + 1; } else { if (at.includes(cr.bono2)) b[cr.bono2] = 2; if (at.includes(cr.bono1) && cr.bono1 !== cr.bono2) b[cr.bono1] = (b[cr.bono1] || 0) + 1; }
+  return b;
+};
+const atributosFinales = (cr = ui.cr) => { const b = bonosTrasfondo(cr); return Object.fromEntries(ATRIBUTOS.map((a) => [a, (+cr.base[a] || 8) + (b[a] || 0)])); };
+const puntosGastados = (cr = ui.cr) => ATRIBUTOS.reduce((s, a) => s + (COSTE_PUNTOS[cr.base[a]] ?? 0), 0);
+const modDeValor = (v) => Math.floor((v - 10) / 2);
+const habilidadesTrasfondo = () => (crTra() ? crTra().habilidades || [] : []).filter((h) => ATR_HAB[h]);
+const opcionesHabClase = () => { const c = crCla(); if (!c) return []; const op = c.habilidades.opciones[0] === '*' ? HABILIDADES.map(([h]) => h) : c.habilidades.opciones; return op.filter((h) => ATR_HAB[h]); };
+const habEspecieOpciones = () => { const e = crEsp(); if (!e) return null; const r = (e.rasgos || []).map((x) => x.nombre); if (r.includes('Diestro')) return HABILIDADES.map(([h]) => h); if (r.includes('Sentidos agudos')) return ['Percepción', 'Perspicacia', 'Supervivencia']; return null; };
+const lanzadorCr = () => { const c = crCla(); return c && c.lanzador ? c.lanzador : null; };
+const nConjuros1 = () => { const l = lanzadorCr(); if (!l) return 0; return ui.cr.clase === 'Mago' ? 6 : l.preparados; };
+function pasosCr() {
+  const p = [['especie', 'Especie'], ['clase', 'Clase'], ['trasfondo', 'Trasfondo'], ['atributos', 'Atributos'], ['habilidades', 'Habilidades'], ['equipo', 'Equipo']];
+  if (lanzadorCr()) p.push(['conjuros', 'Conjuros']);
+  p.push(['apariencia', 'Apariencia'], ['identidad', 'Identidad'], ['resumen', 'Resumen']);
+  return p;
+}
+// Qué falta para pasar de cada paso
+function faltaEnPaso(k) {
+  const cr = ui.cr;
+  if (k === 'especie') return !cr.especie ? 'Elige una especie' : crEsp() && (crEsp().opciones || []).length && !cr.opcionEspecie ? `Elige ${crEsp().tituloOpciones ? 'una opción de ' + crEsp().tituloOpciones.toLowerCase() : 'tu linaje'}` : '';
+  if (k === 'clase') return cr.clase ? '' : 'Elige una clase';
+  if (k === 'trasfondo') return cr.trasfondo ? '' : 'Elige un trasfondo';
+  if (k === 'atributos') { const g = puntosGastados(); if (g > 27) return 'Te pasaste de los 27 puntos'; if (cr.bonoModo === '21' && (!cr.bono2 || !cr.bono1 || cr.bono1 === cr.bono2)) return 'Elige qué atributo sube +2 y cuál +1 (distintos)'; return ''; }
+  if (k === 'habilidades') { const c = crCla(); const n = c ? c.habilidades.n : 0; if (cr.habilidades.length !== n) return `Elige ${n} habilidad${n === 1 ? '' : 'es'} de tu clase`; if (habEspecieOpciones() && !cr.habEspecie) return 'Elige la habilidad que te da tu especie'; return ''; }
+  if (k === 'conjuros') { const l = lanzadorCr(); if (!l) return ''; if (!catalogoConj) return 'Cargando conjuros…'; if (cr.trucos.length !== l.trucos) return `Elige ${l.trucos} truco${l.trucos === 1 ? '' : 's'}`; if (cr.conjuros.length !== nConjuros1()) return `Elige ${nConjuros1()} conjuro${nConjuros1() === 1 ? '' : 's'} de nivel 1`; return ''; }
+  if (k === 'identidad') { if (!cr.id.nombre.trim()) return 'Ponle nombre'; if (!pin4(cr.id.pin)) return 'El PIN debe tener 4 números'; if (pinOcupado(cr.id.pin, cr.solicitud)) return 'Ese PIN ya lo usa otro personaje'; return ''; }
+  return '';
+}
+const pinOcupado = (pin, excepto) => pin === (E.campana || {}).pinDM || listaPj().some(([, p]) => p.ficha.pin === pin) || Object.entries(E.solicitudes || {}).some(([k, s]) => k !== excepto && s && s.ficha && s.ficha.pin === pin);
+
+// Convierte un texto de equipo inicial («cota de malla, 8 jabalinas, … y 4 po») en objetos del inventario y monedas
+function equipoDesdeTexto(texto, claseNombre) {
+  const objetos = []; const monedas = {};
+  const armas = [...ARMAS].sort((a, b) => b.nombre.length - a.nombre.length);
+  const armaduras = [...ARMADURAS].sort((a, b) => b.nombre.length - a.nombre.length);
+  let armEquipada = false; let escEquipado = false;
+  for (const parte of String(texto || '').split(/,\s*|\s+y\s+(?=\d|[a-záéíóúñ])/i).map((x) => x.trim()).filter(Boolean)) {
+    const mon = parte.match(/^(\d+)\s*(pc|pp|pe|po|ppt)$/i);
+    if (mon) { monedas[mon[2].toLowerCase()] = (monedas[mon[2].toLowerCase()] || 0) + +mon[1]; continue; }
+    const m = parte.match(/^(\d+)\s+(.*)$/); const cant = m ? +m[1] : 1; const nombre = (m ? m[2] : parte).trim(); const t = norm(nombre);
+    const arma = armas.find((a) => t.startsWith(norm(a.nombre)));
+    const armd = armaduras.find((a) => t.startsWith(norm(a.nombre)));
+    if (arma) objetos.push({ nombre: arma.nombre, clase: 'arma', cantidad: cant, equipado: true, magia: 0, ref: arma.nombre, dado: arma.dado, tipo: arma.tipo, dist: arma.dist, sutil: arma.sutil, ligera: arma.ligera, versatil: arma.versatil, arrojadiza: arma.arrojadiza, props: arma.props, maestria: arma.maestria, competente: competenteCon(claseNombre, arma), extra: '' });
+    else if (armd && armd.tipo === 'escudo') { objetos.push({ nombre: 'Escudo', clase: 'escudo', cantidad: 1, equipado: !escEquipado, magia: 0, ref: 'Escudo' }); escEquipado = true; }
+    else if (armd) { objetos.push({ nombre: armd.nombre, clase: 'armadura', cantidad: 1, equipado: !armEquipada, magia: 0, ref: armd.nombre, base: armd.base, des: armd.des, tipoArm: armd.tipo, sigilo: !!armd.sigilo, fuerza: armd.fuerza || '' }); armEquipada = true; }
+    else objetos.push({ nombre: nombre.charAt(0).toUpperCase() + nombre.slice(1), clase: 'objeto', cantidad: cant, equipado: false, magia: 0, bonoCA: 0, nota: '' });
+  }
+  return { objetos, monedas };
+}
+const textoEquipo = (lista, letra) => ((lista || []).find((e) => e.letra === letra) || (lista || [])[0] || { texto: '' }).texto;
+
+function descripcionRetrato(cr = ui.cr) {
+  const a = cr.ap; const e = crEsp(); const op = cr.opcionEspecie;
+  const quien = [a.sexo, cr.especie ? cr.especie.toLowerCase() : '', op && e && e.tituloOpciones ? `(${op.toLowerCase()})` : op ? `(${op.toLowerCase()})` : '', cr.clase ? cr.clase.toLowerCase() : ''].filter(Boolean).join(' ');
+  const det = [a.edad && `edad: ${a.edad}`, a.altura && `altura: ${a.altura}`, a.complexion && `complexión: ${a.complexion}`, a.piel && `piel: ${a.piel}`, a.pelo && `cabello: ${a.pelo}`, a.ojos && `ojos: ${a.ojos}`, a.rasgos && `rasgos distintivos: ${a.rasgos}`, a.ropa && `vestimenta: ${a.ropa}`, a.expresion && `expresión: ${a.expresion}`].filter(Boolean);
+  return `Retrato de un personaje de un juego de rol de fantasía medieval: ${quien || 'aventurero'}${cr.id.nombre ? `, llamado ${cr.id.nombre}` : ''}.${det.length ? ' ' + det.join('; ') + '.' : ''} Estilo: ${a.estilo || 'pintura de fantasía'}. Plano de busto, mirando hacia el espectador, fondo sencillo y oscuro, iluminación dramática, sin texto ni marco. Formato cuadrado.`;
+}
+
+// Ficha y estado finales a partir del asistente
+function construirPersonaje(cr = ui.cr) {
+  const c = crCla(); const e = crEsp(); const t = crTra(); const at = atributosFinales(cr); const m = (a) => modDeValor(at[a]);
+  const comp = 2; const lan = c && c.lanzador;
+  const pv = (c ? c.dado : 8) + m('CON') + (e && (e.rasgos || []).some((r) => r.nombre === 'Aguante enano') ? 1 : 0);
+  const habs = [...new Set([...habilidadesTrasfondo(), ...cr.habilidades, ...(cr.habEspecie ? [cr.habEspecie] : [])])];
+  const rasgos = [
+    ...(e ? (e.rasgos || []).map((r) => ({ nombre: r.nombre, texto: r.texto })) : []),
+    ...(cr.opcionEspecie ? [{ nombre: `${e && e.tituloOpciones ? e.tituloOpciones.replace(/s$/, '') : 'Linaje'}: ${cr.opcionEspecie}`, texto: ((e && e.opciones) || []).find((o) => o.nombre === cr.opcionEspecie)?.texto || '' }] : []),
+    ...(c ? c.rasgos.filter((r) => r.nombre !== 'Lanzamiento de conjuros').map((r) => ({ nombre: r.nombre, texto: r.texto })) : []),
+    ...(t && t.dote ? [{ nombre: `Dote: ${t.dote}`, texto: 'Dote de origen de tu trasfondo (consulta el capítulo «Dotes» en Reglas).' }] : []),
+  ];
+  const recursos = [];
+  if (c && c.nombre === 'Bárbaro') recursos.push({ id: 'furia', nombre: 'Furia', max: +((c.nivel1 || {})['N.º de furias']) || 2, recarga: 'largo', detalle: `Daño por furia ${(c.nivel1 || {})['Daño por furia'] || '+2'}` });
+  if (c && c.nombre === 'Guerrero') recursos.push({ id: 'tomar-aliento', nombre: 'Tomar aliento', max: +((c.nivel1 || {})['Tomar aliento']) || 2, recarga: 'corto', detalle: 'Recuperas 1d10 + nivel PV' });
+  if (c && c.nombre === 'Paladín') recursos.push({ id: 'imponer-manos', nombre: 'Imponer las manos', max: 5, recarga: 'largo', detalle: 'Reserva de PV para curar' });
+  if (c && c.nombre === 'Bardo') recursos.push({ id: 'inspiracion', nombre: 'Inspiración bárdica', max: Math.max(1, m('CAR')), recarga: 'largo', detalle: `Dado ${(c.nivel1 || {})['Dado bárdico'] || 'd6'}` });
+  const apariencia = [cr.ap.edad && `Edad: ${cr.ap.edad}`, cr.ap.altura && `Altura: ${cr.ap.altura}`, cr.ap.complexion && `Complexión: ${cr.ap.complexion}`, cr.ap.piel && `Piel: ${cr.ap.piel}`, cr.ap.pelo && `Cabello: ${cr.ap.pelo}`, cr.ap.ojos && `Ojos: ${cr.ap.ojos}`, cr.ap.rasgos && `Rasgos: ${cr.ap.rasgos}`, cr.ap.ropa && `Vestimenta: ${cr.ap.ropa}`].filter(Boolean).join('. ');
+  const usados = listaPj().map(([, p]) => p.ficha.color);
+  const ficha = {
+    ...fichaVacia(cr.id.color || COLORES.find((x) => !usados.includes(x)) || COLORES[0]),
+    nombre: cr.id.nombre.trim(), epiteto: cr.id.epiteto.trim(), raza: [cr.especie, cr.opcionEspecie].filter(Boolean).join(' · '), clase: cr.clase, subclase: '', nivel: 1,
+    edad: cr.ap.edad, genero: cr.ap.sexo, alineamiento: cr.id.alineamiento, origen: cr.trasfondo, pin: cr.id.pin,
+    pvMax: Math.max(1, pv), ca: 10 + m('DES'), caNota: '', caBase: c && c.nombre === 'Bárbaro' ? 10 + m('DES') + m('CON') : c && c.nombre === 'Monje' ? 10 + m('DES') + m('SAB') : '',
+    velocidad: e ? (e.velocidad || '9 m') : '9 m', iniciativa: conSigno(m('DES')), competencia: '+2',
+    cd: lan ? String(8 + comp + m(lan.aptitud)) : '', ataqueConjuro: lan ? conSigno(comp + m(lan.aptitud)) : '',
+    atributos: at, espacios: lan && lan.espacios ? { n1: lan.espacios } : {},
+    salvaciones: (c ? c.salvaciones : []).map((a) => ({ nombre: NOMBRE_ATRIBUTO[a], valor: conSigno(m(a) + comp) })),
+    habilidades: habs.map((h) => ({ nombre: h, valor: conSigno(m(ATR_HAB[h]) + comp) })),
+    ataques: [], trucos: [], conjuros: [], rasgos, recursos, equipo: [], hitos: [],
+    apariencia, personalidad: cr.id.personalidad, historia: cr.id.historia, objetivo: cr.id.objetivo, cita: cr.id.cita, orden: Date.now(),
+  };
+  const eqC = equipoDesdeTexto(textoEquipo(c && c.equipo, cr.equipoClase), cr.clase);
+  const eqT = equipoDesdeTexto(textoEquipo(t && t.equipo, cr.equipoTrasfondo), cr.clase);
+  const objetos = {}; let i = 0;
+  for (const o of [...eqC.objetos, ...eqT.objetos]) { if (o.clase === 'armadura' && Object.values(objetos).some((x) => x.clase === 'armadura' && x.equipado)) o.equipado = false; if (o.clase === 'escudo' && Object.values(objetos).some((x) => x.clase === 'escudo' && x.equipado)) o.equipado = false; objetos[`o${Date.now().toString(36)}${i}`] = { ...o, orden: Date.now() + i }; i++; }
+  const monedas = {}; for (const mo of [eqC.monedas, eqT.monedas]) for (const [k, v] of Object.entries(mo)) monedas[k] = (monedas[k] || 0) + v;
+  const libro = {}; i = 0;
+  for (const nombre of [...cr.trucos, ...cr.conjuros]) { const cj = (catalogoConj || []).find((x) => x.nombre === nombre); if (!cj) continue; const { clases, ...copia } = cj; libro[`cj${Date.now().toString(36)}${i}`] = { ...copia, orden: Date.now() + i }; i++; }
+  const estado = { pv: ficha.pvMax, oro: monedas.po || 0, monedas, objetos, libro, notas: '' };
+  return { ficha, estado };
+}
+
+/* ---------- pasos ---------- */
+const tarjetaOpcion = (tipo, x, elegido, accion, extra = '') => `<button type="button" class="cr-carta${elegido ? ' elegida' : ''}" data-accion="${accion}" data-n="${esc(x.nombre)}" aria-pressed="${elegido}">
+  ${ilustracion(claveOp(tipo, x), x.nombre)}<span class="cr-carta-txt"><b>${esc(x.nombre)}</b>${x.propio ? ' <span class="chip">De tu mundo</span>' : ''}<small>${esc(x.resumen || RESUMEN_OPCION[`${tipo}:${x.nombre}`] || x.descripcion || '')}</small>${extra}</span></button>`;
+
+function pasoEspecie() {
+  const e = crEsp(); const lista = especiesCr();
+  return `<p class="cr-guia">Tu especie define cómo es tu cuerpo y qué dones trae de nacimiento.</p>
+  <div class="cr-cartas">${lista.map((x) => tarjetaOpcion('e', x, ui.cr.especie === x.nombre, 'cr-especie', `<small class="tenue">${esc([x.tamano ? x.tamano.split('(')[0].trim() : '', x.velocidad].filter(Boolean).join(' · '))}</small>`)).join('')}</div>
+  ${e ? `<section class="cr-detalle">${ilustracion(claveOp('e', e), e.nombre, 'cr-ilu grande')}<div><h3>${esc(e.nombre)}</h3><p class="tenue" style="margin:0 0 6px">${esc([e.tipo, e.tamano, e.velocidad && 'Velocidad ' + e.velocidad].filter(Boolean).join(' · '))}</p>
+    ${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}${(e.rasgos || []).map((r) => `<div class="rasgo"><b>${esc(r.nombre)}</b><p>${esc(r.texto)}</p></div>`).join('')}
+    ${(e.opciones || []).length ? `<p class="sub">${esc(e.tituloOpciones || 'Elige uno')}</p><div class="cr-opciones">${e.opciones.map((o) => `<button type="button" class="cr-op${ui.cr.opcionEspecie === o.nombre ? ' elegida' : ''}" data-accion="cr-opesp" data-n="${esc(o.nombre)}" aria-pressed="${ui.cr.opcionEspecie === o.nombre}"><b>${esc(o.nombre)}</b>${o.texto ? `<small>${esc(o.texto.length > 220 ? o.texto.slice(0, 220) + '…' : o.texto)}</small>` : ''}</button>`).join('')}</div>` : ''}</div></section>` : ''}`;
+}
+function pasoClase() {
+  const c = crCla();
+  return `<p class="cr-guia">Tu clase es tu oficio de aventurero: cómo peleas y qué sabes hacer.</p>
+  <div class="cr-cartas">${datosCreador.clases.map((x) => tarjetaOpcion('c', x, ui.cr.clase === x.nombre, 'cr-clase', `<small class="tenue">d${x.dado} · ${esc(x.principal)}${x.lanzador ? ' · magia' : ''}</small>`)).join('')}</div>
+  ${c ? `<section class="cr-detalle">${ilustracion(claveOp('c', c), c.nombre, 'cr-ilu grande')}<div><h3>${esc(c.nombre)}</h3>
+    <ul class="lista"><li><span>Característica principal</span><span class="val">${esc(c.principal)}</span></li><li><span>Puntos de golpe</span><span class="val">d${c.dado} por nivel</span></li><li><span>Salvaciones</span><span class="val">${c.salvaciones.map((a) => NOMBRE_ATRIBUTO[a]).join(', ')}</span></li><li><span>Armas</span><span class="val">${esc(c.armas)}</span></li><li><span>Armaduras</span><span class="val">${esc(c.armaduras)}</span></li>${c.lanzador ? `<li><span>Magia</span><span class="val">${NOMBRE_ATRIBUTO[c.lanzador.aptitud] || ''}${c.lanzador.trucos ? ` · ${c.lanzador.trucos} trucos` : ''} · ${c.lanzador.espacios} espacio${c.lanzador.espacios === 1 ? '' : 's'}</span></li>` : ''}</ul>
+    <p class="sub">Rasgos de nivel 1</p>${c.rasgos.map((r) => `<details class="pl-perfil"><summary>${esc(r.nombre)}</summary><p class="conj-texto">${esc(r.texto)}</p></details>`).join('')}</div></section>` : ''}`;
+}
+function pasoTrasfondo() {
+  const t = crTra();
+  return `<p class="cr-guia">Tu trasfondo es lo que hacías antes de la aventura: sube tus atributos y te da habilidades, una dote y equipo.</p>
+  <div class="cr-cartas">${trasfondosCr().map((x) => tarjetaOpcion('t', x, ui.cr.trasfondo === x.nombre, 'cr-trasfondo', `<small class="tenue">${(x.atributos || []).join(' · ')}</small>`)).join('')}</div>
+  ${t ? `<section class="cr-detalle">${ilustracion(claveOp('t', t), t.nombre, 'cr-ilu grande')}<div><h3>${esc(t.nombre)}</h3>${t.descripcion ? `<p>${esc(t.descripcion)}</p>` : ''}
+    <ul class="lista"><li><span>Atributos que sube</span><span class="val">${(t.atributos || []).map((a) => NOMBRE_ATRIBUTO[a]).join(', ')}</span></li><li><span>Habilidades</span><span class="val">${esc((t.habilidades || []).join(', '))}</span></li>${t.dote ? `<li><span>Dote</span><span class="val">${esc(t.dote)}</span></li>` : ''}${t.herramienta ? `<li><span>Herramienta</span><span class="val">${esc(t.herramienta)}</span></li>` : ''}</ul></div></section>` : ''}`;
+}
+function pasoAtributos() {
+  const cr = ui.cr; const c = crCla(); const t = crTra(); const g = puntosGastados(); const fin = atributosFinales(); const b = bonosTrasfondo();
+  const principal = c ? (c.principal.match(/Fuerza|Destreza|Constitución|Inteligencia|Sabiduría|Carisma/g) || []).map((w) => Object.entries(NOMBRE_ATRIBUTO).find(([, n]) => n === w)?.[0]) : [];
+  return `<p class="cr-guia">Tienes <b>27 puntos</b> para repartir. Cada atributo empieza en 8 y llega hasta 15; los valores altos cuestan más. Después tu trasfondo suma sus bonos.</p>
+  <div class="cr-puntos${g > 27 ? ' pasado' : ''}"><span>Puntos usados</span><b class="num">${g} / 27</b><span class="cr-barra"><span style="width:${Math.min(100, (g / 27) * 100)}%"></span></span>${c && c.estandar && Object.keys(c.estandar).length ? `<button type="button" class="btn btn-peq" data-accion="cr-sugerido">Usar el reparto sugerido para ${esc(c.nombre)}</button>` : ''}</div>
+  <div class="cr-atributos">${ATRIBUTOS.map((a) => { const v = cr.base[a]; const sig = COSTE_PUNTOS[v + 1]; return `<div class="cr-atr${principal.includes(a) ? ' principal' : ''}">
+    <span class="cr-atr-nom">${NOMBRE_ATRIBUTO[a]}${principal.includes(a) ? ' <small>principal</small>' : ''}</span>
+    <span class="fila" style="gap:6px;flex-wrap:nowrap"><button type="button" class="btn btn-red btn-peq" data-accion="cr-atr" data-a="${a}" data-d="-1" ${v <= 8 ? 'disabled' : ''} aria-label="Bajar ${NOMBRE_ATRIBUTO[a]}">−</button><b class="num cr-atr-base">${v}</b><button type="button" class="btn btn-red btn-peq" data-accion="cr-atr" data-a="${a}" data-d="1" ${v >= 15 || g - COSTE_PUNTOS[v] + (sig ?? 99) > 27 ? 'disabled' : ''} aria-label="Subir ${NOMBRE_ATRIBUTO[a]}">+</button></span>
+    <span class="cr-atr-fin">${b[a] ? `<span class="chip resuelto">+${b[a]}</span>` : ''} <b class="num">${fin[a]}</b> <small class="num">(${conSigno(modDeValor(fin[a]))})</small></span></div>`; }).join('')}</div>
+  ${t ? `<p class="sub" style="margin-top:14px">Bonos de tu trasfondo (${esc(t.nombre)}: ${(t.atributos || []).map((a) => NOMBRE_ATRIBUTO[a]).join(', ')})</p>
+  <div class="seg seg-peq" role="group">${[['21', '+2 a uno y +1 a otro'], ['111', '+1 a los tres']].map(([k, tx]) => `<button type="button" aria-pressed="${cr.bonoModo === k}" data-accion="cr-bonomodo" data-m="${k}">${tx}</button>`).join('')}</div>
+  ${cr.bonoModo === '21' ? `<div class="form-grid dos" style="margin-top:8px"><div><label class="etq" for="cr-bono2">+2 a</label><select class="campo" id="cr-bono2" data-cambio="cr-bono" data-b="bono2"><option value="">Elige</option>${(t.atributos || []).map((a) => `<option value="${a}"${cr.bono2 === a ? ' selected' : ''}>${NOMBRE_ATRIBUTO[a]}</option>`).join('')}</select></div><div><label class="etq" for="cr-bono1">+1 a</label><select class="campo" id="cr-bono1" data-cambio="cr-bono" data-b="bono1"><option value="">Elige</option>${(t.atributos || []).filter((a) => a !== cr.bono2).map((a) => `<option value="${a}"${cr.bono1 === a ? ' selected' : ''}>${NOMBRE_ATRIBUTO[a]}</option>`).join('')}</select></div></div>` : ''}` : ''}`;
+}
+function pasoHabilidades() {
+  const cr = ui.cr; const c = crCla(); const fijas = habilidadesTrasfondo(); const op = opcionesHabClase(); const fin = atributosFinales(); const n = c ? c.habilidades.n : 0;
+  const extra = habEspecieOpciones();
+  const fila = (h, marcado, accion, deshab, nota) => `<label class="cr-hab${marcado ? ' marcada' : ''}${deshab ? ' fija' : ''}"><input type="checkbox"${marcado ? ' checked' : ''}${deshab ? ' disabled' : ''} data-accion="${accion}" data-h="${esc(h)}"> <span>${esc(h)}</span><small class="tenue">${ATR_HAB[h]} ${conSigno(modDeValor(fin[ATR_HAB[h]]) + (marcado ? 2 : 0))}${nota ? ` · ${nota}` : ''}</small></label>`;
+  return `<p class="cr-guia">Las habilidades en las que eres competente suman +2 a tus pruebas. Tu trasfondo ya te da algunas; tu clase te deja elegir <b>${n}</b>.</p>
+  ${fijas.length ? `<p class="sub">De tu trasfondo</p><div class="cr-habs">${fijas.map((h) => fila(h, true, '', true, 'trasfondo')).join('')}</div>` : ''}
+  <p class="sub">De tu clase <span class="tenue">(${cr.habilidades.length} de ${n})</span></p>
+  <div class="cr-habs">${op.filter((h) => !fijas.includes(h)).map((h) => fila(h, cr.habilidades.includes(h), 'cr-hab', !cr.habilidades.includes(h) && cr.habilidades.length >= n)).join('')}</div>
+  ${extra ? `<p class="sub">De tu especie</p><div class="cr-habs">${extra.filter((h) => !fijas.includes(h) && !cr.habilidades.includes(h)).map((h) => `<label class="cr-hab${cr.habEspecie === h ? ' marcada' : ''}"><input type="radio" name="cr-habesp"${cr.habEspecie === h ? ' checked' : ''} data-accion="cr-habesp" data-h="${esc(h)}"> <span>${esc(h)}</span><small class="tenue">${ATR_HAB[h]}</small></label>`).join('')}</div>` : ''}`;
+}
+function pasoEquipo() {
+  const cr = ui.cr; const c = crCla(); const t = crTra();
+  const bloque = (titulo, lista, campo) => (lista || []).length ? `<p class="sub">${titulo}</p><div class="cr-opciones">${lista.map((e) => { const eq = equipoDesdeTexto(e.texto, cr.clase); return `<button type="button" class="cr-op${cr[campo] === e.letra ? ' elegida' : ''}" data-accion="cr-equipo" data-c="${campo}" data-l="${e.letra}" aria-pressed="${cr[campo] === e.letra}"><b>Opción ${e.letra}</b><small>${esc(e.texto)}</small>${eq.objetos.some((o) => o.clase !== 'objeto') ? `<small class="cr-eq-tags">${eq.objetos.filter((o) => o.clase !== 'objeto').map((o) => `<span class="chip">${esc(o.nombre)}${o.cantidad > 1 ? ' ×' + o.cantidad : ''}</span>`).join(' ')}</small>` : ''}</button>`; }).join('')}</div>` : '';
+  return `<p class="cr-guia">Elige con qué empiezas. Las armas y armaduras entran a tu inventario ya equipadas, con sus bonos calculados; el oro va a tus monedas.</p>
+  ${bloque(`Equipo de ${esc(cr.clase)}`, c && c.equipo, 'equipoClase')}${bloque(`Equipo de ${esc(cr.trasfondo)}`, t && t.equipo, 'equipoTrasfondo')}
+  ${!(c && c.equipo.length) && !(t && (t.equipo || []).length) ? '<p class="tenue">Sin equipo inicial definido.</p>' : ''}`;
+}
+function pasoConjuros() {
+  const cr = ui.cr; const l = lanzadorCr(); if (!catalogoConj) { cargarCatalogoConj(); return '<p class="tenue">Cargando los conjuros…</p>'; }
+  const cla = norm(cr.clase);
+  const deClase = catalogoConj.filter((x) => (x.clases || []).some((k) => norm(k) === cla));
+  const lista = (nivel, sel, max, accion) => `<div class="cr-conjs">${deClase.filter((x) => x.nivel === nivel).map((x) => { const m = sel.includes(x.nombre); return `<label class="cr-conj${m ? ' marcada' : ''}"><input type="checkbox"${m ? ' checked' : ''}${!m && sel.length >= max ? ' disabled' : ''} data-accion="${accion}" data-n="${esc(x.nombre)}"> <span><b>${esc(x.nombre)}</b>${x.conc ? ' <span class="chip conc">◈</span>' : ''}<small>${esc([x.escuela, x.tiempo, x.alcance, x.dano ? `${x.dano} ${x.tipo}` : x.cura ? `cura ${x.cura}` : ''].filter(Boolean).join(' · '))}</small><small class="tenue">${esc(x.texto.length > 160 ? x.texto.slice(0, 160) + '…' : x.texto)}</small></span></label>`; }).join('')}</div>`;
+  return `<p class="cr-guia">Elige tu magia inicial. Tu aptitud mágica es <b>${NOMBRE_ATRIBUTO[l.aptitud] || ''}</b>. Más adelante el DM te irá dando conjuros nuevos.</p>
+  ${l.trucos ? `<p class="sub">Trucos <span class="tenue">(${cr.trucos.length} de ${l.trucos}, se lanzan sin gastar espacios)</span></p>${lista(0, cr.trucos, l.trucos, 'cr-truco')}` : ''}
+  <p class="sub">Conjuros de nivel 1 <span class="tenue">(${cr.conjuros.length} de ${nConjuros1()}${cr.clase === 'Mago' ? ', los de tu libro' : ''})</span></p>${lista(1, cr.conjuros, nConjuros1(), 'cr-conj')}`;
+}
+function pasoApariencia() {
+  const a = ui.cr.ap;
+  const campo = (k, etq, ph) => `<div><label class="etq" for="cra-${k}">${etq}</label><input class="campo" style="width:100%" id="cra-${k}" data-cr="ap.${k}" placeholder="${esc(ph)}" value="${esc(a[k] || '')}"></div>`;
+  const estilos = ['Pintura de fantasía', 'Óleo clásico', 'Acuarela', 'Ilustración de cómic', 'Arte de videojuego', 'Boceto a tinta'];
+  return `<p class="cr-guia">Describe cómo se ve. Con esto la app arma una descripción para que ChatGPT (u otra IA de imágenes) dibuje tu retrato; luego lo subes aquí.</p>
+  <div class="form-grid dos">
+    <div><label class="etq" for="cra-sexo">Sexo</label><select class="campo" style="width:100%" id="cra-sexo" data-cr="ap.sexo">${['', 'Mujer', 'Hombre', 'No binario', 'Otro'].map((x) => `<option value="${x}"${a.sexo === x ? ' selected' : ''}>${x || 'Elige'}</option>`).join('')}</select></div>
+    ${campo('edad', 'Edad', 'Ej. 27 años, joven, anciano')}${campo('altura', 'Altura', 'Ej. 1,80 m')}${campo('complexion', 'Complexión', 'Ej. atlética, delgada, robusta')}
+    ${campo('piel', 'Piel', 'Ej. morena, escamas cobrizas, gris azulada')}${campo('pelo', 'Cabello', 'Ej. largo, negro y trenzado')}${campo('ojos', 'Ojos', 'Ej. dorados, sin pupila')}
+    ${campo('rasgos', 'Rasgos distintivos', 'Ej. cicatriz en la ceja, cuernos curvos, tatuajes')}${campo('ropa', 'Vestimenta', 'Ej. capa verde gastada, armadura de cuero')}${campo('expresion', 'Expresión', 'Ej. desafiante, serena, burlona')}
+    <div><label class="etq" for="cra-estilo">Estilo del retrato</label><select class="campo" style="width:100%" id="cra-estilo" data-cr="ap.estilo">${estilos.map((x) => `<option${a.estilo === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+  </div>
+  <div class="cr-prompt"><p class="sub" style="margin-top:0">Descripción para ChatGPT</p><textarea class="campo" id="cr-prompt" readonly>${esc(descripcionRetrato())}</textarea>
+    <div class="fila"><button type="button" class="btn btn-peq btn-oro" data-accion="cr-copiar">Copiar descripción</button><span class="tenue" style="font-size:14px">Pégala en ChatGPT y pídele «genera esta imagen».</span></div></div>
+  <div class="cr-retrato">${ui.cr.retratoSrc ? `<img src="${ui.cr.retratoSrc}" alt="Retrato">` : `<span class="cr-retrato-vacio">${ilustracion(claveOp('c', crCla() || { nombre: '' }), ui.cr.clase, 'cr-ilu')}</span>`}
+    <div><label class="etq" for="cr-retrato-archivo">Subir el retrato</label><input class="campo" type="file" id="cr-retrato-archivo" accept="image/*" data-cambio="cr-retrato">${ui.cr.retratoSrc ? '<button type="button" class="btn btn-peq" data-accion="cr-sin-retrato" style="margin-top:6px">Quitar</button>' : '<p class="ayuda" style="margin:4px 0 0">Opcional: también se puede agregar después.</p>'}</div></div>`;
+}
+function pasoIdentidad() {
+  const d = ui.cr.id;
+  const campo = (k, etq, ph, extra = '') => `<div><label class="etq" for="cri-${k}">${etq}</label><input class="campo" style="width:100%" id="cri-${k}" data-cr="id.${k}" placeholder="${esc(ph)}" value="${esc(d[k] || '')}" ${extra}></div>`;
+  const area = (k, etq, ph) => `<div style="grid-column:1/-1"><label class="etq" for="cri-${k}">${etq}</label><textarea class="campo" id="cri-${k}" data-cr="id.${k}" placeholder="${esc(ph)}" style="min-height:80px">${esc(d[k] || '')}</textarea></div>`;
+  return `<p class="cr-guia">¿Quién es? Esto lo verá el grupo en la mesa (menos el PIN).</p>
+  <div class="form-grid dos">
+    ${campo('nombre', 'Nombre *', 'Ej. Laila')}${campo('epiteto', 'Epíteto', 'Ej. La sombra de Karath')}
+    <div><label class="etq" for="cri-alineamiento">Alineamiento</label><select class="campo" style="width:100%" id="cri-alineamiento" data-cr="id.alineamiento"><option value="">Sin definir</option>${ALINEAMIENTOS.map((x) => `<option${d.alineamiento === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+    ${campo('pin', 'PIN de 4 números * (solo tú lo sabes)', '1234', 'inputmode="numeric" maxlength="4" autocomplete="off"')}
+    ${area('personalidad', 'Personalidad', '¿Cómo se comporta? ¿Qué le gusta y qué detesta?')}${campo('objetivo', 'Objetivo', '¿Qué busca?')}${campo('cita', 'Frase', 'Una frase que lo defina')}
+    ${area('historia', 'Historia', 'De dónde viene y qué lo trajo hasta aquí')}
+  </div>
+  <div style="margin-top:10px"><span class="etq">Color en la mesa</span><div class="colores" role="radiogroup">${COLORES.map((c) => `<button type="button" class="color${d.color === c ? ' activo' : ''}" style="--c:${c}" role="radio" aria-checked="${d.color === c}" aria-label="Color ${c}" data-accion="cr-color" data-c="${c}"></button>`).join('')}</div></div>`;
+}
+function htmlResumenPersonaje(ficha, estado, retratoSrc) {
+  const f = ficha; const objs = Object.values(estado.objetos || {}); const lib = Object.values(estado.libro || {});
+  const arm = objs.find((o) => o.clase === 'armadura' && o.equipado); const esc0 = objs.find((o) => o.clase === 'escudo' && o.equipado);
+  const des = modDeValor(f.atributos.DES);
+  const ca = arm ? arm.base + (arm.des === 'total' ? des : arm.des === 'max2' ? Math.min(2, des) : 0) + (esc0 ? 2 : 0) : (+f.caBase || 10 + des) + (esc0 ? 2 : 0);
+  return `<div class="cr-resumen">
+    <div class="cr-resumen-cab">${retratoSrc ? `<img class="cr-ret" src="${retratoSrc}" alt="">` : `<span class="cr-ret avatar-ini" style="--c:${f.color}">${esc((f.nombre || '?').slice(0, 1))}</span>`}<div><h3>${esc(f.nombre || 'Sin nombre')}</h3>${f.epiteto ? `<div class="tenue">${esc(f.epiteto)}</div>` : ''}<div>${esc([f.raza, f.clase, 'Nivel 1', f.origen].filter(Boolean).join(' · '))}</div></div></div>
+    <div class="vitales"><div class="vital"><b class="num">${f.pvMax}</b><span>PV</span></div><div class="vital"><b class="num">${ca}</b><span>CA</span></div><div class="vital"><b class="num">${esc(f.iniciativa)}</b><span>Iniciativa</span></div><div class="vital"><b>${esc(f.velocidad)}</b><span>Velocidad</span></div></div>
+    <div class="atributos" style="margin-top:10px">${ATRIBUTOS.map((a) => `<div class="atr"><span>${a}</span><b class="num">${f.atributos[a]}</b><small class="num">${mod(f.atributos[a])}</small></div>`).join('')}</div>
+    <p class="sub">Salvaciones y habilidades</p><p style="margin:0">${esc([...f.salvaciones.map((x) => `${x.nombre} ${x.valor}`), ...f.habilidades.map((x) => `${x.nombre} ${x.valor}`)].join(' · '))}</p>
+    ${f.cd ? `<p class="sub">Magia</p><p style="margin:0">CD ${esc(f.cd)} · Ataque ${esc(f.ataqueConjuro)} · ${Object.values(f.espacios || {})[0] || 0} espacio(s) de nivel 1${lib.length ? ` · ${lib.map((c) => c.nombre).join(', ')}` : ''}</p>` : ''}
+    <p class="sub">Equipo</p><p style="margin:0">${esc(objs.map((o) => `${o.nombre}${o.cantidad > 1 ? ' ×' + o.cantidad : ''}${o.equipado ? ' (equipado)' : ''}`).join(', ') || '—')}${Object.keys(estado.monedas || {}).length ? ` · ${Object.entries(estado.monedas).map(([k, v]) => `${v} ${k}`).join(', ')}` : ''}</p>
+    <p class="sub">Rasgos</p><p style="margin:0">${esc(f.rasgos.map((r) => r.nombre).join(' · '))}</p>
+    ${f.apariencia ? `<p class="sub">Apariencia</p><p style="margin:0">${esc(f.apariencia)}</p>` : ''}
+    ${f.personalidad ? `<p class="sub">Personalidad</p><p style="margin:0">${esc(f.personalidad)}</p>` : ''}
+    ${f.historia ? `<p class="sub">Historia</p><p class="pre" style="margin:0">${esc(f.historia)}</p>` : ''}
+  </div>`;
+}
+function pasoResumen() {
+  const { ficha, estado } = construirPersonaje();
+  const faltas = pasosCr().map(([k, t]) => [t, faltaEnPaso(k)]).filter(([, f]) => f);
+  return `<p class="cr-guia">${ui.cr.dm ? 'Revisa y crea el personaje.' : 'Revisa todo. Al enviarlo, el DM lo revisa y lo aprueba; después lo abres con tu PIN.'}</p>
+  ${faltas.length ? `<div class="aviso-ilu" style="margin-bottom:10px"><span>Falta: ${faltas.map(([t, f]) => `<b>${esc(t)}</b> (${esc(f)})`).join(', ')}</span></div>` : ''}
+  ${htmlResumenPersonaje(ficha, estado, ui.cr.retratoSrc)}
+  <div class="fila" style="margin-top:14px"><button type="button" class="btn btn-oro" data-accion="cr-enviar" ${faltas.length ? 'disabled' : ''}>${ui.cr.dm ? 'Crear personaje' : ui.cr.solicitud ? 'Volver a enviar al DM' : 'Enviar al DM'}</button></div>`;
+}
+
+function vistaCreador() {
+  if (!datosCreador) { cargarCreador(); return '<section class="panel"><p class="tenue" style="margin:0">Preparando el creador…</p></section>'; }
+  const pasos = pasosCr(); const i = Math.min(ui.cr.paso, pasos.length - 1); const [k, titulo] = pasos[i];
+  const cuerpo = { especie: pasoEspecie, clase: pasoClase, trasfondo: pasoTrasfondo, atributos: pasoAtributos, habilidades: pasoHabilidades, equipo: pasoEquipo, conjuros: pasoConjuros, apariencia: pasoApariencia, identidad: pasoIdentidad, resumen: pasoResumen }[k]();
+  const falta = faltaEnPaso(k);
+  return `<section class="panel creador">
+    <div class="fila-sep"><h2 class="panel-titulo" style="margin:0">Crear personaje</h2><button type="button" class="btn btn-peq" data-accion="cr-salir">Salir</button></div>
+    <ol class="cr-pasos">${pasos.map(([pk, pt], j) => `<li class="${j === i ? 'actual' : j < i ? 'hecho' : ''}"><button type="button" data-accion="cr-ir" data-p="${j}" ${j > i && pasos.slice(0, j).some(([qk]) => faltaEnPaso(qk)) ? 'disabled' : ''}><span class="num">${j + 1}</span> ${pt}</button></li>`).join('')}</ol>
+    <h3 class="cr-titulo">${i + 1}. ${titulo}</h3>
+    ${cuerpo}
+    ${k !== 'resumen' ? `<div class="cr-nav">${i > 0 ? '<button type="button" class="btn" data-accion="cr-paso" data-d="-1">◀ Anterior</button>' : '<span></span>'}<span class="tenue cr-falta">${esc(falta)}</span><button type="button" class="btn btn-oro" data-accion="cr-paso" data-d="1" ${falta ? 'disabled' : ''}>Siguiente ▶</button></div>` : '<div class="cr-nav"><button type="button" class="btn" data-accion="cr-paso" data-d="-1">◀ Anterior</button></div>'}
+  </section>`;
+}
+
+/* ---------- solicitudes (DM) ---------- */
+function htmlSolicitudes() {
+  const l = Object.entries(E.solicitudes || {}).filter(([, s]) => s && s.ficha).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0));
+  if (!l.length) return '';
+  return `<section class="panel solicitudes"><h2 class="panel-titulo">Personajes por aprobar <span class="extra">${l.length}</span></h2>
+    ${l.map(([k, s]) => `<details class="pl-perfil solicitud" data-abrir="sol:${esc(k)}" open><summary><b>${esc(s.ficha.nombre)}</b> <span class="tenue">· ${esc([s.ficha.raza, s.ficha.clase, s.ficha.origen].filter(Boolean).join(' · '))}${s.rechazo ? ' · esperando cambios del jugador' : ''}</span></summary>
+      ${htmlResumenPersonaje(s.ficha, s.estado || {}, s.retratoSrc)}
+      ${s.rechazo ? `<p class="tenue" style="margin:8px 0 0">Le pediste: «${esc(s.rechazo)}»</p>` : ''}
+      <div class="fila" style="margin-top:10px"><button type="button" class="btn btn-oro btn-peq" data-accion="sol-aprobar" data-k="${esc(k)}">Aprobar</button>
+        <label class="sr" for="sol-motivo-${esc(k)}">Qué cambiar</label><input class="campo" id="sol-motivo-${esc(k)}" data-borrador placeholder="Qué debe cambiar" value="${val('sol-motivo-' + k)}" style="flex:1;min-width:160px"><button type="button" class="btn btn-peq" data-accion="sol-cambios" data-k="${esc(k)}">Pedir cambios</button>
+        ${botonConfirmar('borrar-sol-' + k, 'Descartar', 'sol-borrar', `data-k="${esc(k)}"`, 'btn btn-peq btn-peligro')}</div>
+    </details>`).join('')}
+  </section>`;
+}
+
+/* ---------- opciones del creador (DM) ---------- */
+function htmlOpcionesCreador() {
+  if (!datosCreador) { cargarCreador(); return ''; }
+  const b = ui.borradores; const cr = E.creador || {};
+  const ilus = Object.entries(imgs()).filter(([, i]) => i.tipo !== 'mapa');
+  const selIlu = (clave, nombre) => `<li><span>${ilustracion(clave, nombre, 'cr-ilu mini')} ${esc(nombre)}</span><label class="sr" for="ilu-${esc(clave)}">Ilustración de ${esc(nombre)}</label><select class="campo campo-peq" id="ilu-${esc(clave)}" data-cambio="cr-ilu" data-k="${esc(clave)}" style="margin:0;max-width:220px"><option value="">Emblema de la app</option>${ilus.map(([k, i]) => `<option value="${esc(k)}"${(cr.img || {})[clave] === k ? ' selected' : ''}>${esc(i.nombre)}</option>`).join('')}</select></li>`;
+  const propias = (tipo, coleccion, titulo) => Object.entries(cr[coleccion] || {}).filter(([, x]) => x && x.nombre).map(([k, x]) => `<li><span>${ilustracion(`${tipo}:p-${k}`, x.nombre, 'cr-ilu mini')} <b>${esc(x.nombre)}</b> <span class="tenue">· ${titulo}</span></span><span class="fila" style="gap:6px">${botonConfirmar(`borrar-op-${k}`, 'Borrar', 'crop-borrar', `data-c="${coleccion}" data-k="${esc(k)}"`, 'btn btn-peq btn-peligro')}</span></li>`).join('');
+  return `<details class="panel plegable" data-abrir="opciones-creador"${ui.abiertos.has('opciones-creador') ? ' open' : ''}><summary><h2 class="panel-titulo">Opciones del creador de personajes</h2></summary>
+    <p class="tenue" style="font-size:15px;margin:0 0 8px">Especies y trasfondos de tu mundo (salen junto a los del SRD) e ilustraciones para cada opción. Las ilustraciones salen de tu Biblioteca.</p>
+    <ul class="lista">${propias('e', 'especies', 'especie')}${propias('t', 'trasfondos', 'trasfondo')}</ul>
+    <details class="pl-perfil"><summary>Nueva especie de tu mundo</summary><div class="form-grid dos" style="margin-top:8px">
+      <div><label class="etq" for="ce-nombre">Nombre</label><input class="campo" id="ce-nombre" data-borrador placeholder="Ej. Astralina" value="${val('ce-nombre')}"></div>
+      <div><label class="etq" for="ce-tamano">Tamaño</label><input class="campo" id="ce-tamano" data-borrador placeholder="Mediano" value="${val('ce-tamano', 'Mediano')}"></div>
+      <div><label class="etq" for="ce-vel">Velocidad</label><input class="campo" id="ce-vel" data-borrador value="${val('ce-vel', '9 m')}"></div>
+      <div><label class="etq" for="ce-img">Ilustración</label><select class="campo" id="ce-img" data-borrador>${opcionesImg(b['ce-img'] || '', (i) => i.tipo !== 'mapa', 'Sin ilustración')}</select></div>
+      <div style="grid-column:1/-1"><label class="etq" for="ce-desc">Descripción corta</label><input class="campo" style="width:100%" id="ce-desc" data-borrador placeholder="Una línea para orientar al jugador" value="${val('ce-desc')}"></div>
+      <div style="grid-column:1/-1"><label class="etq" for="ce-rasgos">Rasgos (uno por línea: Nombre: descripción)</label><textarea class="campo" id="ce-rasgos" data-borrador placeholder="Visión en la oscuridad: Ves hasta 18 m sin luz.">${val('ce-rasgos')}</textarea></div>
+    </div><div class="fila" style="margin-top:8px"><button type="button" class="btn btn-peq btn-oro" data-accion="crop-especie">Añadir especie</button></div></details>
+    <details class="pl-perfil"><summary>Nuevo trasfondo de tu mundo</summary><div class="form-grid dos" style="margin-top:8px">
+      <div><label class="etq" for="ct-nombre">Nombre</label><input class="campo" id="ct-nombre" data-borrador placeholder="Ej. Superviviente de la Fractura" value="${val('ct-nombre')}"></div>
+      <div><label class="etq" for="ct-img">Ilustración</label><select class="campo" id="ct-img" data-borrador>${opcionesImg(b['ct-img'] || '', (i) => i.tipo !== 'mapa', 'Sin ilustración')}</select></div>
+      <div style="grid-column:1/-1"><span class="etq">Atributos que sube (elige 3)</span><div class="fila">${ATRIBUTOS.map((a) => `<label class="check"><input type="checkbox" id="ct-at-${a}" data-borrador-check${b['ct-at-' + a] ? ' checked' : ''}> ${NOMBRE_ATRIBUTO[a]}</label>`).join('')}</div></div>
+      ${[1, 2].map((n) => `<div><label class="etq" for="ct-hab${n}">Habilidad ${n}</label><select class="campo" id="ct-hab${n}" data-borrador><option value="">Elige</option>${HABILIDADES.map(([h]) => `<option${b['ct-hab' + n] === h ? ' selected' : ''}>${h}</option>`).join('')}</select></div>`).join('')}
+      <div><label class="etq" for="ct-dote">Dote</label><input class="campo" id="ct-dote" data-borrador placeholder="Ej. Alerta" value="${val('ct-dote')}"></div>
+      <div><label class="etq" for="ct-herr">Herramienta</label><input class="campo" id="ct-herr" data-borrador value="${val('ct-herr')}"></div>
+      <div style="grid-column:1/-1"><label class="etq" for="ct-equipo">Equipo (separado por comas; armas y armaduras del SRD se reconocen)</label><input class="campo" style="width:100%" id="ct-equipo" data-borrador placeholder="Ej. daga, ropas de viaje, 2 antorchas y 15 po" value="${val('ct-equipo')}"></div>
+      <div style="grid-column:1/-1"><label class="etq" for="ct-desc">Descripción corta</label><input class="campo" style="width:100%" id="ct-desc" data-borrador value="${val('ct-desc')}"></div>
+    </div><div class="fila" style="margin-top:8px"><button type="button" class="btn btn-peq btn-oro" data-accion="crop-trasfondo">Añadir trasfondo</button></div></details>
+    <details class="pl-perfil"><summary>Ilustraciones de las opciones del SRD</summary>
+      <p class="sub">Especies</p><ul class="lista cr-ilus">${datosCreador.especies.map((x) => selIlu(`e:${x.nombre}`, x.nombre)).join('')}</ul>
+      <p class="sub">Clases</p><ul class="lista cr-ilus">${datosCreador.clases.map((x) => selIlu(`c:${x.nombre}`, x.nombre)).join('')}</ul>
+      <p class="sub">Trasfondos</p><ul class="lista cr-ilus">${datosCreador.trasfondos.map((x) => selIlu(`t:${x.nombre}`, x.nombre)).join('')}</ul>
+    </details>
+  </details>`;
 }
 
 function vistaHoja(id) {
@@ -859,6 +1254,8 @@ function vistaEditor() {
 }
 
 function vistaFicha() {
+  revisarSolicitud();
+  if (ui.cr && !ui.cr.dm) return vistaCreador();
   if (ui.editandoPj && (ui.editandoPj === 'nuevo' || puedeVer(ui.editandoPj))) return vistaEditor();
   if (!ui.ver || !F(ui.ver).nombre) return vistaElegir();
   if (!puedeVer(ui.ver)) return vistaPin(ui.ver);
@@ -1150,6 +1547,7 @@ function dmMesa() {
 }
 
 function dmPersonajes() {
+  if (ui.cr && ui.cr.dm) return vistaCreador();
   if (ui.editandoPj) return vistaEditor();
   const pjs = listaPj();
   return `<div class="columna">
@@ -1157,8 +1555,10 @@ function dmPersonajes() {
       <div class="fila">
         <label class="btn" for="imp-archivo">Importar fichas</label><input type="file" id="imp-archivo" class="sr" accept=".json,application/json" data-cambio="importar">
         ${pjs.length ? '<button type="button" class="btn" data-accion="exportar">Exportar fichas</button>' : ''}
-        <button type="button" class="btn btn-oro" data-accion="pj-nuevo">Crear personaje</button>
+        <button type="button" class="btn" data-accion="pj-nuevo">Ficha a mano</button>
+        <button type="button" class="btn btn-oro" data-accion="cr-abrir-dm">Crear personaje</button>
       </div></div>
+    ${htmlSolicitudes()}
     ${pjs.length ? '' : '<div class="vacio">Todavía no hay personajes.</div>'}
     <div class="dm-pjs">${pjs.map(([id]) => {
       const f = F(id); const pv = pvDe(id);
@@ -1180,6 +1580,7 @@ function dmPersonajes() {
         </div>` : ''}
       </section>`;
     }).join('')}</div>
+    ${htmlOpcionesCreador()}
   </div>`;
 }
 
@@ -1627,6 +2028,10 @@ function render() {
     if (nueva) { const x = C().acciones[nueva]; aviso(`${F(x.de).nombre || 'Un jugador'} ataca a ${(presencia(x.objetivo) || {}).nombre || '¿?'}: revisa DM → Mesa`); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* sin vibración */ } }
   }
   ui.accionesVistas = new Set(pend);
+  // Aviso al DM cuando un jugador manda un personaje para aprobar
+  const sols = Object.keys(E.solicitudes || {});
+  if (ui.solVistas && esDM() && !ui.tv) { const n = sols.find((k) => !ui.solVistas.has(k) && (E.solicitudes[k] || {}).ficha); if (n) aviso(`${E.solicitudes[n].ficha.nombre} espera tu aprobación en DM → Personajes`); }
+  ui.solVistas = new Set(sols);
   if (clave !== ui.ultimoTurno) {
     if (ui.ultimoTurno !== 'inicio' && t && t.tipo === 'pj' && t.ref === ui.yo) { try { navigator.vibrate && navigator.vibrate([180, 80, 180]); } catch (e) { /* sin vibración */ } }
     ui.ultimoTurno = clave;
@@ -2467,6 +2872,100 @@ if (!esDM()) return;
     const conc = S(pj).concentra;
     aviso(`${F(pj).nombre}: −${n} PV → ${v}/${F(pj).pvMax}${conc && n > 0 ? ` · salvación de CON CD ${Math.max(10, Math.floor(n / 2))} para mantener ${conc}` : ''}`);
   },
+  /* creador de personajes */
+  'cr-abrir'() { abrirCreador(false); window.scrollTo(0, 0); },
+  'cr-abrir-dm'() { abrirCreador(true); window.scrollTo(0, 0); },
+  'cr-salir'() { ui.cr = null; aviso('Tu personaje a medias queda guardado en este dispositivo'); window.scrollTo(0, 0); },
+  'cr-descartar'() { ui.confirmar = null; ls.set('mesa-creador', ''); ui.cr = null; },
+  'cr-especie'(d) { if (ui.cr.especie !== d.n) Object.assign(ui.cr, { especie: d.n, opcionEspecie: '', habEspecie: '' }); guardarCr(); },
+  'cr-opesp'(d) { ui.cr.opcionEspecie = d.n; guardarCr(); },
+  'cr-clase'(d) { if (ui.cr.clase !== d.n) Object.assign(ui.cr, { clase: d.n, habilidades: [], trucos: [], conjuros: [], equipoClase: 'A' }); guardarCr(); },
+  'cr-trasfondo'(d) {
+    if (ui.cr.trasfondo === d.n) return;
+    ui.cr.trasfondo = d.n; ui.cr.bono2 = ''; ui.cr.bono1 = ''; ui.cr.equipoTrasfondo = 'A';
+    const fijas = habilidadesTrasfondo(); ui.cr.habilidades = ui.cr.habilidades.filter((h) => !fijas.includes(h));
+    if (fijas.includes(ui.cr.habEspecie)) ui.cr.habEspecie = '';
+    guardarCr();
+  },
+  'cr-atr'(d) {
+    const b = ui.cr.base; const v = b[d.a] + +d.d; if (v < 8 || v > 15) return;
+    const g = puntosGastados() - COSTE_PUNTOS[b[d.a]] + COSTE_PUNTOS[v]; if (g > 27) { aviso('No te alcanzan los puntos'); return; }
+    b[d.a] = v; guardarCr();
+  },
+  'cr-sugerido'() { const c = crCla(); if (c && c.estandar) { ui.cr.base = { ...c.estandar }; guardarCr(); aviso('Reparto sugerido aplicado: ajústalo si quieres'); } },
+  'cr-bonomodo'(d) { ui.cr.bonoModo = d.m; guardarCr(); },
+  'cr-hab'(d) { const l = ui.cr.habilidades; const c = crCla(); const n = c ? c.habilidades.n : 0; const i = l.indexOf(d.h); if (i >= 0) l.splice(i, 1); else if (l.length < n) l.push(d.h); guardarCr(); },
+  'cr-habesp'(d) { ui.cr.habEspecie = d.h; guardarCr(); },
+  'cr-equipo'(d) { ui.cr[d.c] = d.l; guardarCr(); },
+  'cr-truco'(d) { const l = ui.cr.trucos; const max = (lanzadorCr() || {}).trucos || 0; const i = l.indexOf(d.n); if (i >= 0) l.splice(i, 1); else if (l.length < max) l.push(d.n); guardarCr(); },
+  'cr-conj'(d) { const l = ui.cr.conjuros; const i = l.indexOf(d.n); if (i >= 0) l.splice(i, 1); else if (l.length < nConjuros1()) l.push(d.n); guardarCr(); },
+  'cr-copiar'() {
+    const t = descripcionRetrato();
+    const hecho = () => aviso('Descripción copiada: pégala en ChatGPT');
+    try { navigator.clipboard.writeText(t).then(hecho, () => { const el = $('#cr-prompt'); if (el) { el.select(); document.execCommand('copy'); hecho(); } }); } catch (e) { const el = $('#cr-prompt'); if (el) { el.select(); document.execCommand('copy'); hecho(); } }
+  },
+  'cr-sin-retrato'() { ui.cr.retratoSrc = ''; guardarCr(); },
+  'cr-color'(d) { ui.cr.id.color = d.c; guardarCr(); },
+  'cr-paso'(d) {
+    const pasos = pasosCr(); const i = Math.min(ui.cr.paso, pasos.length - 1);
+    if (+d.d > 0) { const f = faltaEnPaso(pasos[i][0]); if (f) { aviso(f); return; } }
+    ui.cr.paso = Math.max(0, Math.min(pasos.length - 1, i + +d.d)); guardarCr();
+    requestAnimationFrame(() => { const c = $('.creador'); if (c) window.scrollTo(0, Math.max(0, c.getBoundingClientRect().top + window.scrollY - 70)); });
+  },
+  'cr-ir'(d) { ui.cr.paso = +d.p; guardarCr(); },
+  async 'cr-enviar'() {
+    const faltas = pasosCr().map(([k]) => faltaEnPaso(k)).filter(Boolean); if (faltas.length) { aviso(faltas[0]); return; }
+    const { ficha, estado } = construirPersonaje(); const cr = ui.cr;
+    if (cr.dm) {
+      if (!esDM()) return;
+      const id = nuevoId('pj'); const u = {};
+      if (cr.retratoSrc) { u[`imagenes/rt${id}`] = { nombre: `Retrato de ${ficha.nombre}`, tipo: 'retrato', src: cr.retratoSrc, visible: false }; ficha.retrato = 'rt' + id; }
+      u[`personajes/${id}`] = { ficha, estado, dm: { secretos: '' } };
+      await sync.escribir(u); avisarEspacio();
+      ls.set('mesa-creador', ''); ui.cr = null; aviso(`${ficha.nombre} está en la mesa`);
+    } else {
+      const id = cr.solicitud || nuevoId('pj');
+      await sync.escribir({ [`solicitudes/${id}`]: { ts: Date.now(), ficha, estado, retratoSrc: cr.retratoSrc || '', rechazo: '' } }); avisarEspacio();
+      ui.desbloqueos[id] = ficha.pin; guardarDesbloqueos(); ls.set('mesa-solicitud', id);
+      cr.solicitud = id; guardarCr(); ui.cr = null;
+      aviso('Enviado al DM. Te avisamos aquí cuando lo apruebe.');
+    }
+    window.scrollTo(0, 0);
+  },
+  'sol-cancelar'() { const sid = ls.get('mesa-solicitud'); if (sid) sync.escribir({ [`solicitudes/${sid}`]: null }); ls.set('mesa-solicitud', ''); ui.confirmar = null; aviso('Solicitud cancelada (tu borrador sigue en este dispositivo)'); },
+  'sol-aprobar'(d) {
+    if (!esDM()) return;
+    const s = (E.solicitudes || {})[d.k]; if (!s) return;
+    let pin = s.ficha.pin; let nota = '';
+    if (pinOcupado(pin, d.k) || listaPj().some(([k]) => k === d.k)) { pin = pinLibre(new Set([...listaPj().map(([, p]) => String(p.ficha.pin)), String((E.campana || {}).pinDM || '')])); nota = ` Su PIN ya estaba en uso: el nuevo es ${pin}, pásaselo.`; }
+    const u = { [`solicitudes/${d.k}`]: null };
+    const ficha = { ...s.ficha, pin, retrato: '' };
+    if (s.retratoSrc) { u[`imagenes/rt${d.k}`] = { nombre: `Retrato de ${ficha.nombre}`, tipo: 'retrato', src: s.retratoSrc, visible: false }; ficha.retrato = 'rt' + d.k; }
+    u[`personajes/${d.k}`] = { ficha, estado: s.estado || { pv: ficha.pvMax }, dm: { secretos: '' } };
+    sync.escribir(u); aviso(`${ficha.nombre} ya está en la mesa.${nota}`);
+  },
+  'sol-cambios'(d) { if (!esDM()) return; const m = (($('#sol-motivo-' + d.k) || {}).value || '').trim() || 'Revisa tu personaje'; delete ui.borradores['sol-motivo-' + d.k]; sync.escribir({ [`solicitudes/${d.k}/rechazo`]: m }); aviso('Se lo pediste al jugador'); },
+  'sol-borrar'(d) { if (!esDM()) return; ui.confirmar = null; sync.escribir({ [`solicitudes/${d.k}`]: null }); },
+  'crop-especie'() {
+    if (!esDM()) return; const b = ui.borradores; const g = (k) => String(b[k] ?? '').trim();
+    const nombre = g('ce-nombre'); if (!nombre) { aviso('Ponle nombre a la especie'); return; }
+    const rasgos = lineas(g('ce-rasgos')).map((l) => { const i = l.indexOf(':'); return i > 0 ? { nombre: l.slice(0, i).trim(), texto: l.slice(i + 1).trim() } : { nombre: l, texto: '' }; });
+    const k = nuevoId('esp');
+    const u = { [`creador/especies/${k}`]: { nombre, tipo: 'humanoide', tamano: g('ce-tamano') || 'Mediano', velocidad: g('ce-vel') || '9 m', descripcion: g('ce-desc'), resumen: g('ce-desc'), rasgos, opciones: [] } };
+    if (g('ce-img')) u[`creador/img/e:p-${k}`] = g('ce-img');
+    sync.escribir(u); for (const x of Object.keys(b)) if (x.startsWith('ce-')) delete b[x]; aviso(`Especie «${nombre}» lista en el creador`);
+  },
+  'crop-trasfondo'() {
+    if (!esDM()) return; const b = ui.borradores; const g = (k) => String(b[k] ?? '').trim();
+    const nombre = g('ct-nombre'); if (!nombre) { aviso('Ponle nombre al trasfondo'); return; }
+    const atributos = ATRIBUTOS.filter((a) => b['ct-at-' + a]); if (atributos.length !== 3) { aviso('Marca exactamente 3 atributos'); return; }
+    const habilidades = [g('ct-hab1'), g('ct-hab2')].filter(Boolean);
+    const k = nuevoId('tra');
+    const u = { [`creador/trasfondos/${k}`]: { nombre, atributos, habilidades, dote: g('ct-dote'), herramienta: g('ct-herr'), equipo: g('ct-equipo') ? [{ letra: 'A', texto: g('ct-equipo') }, { letra: 'B', texto: '50 po' }] : [{ letra: 'A', texto: '50 po' }], descripcion: g('ct-desc'), resumen: g('ct-desc') } };
+    if (g('ct-img')) u[`creador/img/t:p-${k}`] = g('ct-img');
+    sync.escribir(u); for (const x of Object.keys(b)) if (x.startsWith('ct-')) delete b[x]; aviso(`Trasfondo «${nombre}» listo en el creador`);
+  },
+  'crop-borrar'(d) { if (!esDM()) return; ui.confirmar = null; sync.escribir({ [`creador/${d.c}/${d.k}`]: null, [`creador/img/${d.c === 'especies' ? 'e' : 't'}:p-${d.k}`]: null }); },
   /* DM: ajustes */
   'aj-guardar'() {
     sync.escribir({ 'campana/nombre': ($('#aj-nombre').value || '').trim() || 'Mi campaña', 'campana/capitulo': ($('#aj-cap').value || '').trim() });
@@ -2694,6 +3193,9 @@ async function importarBanco(file) {
 const CAMBIOS = {
   'ent-cat'() { render(); },
   redibujar() { render(); },
+  'cr-bono'(t) { if (!ui.cr) return; ui.cr[t.dataset.b] = t.value; if (ui.cr.bono1 === ui.cr.bono2) ui.cr.bono1 = ''; guardarCr(); render(); },
+  async 'cr-retrato'(t) { const f = t.files && t.files[0]; t.value = ''; if (!f || !ui.cr) return; if (!/^image\//.test(f.type)) { aviso('Tiene que ser una imagen'); return; } try { ui.cr.retratoSrc = await comprimir(f, 'retrato'); guardarCr(); render(); aviso('Retrato listo'); } catch (e) { aviso('No se pudo leer la imagen'); } },
+  'cr-ilu'(t) { if (!esDM()) return; sync.escribir({ [`creador/img/${t.dataset.k}`]: t.value || null }); },
   'nivel-conj'(t) { ui.borradores['lz-' + t.dataset.c] = t.value; for (const k of ['ja-dano', 'ja-detalle']) delete ui.borradores[k]; render(); },
   moneda(t) { if (!esDM()) return; const v = Math.max(0, parseInt(t.value, 10) || 0); const u = { [`personajes/${t.dataset.id}/estado/monedas/${t.dataset.k}`]: v }; if (t.dataset.k === 'po') u[`personajes/${t.dataset.id}/estado/oro`] = v; sync.escribir(u); },
   ini(t) { const v = parseInt(t.value, 10); sync.escribir({ [`combate/participantes/${t.dataset.pid}/ini`]: Number.isFinite(v) ? v : '' }); },
@@ -2722,6 +3224,7 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('input', (ev) => {
   const t = ev.target;
   if (t.dataset && 'borrador' in t.dataset && t.id) ui.borradores[t.id] = t.value;
+  if (t.dataset && t.dataset.cr && ui.cr) { const [g, k] = t.dataset.cr.split('.'); ui.cr[g][k] = t.value; guardarCr(); clearTimeout(render.c); render.c = setTimeout(render, 350); }
   if (t.id === 'ja-golpe') { delete ui.borradores['ja-nat']; delete ui.borradores['ja-detalle']; }
   if (t.dataset && 'filtro' in t.dataset) { clearTimeout(render.f); render.f = setTimeout(render, 160); }
   if (t.dataset && t.dataset.buscar) { ui.reglas[t.dataset.buscar].q = t.value; clearTimeout(render.t); render.t = setTimeout(render, 140); }

@@ -67,6 +67,8 @@ export const ESTADO_VACIO = {
   personajes: {},
   presencias: {},
   banco: {},
+  solicitudes: {},
+  creador: {},
   imagenes: {},
   enciclopedia: {},
   pistas: {},

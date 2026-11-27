@@ -26,6 +26,16 @@ Dirección de la app: https://savilanbr-byte.github.io/d-d/
 | **DM → Reglas** | Las reglas del DM del SRD 5.2.1 (herramientas del juego, objetos mágicos, monstruos y animales). Su buscador encuentra también las reglas de jugador. |
 | **DM → Ajustes** | Nombre de la campaña, PIN del DM, PINs de los personajes y borrar la campaña. |
 
+## Creador de personajes
+
+- **Paso a paso:** Especie → Clase → Trasfondo → Atributos → Habilidades → Equipo → Conjuros (si es lanzador) → Apariencia → Identidad → Resumen. Cada opción es una tarjeta con su emblema y lo que aporta; no deja avanzar si falta algo.
+- **Datos del SRD 5.2.1:** 9 especies (con su linaje o legado), 12 clases (nivel 1), 4 trasfondos, en `reglas/creador.json` (se genera con `python3 herramientas/extraer_creador.py reglas/reglas-jugador.json reglas/creador.json`).
+- **Atributos por compra de puntos:** 27 puntos, de 8 a 15 (costes del SRD), con el reparto sugerido por clase y los bonos del trasfondo (+2/+1 o +1/+1/+1).
+- **Al final la app calcula** PV, CA, iniciativa, salvaciones, habilidades, CD y ataque de conjuro, espacios, recursos de nivel 1, rasgos; el equipo inicial entra al inventario (armas y armaduras equipadas) y los conjuros elegidos al libro.
+- **Apariencia:** arma una descripción para pegar en ChatGPT y generar el retrato, que luego se sube.
+- **Aprobación:** lo que crea un jugador llega a **DM → Personajes → Personajes por aprobar** (con aviso). El DM aprueba, pide cambios (el jugador ve el motivo y corrige) o descarta. Al aprobarse, el personaje se abre solo en el celular del jugador con su PIN. Lo que crea el DM entra directo. «Ficha a mano» sigue disponible para el DM.
+- **Opciones del creador (DM → Personajes):** especies y trasfondos propios del mundo, e ilustraciones de la Biblioteca para cada opción (si no, se usa el emblema de la app).
+
 ## Inventario y equipo
 
 - En **Mi personaje → Inventario**: solo el DM lo modifica (desde DM → Personajes → Ver ficha); el jugador lo consulta. Monedas (cobre, plata, electro, oro y platino), lo **equipado** y la **mochila**, con cantidades.
@@ -136,6 +146,8 @@ En **DM → Banco PNJ → Importar** se carga un archivo `.json` con este format
 | `js/datos.js` | Listas fijas y la campaña vacía |
 | `js/sync.js` | Sincronización en vivo (Firebase) o de demostración |
 | `js/app.js` | Vistas, creador de personajes y panel del DM |
+| `reglas/creador.json` | Clases, especies y trasfondos del SRD para el creador de personajes |
+| `herramientas/extraer_creador.py` | Genera `reglas/creador.json` |
 | `reglas/conjuros.json` | Los 339 conjuros del SRD 5.2.1 para el libro de conjuros (se carga solo al dar conjuros) |
 | `herramientas/extraer_conjuros.py` | Saca los conjuros de `reglas/reglas-jugador.json` |
 | `js/equipo.js` | Armas y armaduras del SRD 5.2.1 y competencias por clase |
