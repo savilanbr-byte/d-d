@@ -771,3 +771,25 @@ body.tv .registro li { font-size: 19px; }
 .carta-espera { cursor: default; }
 .solicitud > summary { cursor: pointer; padding: 4px 0; }
 .cr-ilus li { align-items: center; }
+
+/* ---------- Subir de nivel ---------- */
+.banner-subida { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--oro); background: linear-gradient(90deg, rgba(201, 162, 74, .22), rgba(161, 123, 255, .12)); box-shadow: 0 0 22px rgba(236, 208, 138, .18); }
+.banner-subida > span:nth-child(2) { flex: 1; min-width: 180px; }
+.banner-subida.espera { border-color: var(--linea); box-shadow: none; background: var(--losa-2); }
+.anuncio-estrella { font-size: 26px; color: var(--oro-claro); text-shadow: 0 0 12px rgba(236, 208, 138, .7); }
+.anuncio { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; padding: 14px 20px; border-radius: 14px; border: 1px solid var(--oro); background: linear-gradient(90deg, rgba(201, 162, 74, .28), rgba(161, 123, 255, .16)); box-shadow: 0 0 30px rgba(236, 208, 138, .3); animation: anuncio-brillo 2.4s ease-in-out infinite alternate; }
+.anuncio img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; border: 2px solid var(--oro); }
+.anuncio b { display: block; font-family: var(--f-titulo); font-size: clamp(20px, 2.6vw, 34px); color: var(--oro-claro); }
+.anuncio small { display: block; color: var(--texto); font-size: 15px; }
+@keyframes anuncio-brillo { from { box-shadow: 0 0 18px rgba(236, 208, 138, .2); } to { box-shadow: 0 0 40px rgba(236, 208, 138, .45); } }
+@media (prefers-reduced-motion: reduce) { .anuncio { animation: none; } }
+.sn-dado { display: flex; gap: 16px; align-items: flex-start; padding: 14px; border-radius: 12px; background: rgba(0, 0, 0, .18); border: 1px solid var(--linea-suave); }
+.sn-res { margin: 0; font-size: 20px; }
+.sn-res b { color: var(--oro-claro); font-size: 26px; }
+.sn-rasgo { padding: 10px 12px; border-radius: 10px; background: var(--losa-2); border: 1px solid var(--linea-suave); margin-bottom: 8px; }
+.sn-rasgo b { color: var(--oro-claro); font-family: var(--f-titulo); }
+.sn-rasgo p { margin: 4px 0 0; font-size: 15px; }
+.sn-rasgo.sub { border-style: dashed; }
+.sn-cambios li { align-items: center; }
+.solicitud > summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.solicitud > summary .pj-retrato { width: 36px; height: 36px; font-size: 16px; }

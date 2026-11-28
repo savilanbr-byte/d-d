@@ -51,6 +51,19 @@ for nom in nombres:
         g = lambda k: int(col[k]) if col.get(k, '—').isdigit() else 0
         lanz = {'aptitud': a[0] if a else '', 'trucos': g('Trucos'), 'preparados': g('Conjuros preparados'),
                 'espacios': g('Espacios de conjuro') if 'Espacios de conjuro' in col else g('1'), 'pacto': 'Espacios de conjuro' in col}
+    # Tabla completa de la clase (niveles 1–20) y rasgos por nivel (sin los de la subclase, que maneja el DM)
+    tabla_completa = [dict(zip(cab, [plain(c) for c in f[1:]])) for f in tabla[2][1:] if f and f[0] == 0]
+    fin_clase = next((k for k, x in enumerate(sec) if x[0] == 'h' and x[1] == 3 and x[2].startswith('Subclase de')), len(sec))
+    rasgos_nivel = {}
+    for k, x in enumerate(sec[:fin_clase]):
+        mn = re.match(r'^Nivel (\d+):\s*(.*)$', x[2]) if x[0] == 'h' else None
+        if mn:
+            txt = []
+            for y in sec[k + 1:fin_clase]:
+                if y[0] == 'h': break
+                if y[0] in ('p', 'li'): txt.append(plain(y[1]))
+                elif y[0] == 't': txt.append(' / '.join(' · '.join(plain(c) for c in f[1:]) for f in y[2] if isinstance(f, list)))
+            rasgos_nivel.setdefault(mn.group(1), []).append({'nombre': mn.group(2).strip(), 'texto': ' '.join(txt)})
     rasgos = []
     for k, x in enumerate(sec):
         if x[0] == 'h' and x[2].startswith('Nivel 1:'):
@@ -64,7 +77,7 @@ for nom in nombres:
         'salvaciones': atrs(plain(fila.get('competencias en tiradas de salvación', ''))), 'habilidades': habil,
         'armas': plain(fila.get('competencias con armas', '')).replace('Amas', 'Armas'), 'armaduras': plain(fila.get('entrenamiento con armaduras', '')),
         'herramientas': plain(fila.get('competencias con herramientas', '')), 'equipo': opciones_equipo(fila.get('equipo inicial', '')),
-        'rasgos': rasgos, 'lanzador': lanz, 'estandar': estandar.get(nom, {}), 'nivel1': col})
+        'rasgos': rasgos, 'lanzador': lanz, 'estandar': estandar.get(nom, {}), 'nivel1': col, 'tabla': tabla_completa, 'rasgosNivel': rasgos_nivel})
 
 # ---------- trasfondos y especies ----------
 o = cap['Orígenes de personaje']
@@ -107,6 +120,17 @@ for nom, nodos in secciones_h4('Descripciones de las especies', None):
     vel = get('Velocidad', 'XXXX')
     especies.append({'nombre': nom, 'tipo': get('Tipo de criatura', 'Tamaño'), 'tamano': get('Tamaño', 'Velocidad'), 'velocidad': vel,
         'rasgos': rasgos, 'opciones': opciones, 'tituloOpciones': titulo_op})
-json.dump({'formato': 'mesa-del-dm/creador', 'fuente': 'SRD 5.2.1 en español (CC-BY-4.0)', 'clases': clases, 'especies': especies, 'trasfondos': trasfondos},
+# ---------- dotes ----------
+dn = cap['Dotes']; dotes = []; categoria = ''
+for k, x in enumerate(dn):
+    if x[0] == 'h' and x[1] == 3 and x[2].startswith('Dotes'): categoria = x[2].replace('Dotes de ', '').replace('Dotes ', '').strip()
+    if x[0] == 'h' and x[1] == 4:
+        cab_d = ''; txt = []
+        for y in dn[k + 1:]:
+            if y[0] == 'h': break
+            if y[0] == 'p' and not cab_d and plain(y[1]).startswith('Dote'): cab_d = plain(y[1]); continue
+            if y[0] in ('p', 'li'): txt.append(plain(y[1]))
+        dotes.append({'nombre': x[2], 'categoria': categoria, 'cabecera': cab_d, 'texto': ' '.join(txt), 'repetible': 'Repetible' in ' '.join(txt)})
+json.dump({'formato': 'mesa-del-dm/creador', 'fuente': 'SRD 5.2.1 en español (CC-BY-4.0)', 'clases': clases, 'especies': especies, 'trasfondos': trasfondos, 'dotes': dotes},
           open(sys.argv[2], 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(clases), 'clases', len(especies), 'especies', len(trasfondos), 'trasfondos', file=sys.stderr)

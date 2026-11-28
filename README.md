@@ -36,6 +36,13 @@ Dirección de la app: https://savilanbr-byte.github.io/d-d/
 - **Aprobación:** lo que crea un jugador llega a **DM → Personajes → Personajes por aprobar** (con aviso). El DM aprueba, pide cambios (el jugador ve el motivo y corrige) o descarta. Al aprobarse, el personaje se abre solo en el celular del jugador con su PIN. Lo que crea el DM entra directo. «Ficha a mano» sigue disponible para el DM.
 - **Opciones del creador (DM → Personajes):** especies y trasfondos propios del mundo, e ilustraciones de la Biblioteca para cada opción (si no, se usa el emblema de la app).
 
+## Subir de nivel
+
+- **El DM otorga el nivel** (por hitos): en DM → Personajes, botón **Subir de nivel** en cada tarjeta o **Subir de nivel a todo el grupo**.
+- **El jugador ve en su ficha** «¡Subiste a nivel N!» y un asistente: tira su dado de golpe (en la app o escribe el del dado físico) + CON; ve los rasgos nuevos de su clase según la tabla del SRD (los de subclase quedan como nota para el DM); en los niveles de Mejora de característica elige +2 / +1 +1 o una dote (dones épicos en el 19); si es lanzador, elige trucos y conjuros nuevos de su lista hasta el nivel de espacio que alcanza. El resumen muestra el antes → después.
+- **El DM revisa** en «Subidas de nivel por revisar»: aprueba, pide cambios o cancela. Al aprobar se recalculan competencia, salvaciones, habilidades, iniciativa, CD y ataque de conjuro, espacios, recursos (furias, Tomar aliento, puntos de concentración y de hechicería, Canalizar divinidad, Forma salvaje, Imponer las manos, Inspiración bárdica), rasgos e historial de niveles, y la Mesa anuncia «¡X alcanza el nivel N!» durante un minuto. Si el DM hace el asistente desde la ficha, se aplica directo.
+- Sin experiencia ni multiclase; la subclase se maneja en la historia.
+
 ## Inventario y equipo
 
 - En **Mi personaje → Inventario**: solo el DM lo modifica (desde DM → Personajes → Ver ficha); el jugador lo consulta. Monedas (cobre, plata, electro, oro y platino), lo **equipado** y la **mochila**, con cantidades.
