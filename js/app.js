@@ -1,8 +1,8 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261203a';
-import { crearSync, claveSegura } from './sync.js?v=20261203a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261203a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261203a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261203a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261203b';
+import { crearSync, claveSegura } from './sync.js?v=20261203b';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261203b';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261203b';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261203b';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -15,7 +15,7 @@ const ls = {
 const nuevoId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const lineas = (t) => String(t || '').split('\n').map((s) => s.trim()).filter(Boolean);
 const mod = (v) => { const m = Math.floor((v - 10) / 2); return (m >= 0 ? '+' : '') + m; };
-const RUTAS = ['mesa', 'ficha', 'historia', 'reglas', 'dm'];
+const RUTAS = ['mesa', 'combate', 'ficha', 'historia', 'reglas', 'dm'];
 const TIPOS_IMG = { mapa: 'Mapa', retrato: 'Retrato', ilustracion: 'Ilustración' };
 const PLURAL_IMG = { mapa: 'Mapas', retrato: 'Retratos', ilustracion: 'Ilustraciones' };
 const TIPO = { hecho: 'Lo vimos', dicho: 'Lo dijeron', misterio: 'Misterio' };
@@ -298,12 +298,11 @@ function vistaMesa() {
       ${htmlEscenaVisual()}
     </div>
     <div class="columna">
-      ${htmlIniciativa()}
-      ${htmlRegistro()}
+      ${C().activo && !ui.tv ? `<a class="panel aviso-combate" href="#combate">${icono('espadas')}<span><b>Hay un combate en curso</b><small>Ronda ${C().ronda} · toca para ir a Combate</small></span></a>` : ''}
       ${htmlAmbiente()}
       ${htmlRelojes()}
       ${htmlRevelado()}
-      ${htmlPresencias()}
+      ${C().activo ? '' : htmlPresencias()}
     </div>
     <section class="panel mesa-grupo">
       <h2 class="panel-titulo">El grupo</h2>
@@ -538,7 +537,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261203a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261203b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -640,7 +639,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261203a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261203b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1262,7 +1261,7 @@ function vistaHoja(id) {
         </div>
       </div>
     </section>
-    ${htmlCombateJugador(id)}
+    ${C().activo ? `<a class="ancho panel aviso-combate" href="#combate">${icono('espadas')}<span><b>Estás en combate</b><small>Ataca y sigue el orden en la pestaña Combate</small></span></a>` : ''}
 
     <div class="columna">
       <section class="panel">
@@ -1311,7 +1310,7 @@ function vistaHoja(id) {
         <h2 class="panel-titulo">Ataques</h2>
         ${htmlListaAtaques(id, false)}
         ${!C().activo && ui.borradores['ja-detalle'] ? `<p class="tenue num" style="margin:8px 0 0;font-size:14px">${esc(ui.borradores['ja-detalle'])}</p>` : ''}
-        ${C().activo ? '<p class="tenue" style="margin:8px 0 0;font-size:14px">Lo que tires aquí queda listo en el panel Atacar para enviárselo al DM.</p>' : ''}
+        ${C().activo ? '<p class="tenue" style="margin:8px 0 0;font-size:14px">Lo que tires aquí queda listo en el panel Atacar de la pestaña Combate.</p>' : ''}
       </section>` : ''}
 
       ${htmlLibro(id)}
@@ -1598,6 +1597,11 @@ function vistaDM() {
 function dmCombate() {
   const c = C();
   if (c.activo) {
+    return `<section class="panel"><h2 class="panel-titulo">${icono('espadas')} Combate <span class="extra">Ronda ${c.ronda}</span></h2>
+      <p class="tenue" style="margin:0 0 10px;font-size:15px">El combate se juega en la pestaña Combate: orden, criaturas, ataques de los jugadores y tiradas.</p>
+      <div class="fila"><a class="btn btn-oro" href="#combate">Ir a Combate</a>${botonConfirmar('fin-combate', 'Terminar combate', 'fin-combate', '', 'btn btn-peligro')}</div></section>`;
+  }
+  if (c.activo) {
     const lista = participantes();
     const dentro = new Set(lista.map(([, p]) => `${p.tipo}:${p.ref}`));
     const fuera = [...listaPj().map(([id]) => [`pj:${id}`, F(id).nombre]), ...porOrden(E.presencias).map(([k, p]) => [`pr:${k}`, p.nombre])].filter(([v]) => !dentro.has(v));
@@ -1635,12 +1639,11 @@ function dmCombate() {
   ];
   return `<section class="panel">
     <h2 class="panel-titulo">${icono('espadas')} Preparar combate</h2>
-    <p class="tenue" style="margin:0 0 10px;font-size:15px">Marca quién pelea y escribe su iniciativa. «Tirar» lanza un d20 digital y le suma el modificador, útil para los enemigos.</p>
+    <p class="tenue" style="margin:0 0 10px;font-size:15px">Marca quién pelea. De los jugadores escribe el total que te digan; de las criaturas escribe lo que salió en tu d20 y la app le suma su modificador.</p>
     ${cands.length ? `<ul class="prep">${cands.map((x) => { const marcado = ui.borradores['cb-' + x.k] ?? x.def; return `<li style="--c:${x.color}">
       <label class="check"><input type="checkbox" id="cb-${x.k}" data-borrador-check${marcado ? ' checked' : ''}> ${esc(x.nombre)}${x.mod ? ` <span class="tenue num">(${esc(x.mod)})</span>` : ''}</label>
-      <label class="sr" for="ini-${x.k}">Iniciativa de ${esc(x.nombre)}</label><input class="campo num ini-in" id="ini-${x.k}" type="number" inputmode="numeric" placeholder="—" data-borrador value="${val('ini-' + x.k)}">
-      <button type="button" class="btn btn-peq" data-accion="tirar" data-k="${x.k}" data-mod="${esc(x.mod)}">Tirar</button></li>`; }).join('')}</ul>` : '<p class="tenue">No hay personajes ni presencias en escena todavía.</p>'}
-    ${cands.some((x) => x.k.startsWith('pr-')) ? '<div class="fila" style="margin-top:10px"><button type="button" class="btn btn-peq" data-accion="tirar-pnj">Tirar la iniciativa de todos los PNJ</button></div>' : ''}
+      <label class="sr" for="ini-${x.k}">${x.k.startsWith('pr-') ? 'd20' : 'Iniciativa'} de ${esc(x.nombre)}</label><input class="campo num ini-in" id="ini-${x.k}" type="number" inputmode="numeric" placeholder="${x.k.startsWith('pr-') ? 'd20' : 'total'}" data-borrador value="${val('ini-' + x.k)}">
+      <span class="tenue num ini-nota">${x.k.startsWith('pr-') ? `d20 ${esc(conSigno(modDe(x.mod)))}` : 'total'}</span></li>`; }).join('')}</ul>` : '<p class="tenue">No hay personajes ni presencias en escena todavía.</p>'}
     ${htmlBancoCombate()}
     <p class="sub" style="margin-top:12px">Otro combatiente (opcional)</p>
     <div class="form-grid dos"><div><label class="etq" for="cb-extra-nombre">Nombre</label><input class="campo" id="cb-extra-nombre" data-borrador value="${val('cb-extra-nombre')}"></div><div><label class="etq" for="cb-extra-ini">Iniciativa</label><input class="campo num" id="cb-extra-ini" type="number" inputmode="numeric" data-borrador value="${val('cb-extra-ini')}"></div></div>
@@ -1693,7 +1696,7 @@ function filaPresenciaDM(k, p) {
     <div class="pj-chips">${est.map((x) => `<span class="chip est">${esc(x)}<button type="button" data-accion="pr-estado-quitar" data-k="${esc(k)}" data-e="${esc(x)}" aria-label="Quitar ${esc(x)}">×</button></span>`).join('')}</div>
     ${conPv ? `<div class="agregar"><label class="sr" for="pr-cant-${esc(k)}">Cantidad de PV para ${esc(p.nombre)}</label><input id="pr-cant-${esc(k)}" type="number" min="1" inputmode="numeric" placeholder="PV" data-borrador data-enter="pr-cant" data-k="${esc(k)}" data-tipo="dano" value="${val('pr-cant-' + k)}"><button type="button" class="btn btn-peq btn-peligro" data-accion="pr-cant" data-k="${esc(k)}" data-tipo="dano">Daño</button><button type="button" class="btn btn-peq btn-bien" data-accion="pr-cant" data-k="${esc(k)}" data-tipo="cura">Curar</button></div>` : ''}
     <div class="agregar"><label class="sr" for="pr-est-${esc(k)}">Estado</label><input id="pr-est-${esc(k)}" placeholder="Estado" data-borrador data-enter="pr-estado" data-k="${esc(k)}" value="${val('pr-est-' + k)}"><button type="button" class="btn btn-peq" data-accion="pr-estado" data-k="${esc(k)}">Añadir</button></div>
-    ${ataques.length ? `<div class="atq-lista">${ataques.map((a, i) => { const bono = bonoNum(a.bono); const conDado = !!tirarExpr(a.dano); return `<div class="atq"><span class="atq-nombre">${esc(a.nombre)}</span><span class="fila" style="gap:6px">${bono != null ? `<button type="button" class="btn btn-peq" data-accion="pr-atacar" data-k="${esc(k)}" data-i="${i}">Atacar ${bono >= 0 ? '+' : '−'}${Math.abs(bono)}</button>` : a.bono ? `<span class="chip">${esc(a.bono)}</span>` : ''}${conDado ? `<button type="button" class="btn btn-peq" data-accion="pr-dano-tirar" data-k="${esc(k)}" data-i="${i}" title="${esc(a.dano)}">Daño</button><button type="button" class="btn btn-peq" data-accion="pr-dano-tirar" data-k="${esc(k)}" data-i="${i}" data-crit="1" title="Crítico: dobla los dados">Crít.</button>` : ''}</span></div>`; }).join('')}</div>` : ''}
+    ${ataques.length ? `<div class="recurso-det" style="margin-top:6px">Ataques: ${esc(ataques.map((x) => `${x.nombre} ${x.bono || ''}`.trim()).join(' · '))}${C().activo ? ' · se tiran en la pestaña Combate' : ''}</div>` : ''}
     ${t ? `<details class="pl-perfil" data-abrir="m:${esc(k)}"${ui.abiertos.has('m:' + k) ? ' open' : ''}><summary>Perfil de ${esc(t.nombre)}</summary>${htmlPerfil(t)}</details>` : ''}
   </div>
   <div class="fila" style="flex:none;justify-content:flex-end;max-width:200px">${conPv ? '' : `<button type="button" class="btn btn-red btn-peq" data-accion="pr-dano" data-k="${esc(k)}" data-d="-1" aria-label="Quitar daño">−</button><button type="button" class="btn btn-red btn-peq" data-accion="pr-dano" data-k="${esc(k)}" data-d="1" aria-label="Sumar daño">+</button>`}<button type="button" class="btn btn-peq" data-accion="pr-derrotado" data-k="${esc(k)}">${p.derrotado ? 'Revivir' : 'Derrotado'}</button><button type="button" class="btn btn-peq${p.oculto ? ' btn-oro' : ''}" data-accion="pr-oculto" data-k="${esc(k)}">${p.oculto ? 'Mostrar' : 'Ocultar'}</button><button type="button" class="btn btn-peq btn-peligro" data-accion="pr-quitar" data-k="${esc(k)}">Quitar</button></div></div>`;
@@ -1707,14 +1710,13 @@ function dmMesa() {
   return `<div class="narrador">
     <div class="columna">
       ${dmCombate()}
-      ${dmTiradas()}
       <section class="panel">
         <h2 class="panel-titulo">En escena</h2>
         <p class="tenue" style="font-size:15px;margin:0 0 8px">Enemigos, aliados y personajes no jugadores que aparecen en el mapa y en la mesa.</p>
         ${listaBanco().length ? `<p class="sub" style="margin-top:4px">Desde el banco</p>
         <div class="fila" style="flex-wrap:nowrap;gap:8px"><label class="sr" for="pl-rapido">Plantilla del banco</label><select class="campo" id="pl-rapido" data-borrador style="flex:1;min-width:0">${opcionesBanco(ui.borradores['pl-rapido'] || '')}</select>
           <label class="sr" for="pl-rapido-cant">Cuántos</label><input class="campo num campo-cant" id="pl-rapido-cant" type="number" min="1" max="20" inputmode="numeric" data-borrador value="${val('pl-rapido-cant', '1')}"></div>
-        ${opcionesEscena()}
+        ${opcionesEscena('pl', false)}
         <div class="fila" style="margin:8px 0 4px"><button type="button" class="btn btn-peq btn-oro" data-accion="pl-escena" data-desde="rapido">Poner en escena</button></div>
         <p class="sub" style="margin-top:12px">O uno a mano</p>` : `<p class="tenue" style="font-size:14px;margin:0 0 8px">Crea plantillas en DM → Banco PNJ para ponerlas aquí con sus PV, CA y ataques.</p>`}
         <div class="form-grid tres">
@@ -1767,6 +1769,146 @@ function dmMesa() {
         </div>
       </section>
     </div>
+  </div>`;
+}
+
+/* ================= PESTAÑA COMBATE =================
+   Solo aparece mientras hay combate. Reúne la iniciativa, el mapa, los enemigos, el panel Atacar de cada jugador,
+   la cola y los controles del DM y el registro de tiradas. Los dados de las criaturas los escribe el DM (lo que salió en
+   el dado) y la app suma los bonos; los jugadores solo ven el resultado («golpea» / «falla»). */
+// Separa un texto de daño en dados, modificador fijo y tipo: «1d6 + 2 cortante» → { dados: '1d6', mod: 2, tipo: 'cortante' }
+function partesDano(texto) {
+  const t = String(texto || '').replace(/[−–]/g, '-');
+  const re = /([+-])?\s*(\d*)\s*[dD](\d+)|([+-])\s*(\d+)(?!\s*[dD\d])/g; const dados = []; let mod = 0; let m;
+  while ((m = re.exec(t))) { if (m[3]) dados.push(`${m[1] === '-' ? '−' : ''}${m[2] || 1}d${m[3]}`); else if (m[5]) mod += (m[4] === '-' ? -1 : 1) * +m[5]; }
+  if (!dados.length) { const solo = t.match(/^\s*(\d+)/); if (solo) mod = +solo[1]; }
+  return { dados: dados.join(' + '), mod, tipo: tipoDeDano(texto) };
+}
+
+// Formulario de un ataque de criatura: objetivo, lo que salió en el d20, lo que salió en los dados de daño
+function htmlAtaquePnj(k, p, i, a) {
+  const pre = `na-${k}-${i}`; const b = ui.borradores;
+  const pjs = listaPj().filter(([id]) => tienePv(id));
+  const obj = b[pre + '-obj'] || (pjs[0] || [])[0] || '';
+  const bono = bonoNum(a.bono); const salva = bono == null;
+  const d20 = parseInt(b[pre + '-d20'], 10); const pd = partesDano(a.dano);
+  let sug = '';
+  if (!salva && Number.isFinite(d20)) {
+    const total = d20 + bono; const caPj = obj ? caDe(obj).valor : '';
+    sug = d20 === 20 ? `¡20 natural! Crítico: acierta. Tira el doble de dados de daño.` : d20 === 1 ? '1 natural: falla' : caPj !== '' && caPj != null ? `${total} contra CA ${caPj}: ${total >= +caPj ? 'acierta' : 'falla'}` : `${total} para golpear`;
+  }
+  const clase = sug.includes('acierta') ? 'si' : sug.includes('falla') ? 'no' : '';
+  return `<div class="atq-pnj ${clase}">
+    <div class="atq-pnj-cab"><b>${esc(a.nombre)}</b><small class="tenue">${esc([a.bono, a.dano].filter(Boolean).join(' · '))}</small></div>
+    <div class="atq-pnj-campos">
+      <label class="mini-campo"><span>Contra</span><select class="campo" id="${pre}-obj" data-borrador data-cambio="redibujar">${pjs.map(([id]) => `<option value="${esc(id)}"${obj === id ? ' selected' : ''}>${esc(F(id).nombre)}</option>`).join('')}</select></label>
+      ${salva ? `<span class="chip">${esc(a.bono || 'Sin tirada')}: salva el objetivo</span>` : `<label class="mini-campo"><span>d20</span><input class="campo num campo-cant" id="${pre}-d20" type="number" min="1" max="20" inputmode="numeric" placeholder="—" data-borrador data-cambio="redibujar" value="${val(pre + '-d20')}"></label><span class="tenue">${conSigno(bono)}</span>`}
+      ${pd.dados ? `<label class="mini-campo"><span>Daño (${esc(pd.dados)}${d20 === 20 ? ' ×2' : ''})</span><input class="campo num campo-cant" id="${pre}-dano" type="number" min="0" inputmode="numeric" placeholder="—" data-borrador value="${val(pre + '-dano')}"></label>${pd.mod ? `<span class="tenue">${conSigno(pd.mod)}</span>` : ''}` : pd.mod ? `<span class="chip">${pd.mod} de daño</span>` : ''}
+    </div>
+    ${sug ? `<div class="accion-sug">${esc(sug)}</div>` : ''}
+    <div class="fila" style="gap:6px;margin-top:6px"><button type="button" class="btn btn-peq btn-oro" data-accion="na-aplicar" data-k="${esc(k)}" data-i="${i}" data-f="1">${salva ? 'Falla la salvación: todo' : 'Golpea'}</button><button type="button" class="btn btn-peq" data-accion="na-aplicar" data-k="${esc(k)}" data-i="${i}" data-f="0.5">Mitad</button><button type="button" class="btn btn-peq btn-peligro" data-accion="na-falla" data-k="${esc(k)}" data-i="${i}">${salva ? 'Sin daño' : 'Falla'}</button></div>
+  </div>`;
+}
+
+function htmlEnemigoCombate(k, p) {
+  const conPv = +p.pvMax > 0; const pv = pvPr(p); const est = Object.keys(p.estados || {}); const t = plantillaDe(p);
+  const salud = conPv && !p.derrotado ? saludAprox(pv, +p.pvMax) : null;
+  const ataques = (p.ataques || []).filter((a) => a && a.nombre);
+  return `<details class="enemigo${p.derrotado ? ' caido' : ''}${p.oculto ? ' oculta' : ''}${esTurnoDe('pr', k) ? ' turno' : ''}" data-abrir="en:${esc(k)}"${ui.abiertos.has('en:' + k) || esTurnoDe('pr', k) ? ' open' : ''} style="--c:${COLOR_TIPO[p.tipo] || COLOR_TIPO.enemigo}">
+    <summary>${srcDe(p.img) ? `<img class="guardian-foto" src="${srcDe(p.img)}" alt="">` : `<span class="guardian-foto avatar-ini">${esc((p.nombre || '?').slice(0, 1))}</span>`}
+      <span style="min-width:0;flex:1"><b>${esc(p.nombre)}</b>${esTurnoDe('pr', k) ? ' <span class="su-turno">Su turno</span>' : ''}${p.oculto ? ' <span class="tenue">(oculto)</span>' : ''}
+        <small class="tenue num">${p.derrotado ? 'Derrotado' : conPv ? `PV ${pv}/${p.pvMax}` : `${p.dano || 0} de daño`}${p.ca !== '' && p.ca != null ? ` · CA ${esc(p.ca)}` : ''}${salud ? ` · la mesa ve «${salud.texto}»` : ''}</small>
+        ${conPv ? `<span class="barra-pv mini ${nivelPv(pv, +p.pvMax)}"><span style="width:${pct(pv, +p.pvMax)}%"></span></span>` : ''}</span></summary>
+    <div class="enemigo-cuerpo">
+      ${est.length ? `<div class="pj-chips">${est.map((x) => `<span class="chip est">${esc(x)}<button type="button" data-accion="pr-estado-quitar" data-k="${esc(k)}" data-e="${esc(x)}" aria-label="Quitar ${esc(x)}">×</button></span>`).join('')}</div>` : ''}
+      ${ataques.map((a, i) => htmlAtaquePnj(k, p, i, a)).join('') || '<p class="tenue" style="margin:0">Sin ataques anotados.</p>'}
+      <div class="agregar">${conPv ? `<label class="sr" for="pr-cant-${esc(k)}">PV</label><input id="pr-cant-${esc(k)}" type="number" min="1" inputmode="numeric" placeholder="PV" data-borrador data-enter="pr-cant" data-k="${esc(k)}" data-tipo="dano" value="${val('pr-cant-' + k)}"><button type="button" class="btn btn-peq btn-peligro" data-accion="pr-cant" data-k="${esc(k)}" data-tipo="dano">Daño</button><button type="button" class="btn btn-peq btn-bien" data-accion="pr-cant" data-k="${esc(k)}" data-tipo="cura">Curar</button>` : ''}
+        <label class="sr" for="pr-est-${esc(k)}">Estado</label><input id="pr-est-${esc(k)}" placeholder="Estado" data-borrador data-enter="pr-estado" data-k="${esc(k)}" value="${val('pr-est-' + k)}"><button type="button" class="btn btn-peq" data-accion="pr-estado" data-k="${esc(k)}">Añadir</button></div>
+      <div class="fila" style="gap:6px;margin-top:8px"><button type="button" class="btn btn-peq" data-accion="pr-derrotado" data-k="${esc(k)}">${p.derrotado ? 'Revivir' : 'Derrotado'}</button><button type="button" class="btn btn-peq${p.oculto ? ' btn-oro' : ''}" data-accion="pr-oculto" data-k="${esc(k)}">${p.oculto ? 'Mostrar' : 'Ocultar'}</button><button type="button" class="btn btn-peq btn-peligro" data-accion="pr-quitar" data-k="${esc(k)}">Quitar</button></div>
+      ${t ? `<details class="pl-perfil" data-abrir="m:${esc(k)}"${ui.abiertos.has('m:' + k) ? ' open' : ''}><summary>Perfil de ${esc(t.nombre)}</summary>${htmlPerfil(t)}</details>` : ''}
+    </div>
+  </details>`;
+}
+
+function htmlOrdenCombate() {
+  const c = C(); const dm = esDM() && !ui.tv;
+  const lista = participantes().filter(([, p]) => !ocultoP(p) || verOcultos());
+  return `<section class="panel iniciativa">
+    <h2 class="panel-titulo">${icono('espadas')} Orden de iniciativa <span class="extra">Ronda ${c.ronda}</span></h2>
+    <ol class="orden${dm ? ' dm' : ''}">${lista.map(([pid, p]) => `<li class="${pid === c.turno ? 'actual' : ''}${derrotadoP(p) ? ' caido' : ''}" style="--c:${colorP(p)}">
+      ${dm ? `<label class="sr" for="cini-${pid}">Iniciativa de ${esc(nombreP(p))}</label><input class="campo num ini-in" id="cini-${pid}" type="number" inputmode="numeric" value="${esc(p.ini ?? '')}" data-cambio="ini" data-pid="${pid}">` : `<span class="ini num">${p.ini === '' || p.ini == null ? '—' : esc(p.ini)}</span>`}
+      <span class="quien">${esc(nombreP(p))}${derrotadoP(p) ? ' <span class="tenue">(derrotado)</span>' : ocultoP(p) ? ' <span class="tenue">(oculto)</span>' : ''}</span>
+      ${pid === c.turno ? '<span class="su-turno">Su turno</span>' : dm ? `<button type="button" class="btn btn-peq" data-accion="turno-a" data-pid="${pid}">Su turno</button>` : ''}
+      ${dm ? `<button type="button" class="btn btn-peq btn-peligro" data-accion="cb-quitar" data-pid="${pid}" aria-label="Quitar a ${esc(nombreP(p))} del combate">×</button>` : ''}</li>`).join('')}</ol>
+    ${dm ? `<div class="fila" style="margin-top:12px"><button type="button" class="btn" data-accion="turno" data-d="-1">◀ Anterior</button><button type="button" class="btn btn-oro" data-accion="turno" data-d="1">Siguiente turno ▶</button></div>` : ''}
+  </section>`;
+}
+
+function htmlRegistroCombate(n = 14) {
+  const l = registroCombate().slice(-n).reverse();
+  return `<section class="panel"><h2 class="panel-titulo">Tiradas y resultados</h2>${l.length ? `<ul class="registro">${l.map(([, r], i) => `<li class="${i === 0 ? 'nuevo ' : ''}${r.tipo ? 'reg-' + esc(r.tipo) : ''}">${esc(r.texto)}</li>`).join('')}</ul>` : '<p class="tenue" style="margin:0">Aquí aparecen los ataques y sus resultados.</p>'}</section>`;
+}
+
+function htmlMiCombate() {
+  const id = ui.yo && F(ui.yo).nombre && puedeVer(ui.yo) ? ui.yo : null;
+  if (!id) return `<section class="panel"><p style="margin:0">Para atacar desde aquí, abre tu personaje en <a href="#ficha">Mi personaje</a> con tu PIN.</p></section>`;
+  const f = F(id); const pv = pvDe(id); const est = Object.keys(S(id).estados || {}); const t = turnoDe();
+  const miTurno = t && t.tipo === 'pj' && t.ref === id;
+  return `<section class="panel mi-combate${miTurno ? ' mi-turno' : ''}" style="--c:${f.color}">
+    <div class="fila" style="gap:12px;flex-wrap:nowrap">${avatar(id)}<div style="min-width:0;flex:1"><b class="pj-nombre">${esc(f.nombre)}</b>${miTurno ? ' <span class="su-turno">¡Es tu turno!</span>' : ''}
+      ${tienePv(id) ? `<div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div><small class="num">${pv}/${f.pvMax} PV · CA ${esc(dato(caDe(id).valor))}${S(id).concentra ? ` · ◈ ${esc(S(id).concentra)}` : ''}</small>` : ''}
+      ${est.length ? `<div class="pj-chips">${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}</div></div>
+  </section>
+  ${htmlCombateJugador(id)}`;
+}
+
+function vistaCombate() {
+  const c = C();
+  if (!c.activo) return `<section class="panel bienvenida"><h1>No hay combate</h1><p>${esDM() ? 'Prepara el combate en <a href="#dm">DM → Mesa</a>; cuando empiece, todo se juega aquí.' : 'Cuando el DM empiece un combate, aquí verás el orden, los enemigos y podrás atacar.'}</p></section>`;
+  const t = turnoDe(); const dm = esDM() && !ui.tv;
+  const turnoTxt = !t ? '—' : ocultoP(t) && !dm ? 'alguien más' : nombreP(t);
+  const enemigos = porOrden(E.presencias).filter(([, p]) => dm || !p.oculto);
+  const cab = `<div class="combate-cab ancho"><div><span class="etq" style="margin:0">Ronda ${c.ronda}</span><h1>Turno de ${esc(turnoTxt)}</h1></div>
+    ${ui.tv ? '<a class="btn btn-peq" href="#mesa">Salir del modo TV</a>' : dm ? `<div class="fila"><button type="button" class="btn" data-accion="turno" data-d="-1">◀</button><button type="button" class="btn btn-oro" data-accion="turno" data-d="1">Siguiente turno ▶</button>${botonConfirmar('fin-combate', 'Terminar combate', 'fin-combate', '', 'btn btn-peligro')}</div>` : '<a class="btn btn-peq solo-grande" href="#tv">Modo TV</a>'}</div>`;
+  if (dm) {
+    const dentro = new Set(participantes().map(([, p]) => `${p.tipo}:${p.ref}`));
+    const fuera = [...listaPj().map(([id]) => [`pj:${id}`, F(id).nombre]), ...porOrden(E.presencias).map(([k, p]) => [`pr:${k}`, p.nombre])].filter(([v]) => !dentro.has(v));
+    return `<div class="combate">${cab}
+      <div class="columna">
+        ${htmlAccionesDM() ? `<section class="panel cola-dm"><h2 class="panel-titulo">Ataques de los jugadores</h2>${htmlAccionesDM()}</section>` : ''}
+        <section class="panel"><h2 class="panel-titulo">Criaturas <span class="extra">tú tiras sus dados</span></h2>
+          <p class="tenue" style="margin:0 0 8px;font-size:14px">Escribe lo que salió en el dado: la app suma los bonos, compara con la CA y, al confirmar, resta la vida. Los jugadores solo ven si golpea o falla.</p>
+          <div class="enemigos">${enemigos.map(([k, p]) => htmlEnemigoCombate(k, p)).join('') || '<p class="tenue" style="margin:0">No hay criaturas en escena.</p>'}</div></section>
+        <section class="panel">${htmlBancoCombate()}
+          <p class="sub" style="margin-top:14px">Sumar a alguien más</p>
+          <div class="form-grid tres">
+            <div><label class="etq" for="cb-add">Quién</label><select class="campo" id="cb-add" data-borrador><option value="">Otro (escribe el nombre)</option>${fuera.map(([v, n]) => `<option value="${esc(v)}"${ui.borradores['cb-add'] === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+            <div><label class="etq" for="cb-add-nombre">Nombre (si es otro)</label><input class="campo" id="cb-add-nombre" data-borrador value="${val('cb-add-nombre')}"></div>
+            <div><label class="etq" for="cb-add-ini">Iniciativa (total)</label><input class="campo num" id="cb-add-ini" type="number" inputmode="numeric" data-borrador data-enter="cb-add" value="${val('cb-add-ini')}"></div>
+          </div>
+          <div class="fila" style="margin-top:10px"><button type="button" class="btn btn-peq" data-accion="cb-add">Sumar</button></div></section>
+        ${ui.tiradas.length ? `<section class="panel"><h2 class="panel-titulo">Tus números <span class="extra">solo tú</span></h2><ul class="tiradas">${ui.tiradas.map((x) => `<li class="${esc(x.clase || '')}"><div style="min-width:0;flex:1"><b>${esc(x.texto)}</b><small>${esc(x.detalle || '')}</small></div><span class="tenue num">${hora(x.ts)}</span></li>`).join('')}</ul><div class="fila" style="margin-top:8px"><button type="button" class="btn btn-peq" data-accion="tiradas-limpiar">Limpiar</button></div></section>` : ''}
+      </div>
+      <div class="columna">
+        ${htmlOrdenCombate()}
+        ${htmlRegistroCombate()}
+        <section class="panel"><div class="fila-sep" style="margin-bottom:8px"><h2 class="panel-titulo" style="margin:0">Mapa</h2>${mapas().length ? `<button type="button" class="btn btn-peq${ui.moverFichas ? ' btn-oro' : ''}" data-accion="mover" aria-pressed="${ui.moverFichas}">${ui.moverFichas ? 'Listo' : 'Mover fichas'}</button>` : ''}</div>${htmlMapa(ui.moverFichas)}</section>
+      </div>
+      <section class="panel mesa-grupo ancho"><h2 class="panel-titulo">El grupo</h2><div class="grupo">${listaPj().map(([id]) => pjMini(id)).join('')}</div></section>
+    </div>`;
+  }
+  // Jugadores y TV
+  return `<div class="combate">${cab}
+    <div class="columna">
+      ${ui.tv ? '' : htmlMiCombate()}
+      ${htmlOrdenCombate()}
+      ${htmlPresencias()}
+    </div>
+    <div class="columna">
+      ${htmlRegistroCombate(ui.tv ? 10 : 14)}
+      <section class="panel">${htmlMapa(false)}</section>
+    </div>
+    <section class="panel mesa-grupo ancho"><h2 class="panel-titulo">El grupo</h2><div class="grupo">${listaPj().map(([id]) => pjMini(id)).join('')}</div></section>
   </div>`;
 }
 
@@ -1891,11 +2033,11 @@ const accionesPend = () => porOrden(C().acciones, (a) => a.ts);
 const registroCombate = () => porOrden(C().registro, (r) => r.ts);
 const tipoDeDano = (t) => String(t || '').replace(/\d*\s*[dD]\d+|[+\-−–]|\d+/g, ' ').replace(/\s+/g, ' ').trim();
 const nombreVisiblePr = (k) => { const p = presencia(k); return !p ? 'Alguien' : p.oculto ? 'Alguien oculto' : p.nombre; };
-function anotar(u, texto) {
+function anotar(u, texto, tipo = '') {
   if (!C().activo) return;
   const l = registroCombate();
-  if (l.length >= 30) u[`combate/registro/${l[0][0]}`] = null;
-  u[`combate/registro/${nuevoId('r')}`] = { texto, ts: Date.now() };
+  if (l.length >= 40) u[`combate/registro/${l[0][0]}`] = null;
+  u[`combate/registro/${nuevoId('r')}`] = { texto, ts: Date.now(), tipo };
 }
 
 function htmlRegistro() {
@@ -1918,8 +2060,8 @@ function htmlAccionesDM() {
   return `<div class="acciones-dm"><p class="sub" style="margin-top:0">Ataques de los jugadores</p>${l.map(([k, x]) => {
     const p = presencia(x.objetivo);
     const sv = x.salva ? String(ui.borradores['sv-' + k] || '').split('|') : null;
-    const s = !x.salva ? sugerencia(x, p) : !sv[0] ? { clase: '', texto: `Tira su salvación de ${NOMBRE_SALVA[x.salva.attr] || x.salva.attr} contra CD ${x.salva.cd}` }
-      : +sv[0] >= +x.salva.cd ? { clase: 'no', texto: `Supera (${sv[0]}): ${x.salva.mitad ? 'recibe la mitad' : 'no le pasa nada'}` } : { clase: 'si', texto: `Falla (${sv[0]}): recibe todo el daño` };
+    const s = !x.salva ? sugerencia(x, p) : !sv[0] ? { clase: '', texto: `Tira tu d20 por su salvación de ${NOMBRE_SALVA[x.salva.attr] || x.salva.attr} (CD ${x.salva.cd}) y escríbelo` }
+      : +sv[1] === 20 ? { clase: 'no', texto: `¡20 natural! (${sv[0]}): ${x.salva.mitad ? 'recibe la mitad' : 'no le pasa nada'}` } : +sv[0] >= +x.salva.cd ? { clase: 'no', texto: `Supera (${sv[0]}): ${x.salva.mitad ? 'recibe la mitad' : 'no le pasa nada'}` } : { clase: 'si', texto: `Falla (${sv[0]}): recibe todo el daño` };
     const golpe = x.salva ? `salvación de ${NOMBRE_SALVA[x.salva.attr] || x.salva.attr} CD ${x.salva.cd}${x.salva.mitad ? ' (mitad si supera)' : ''}` : x.golpe !== '' && x.golpe != null ? `${x.golpe} para golpear${x.nat ? ` (d20: ${x.nat})` : ''}` : 'sin tirada para golpear';
     const dano = x.dano !== '' && x.dano != null ? `${x.dano} de daño${x.tipoDano ? ' ' + x.tipoDano : ''}${x.critico ? ' (crítico)' : ''}` : 'sin daño';
     return `<div class="accion ${s.clase}" style="--c:${F(x.de).color || 'var(--oro)'}">
@@ -1927,7 +2069,7 @@ function htmlAccionesDM() {
         <div class="recurso-det">${esc(golpe)} · ${esc(dano)}${p && +p.pvMax > 0 ? ` · le quedan ${pvPr(p)} PV` : ''}</div>
         <div class="accion-sug">${esc(s.texto)}</div></div>
       <div class="fila accion-botones">${p ? `<label class="sr" for="ad-${esc(k)}">Daño a aplicar</label><input class="campo num campo-cant" id="ad-${esc(k)}" type="number" min="0" inputmode="numeric" data-borrador value="${val('ad-' + k, x.dano)}">
-        ${x.salva ? `<button type="button" class="btn btn-peq" data-accion="acc-salva" data-k="${esc(k)}">Tirar su salvación</button>
+        ${x.salva ? `<label class="sr" for="svd-${esc(k)}">d20 de la salvación</label><input class="campo num campo-cant" id="svd-${esc(k)}" type="number" min="1" max="20" inputmode="numeric" placeholder="d20" data-borrador data-enter="acc-salva" data-k="${esc(k)}" value="${val('svd-' + k)}"><button type="button" class="btn btn-peq" data-accion="acc-salva" data-k="${esc(k)}">Salvación</button>
         <button type="button" class="btn btn-peq btn-oro" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="1">Todo el daño</button>
         <button type="button" class="btn btn-peq" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="0.5">Mitad</button>
         <button type="button" class="btn btn-peq btn-peligro" data-accion="acc-fallo" data-k="${esc(k)}">Sin daño</button>` : `<button type="button" class="btn btn-peq btn-oro" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="1">Acierta</button>
@@ -2071,8 +2213,9 @@ function htmlBancoCombate() {
     <p class="sub" style="margin-top:0">Sumar desde el banco</p>
     <div class="fila" style="flex-wrap:nowrap;gap:8px"><label class="sr" for="cbpl-sel">Plantilla del banco</label><select class="campo" id="cbpl-sel" data-borrador style="flex:1;min-width:0">${opcionesBanco(ui.borradores['cbpl-sel'] || '')}</select>
       <label class="sr" for="cbpl-cant">Cuántos</label><input class="campo num campo-cant" id="cbpl-cant" type="number" min="1" max="20" inputmode="numeric" data-borrador data-enter="cb-banco" value="${val('cbpl-cant', '1')}"></div>
+    <div class="fila" style="gap:8px;margin-top:8px"><label class="etq" for="cbpl-d20" style="margin:0">Tu d20 de iniciativa para el grupo</label><input class="campo num campo-cant" id="cbpl-d20" type="number" min="1" max="20" inputmode="numeric" placeholder="d20" data-borrador value="${val('cbpl-d20')}"><span class="tenue" style="font-size:14px">la app suma su modificador</span></div>
     ${opcionesEscena('cbpl', false)}
-    <div class="fila" style="margin-top:8px"><button type="button" class="btn btn-peq btn-oro" data-accion="cb-banco">Sumar al combate</button><span class="tenue" style="font-size:14px">Entran en escena con su iniciativa ya tirada.</span></div>
+    <div class="fila" style="margin-top:8px"><button type="button" class="btn btn-peq btn-oro" data-accion="cb-banco">Sumar al combate</button></div>
   </div>`;
 }
 const opcionesBanco = (sel) => {
@@ -2292,7 +2435,7 @@ function dmAjustes() {
 }
 
 /* ================= RENDER ================= */
-const VISTAS = { mesa: vistaMesa, ficha: vistaFicha, historia: vistaHistoria, reglas: () => vistaReglasSRD('jugador', ui.reglas.jugador, render), dm: vistaDM };
+const VISTAS = { mesa: vistaMesa, combate: vistaCombate, ficha: vistaFicha, historia: vistaHistoria, reglas: () => vistaReglasSRD('jugador', ui.reglas.jugador, render), dm: vistaDM };
 
 function render() {
   if (!E || ui.arrastrando) return;
@@ -2301,7 +2444,8 @@ function render() {
   let foco = null;
   if (act && act.id && v.contains(act)) foco = { id: act.id, s: act.selectionStart, e: act.selectionEnd, scroll: act.scrollTop };
   const guardarArchivos = ['sub-archivo', 'pj-retrato-archivo'].map((id) => [id, $('#' + id) && $('#' + id).files && $('#' + id).files.length ? $('#' + id).files : null]);
-  v.innerHTML = VISTAS[ui.ruta]();
+  const ruta = ui.tv && C().activo ? 'combate' : ui.ruta; // en modo TV, durante el combate se ve la pestaña Combate
+  v.innerHTML = VISTAS[ruta]();
   for (const [id, files] of guardarArchivos) if (files && $('#' + id)) try { $('#' + id).files = files; } catch (e) { /* no se puede conservar */ }
   if (foco) {
     const el = document.getElementById(foco.id);
@@ -2313,6 +2457,14 @@ function render() {
   $('#sub-capitulo').textContent = c.capitulo || '';
   document.title = c.nombre ? `${c.nombre} · Mesa del DM` : 'Mesa del DM';
   document.body.classList.toggle('tv', ui.tv);
+  document.body.classList.toggle('en-combate', !!C().activo);
+  // Al empezar el combate, los jugadores pasan solos a la pestaña Combate; al terminar, vuelven a la Mesa
+  const activo = !!C().activo;
+  if (ui.combPrev !== undefined && activo !== ui.combPrev) {
+    if (activo && !esDM() && ['mesa', 'ficha'].includes(ui.ruta) && !ui.cr && !ui.sn) { ui.combPrev = activo; location.hash = 'combate'; aviso('¡Empieza el combate!'); return; }
+    if (!activo && ui.ruta === 'combate') { ui.combPrev = activo; location.hash = 'mesa'; return; }
+  }
+  ui.combPrev = activo;
   const s = $('#sync');
   s.classList.toggle('vivo', sync.modo === 'vivo' && sync.conectado);
   s.classList.toggle('caido', sync.modo === 'vivo' && !sync.conectado);
@@ -2325,7 +2477,7 @@ function render() {
   const pend = accionesPend().map(([k]) => k);
   if (ui.accionesVistas && esDM() && !ui.tv) {
     const nueva = pend.find((k) => !ui.accionesVistas.has(k));
-    if (nueva) { const x = C().acciones[nueva]; aviso(`${F(x.de).nombre || 'Un jugador'} ataca a ${(presencia(x.objetivo) || {}).nombre || '¿?'}: revisa DM → Mesa`); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* sin vibración */ } }
+    if (nueva) { const x = C().acciones[nueva]; aviso(`${F(x.de).nombre || 'Un jugador'} ataca a ${(presencia(x.objetivo) || {}).nombre || '¿?'}: revísalo en Combate`); try { navigator.vibrate && navigator.vibrate(120); } catch (e) { /* sin vibración */ } }
   }
   ui.accionesVistas = new Set(pend);
   // Aviso al DM cuando un jugador manda un personaje para aprobar
@@ -2581,7 +2733,7 @@ const ACCIONES = {
     const add = (tipo, ref, nombre, ini, desempate) => { part[nuevoId('c')] = { tipo, ref, nombre, ini, desempate }; };
     const ini = (k) => { const v = parseInt(ui.borradores['ini-' + k], 10); return Number.isFinite(v) ? v : ''; };
     for (const [id] of listaPj()) if (ui.borradores['cb-pj-' + id] ?? true) { const des = (F(id).atributos || {}).DES; add('pj', id, F(id).nombre, ini('pj-' + id), des === '' || des == null ? 0 : Math.floor((+des - 10) / 2)); }
-    for (const [k, p] of porOrden(E.presencias)) if (!p.derrotado && (ui.borradores['cb-pr-' + k] ?? p.tipo !== 'neutral')) add('pr', k, p.nombre, ini('pr-' + k), modDe(p.ini));
+    for (const [k, p] of porOrden(E.presencias)) if (!p.derrotado && (ui.borradores['cb-pr-' + k] ?? p.tipo !== 'neutral')) { const d20 = ini('pr-' + k); add('pr', k, p.nombre, d20 === '' ? '' : d20 + modDe(p.ini), modDe(p.ini)); }
     const extra = (ui.borradores['cb-extra-nombre'] || '').trim();
     if (extra) { const v = parseInt(ui.borradores['cb-extra-ini'], 10); add('otro', '', extra, Number.isFinite(v) ? v : '', 0); }
     if (!Object.keys(part).length) { aviso('Marca al menos a un combatiente'); return; }
@@ -2589,6 +2741,7 @@ const ACCIONES = {
     const primero = participantes()[0][0];
     sync.escribir({ combate: { activo: true, ronda: 1, turno: primero, participantes: part } });
     ui.prepCombate = false; limpiar('cb-'); limpiar('ini-'); aviso('¡Combate! Ronda 1');
+    location.hash = 'combate';
   },
   turno(d) {
     const lista = participantes(); if (!lista.length) return;
@@ -2613,7 +2766,6 @@ const ACCIONES = {
     if (sel) { [tipo, ref] = sel.split(':'); nombre = tipo === 'pj' ? F(ref).nombre : (presencia(ref) || {}).nombre; }
     if (!nombre) { aviso('Elige a alguien o escribe un nombre'); return; }
     let iniFinal = ini; const m = tipo === 'pr' ? modDe((presencia(ref) || {}).ini) : 0;
-    if (iniFinal === '' && tipo === 'pr' && (presencia(ref) || {}).ini) { iniFinal = tirarD20().nat + m; registrar(`Iniciativa de ${nombre}: ${iniFinal}`, `d20 ${m >= 0 ? '+' : '−'} ${Math.abs(m)}`); }
     sync.escribir({ [`combate/participantes/${nuevoId('c')}`]: { tipo, ref, nombre, ini: iniFinal, desempate: m } });
     limpiar('cb-add'); aviso(`${nombre} entra al combate`);
   },
@@ -2967,6 +3119,9 @@ const ACCIONES = {
       }
       if (c.conc) u[`personajes/${d.id}/estado/concentra`] = c.nombre;
     }
+    // En el registro de la mesa: la tirada del jugador, con sus números
+    const nombresObj = objetivos.map((o) => (presencia(o) || {}).nombre).filter(Boolean).join(', ');
+    anotar(u, `${f.nombre} ${a && a.salva ? `lanza ${nombreAtq} sobre ${nombresObj}` : `ataca a ${nombresObj} con ${nombreAtq}`}${Number.isFinite(golpe) ? `: ${golpe} para golpear${nat ? ` (d20 ${nat})` : ''}` : a && a.salva ? `: CD ${a.salva.cd} ${a.salva.attr}` : ''}${Number.isFinite(dano) ? `, ${dano} de daño` : ''}${critico ? ' ¡crítico!' : ''}`, 'pj');
     objetivos.forEach((obj, i) => {
       u[`combate/acciones/${nuevoId('a')}${i}`] = { ts: Date.now() + i, de: d.id, objetivo: obj, ataque: nombreAtq, golpe: Number.isFinite(golpe) ? golpe : '', nat, dano: Number.isFinite(dano) ? dano : '', tipoDano: a ? tipoDeDano(a.dano) : '', critico, ...(a && a.salva ? { salva: a.salva } : {}), ...(a && a.conjuro ? { conjuro: true } : {}) };
     });
@@ -3058,9 +3213,11 @@ const ACCIONES = {
     const x = (C().acciones || {})[d.k]; if (!x || !x.salva) return;
     const p = presencia(x.objetivo); const t = plantillaDe(p) || {};
     const v = (t.atributos || {})[x.salva.attr]; const m = v === '' || v == null ? 0 : Math.floor((+v - 10) / 2);
-    const r = tirarD20(); const total = r.nat + m;
-    ui.borradores['sv-' + d.k] = `${total}|${r.nat}|${m}`;
-    registrar(`${p ? p.nombre : '¿?'} · salvación de ${NOMBRE_SALVA[x.salva.attr]}: ${total}`, `d20 [${r.nat}] ${m >= 0 ? '+' : '−'} ${Math.abs(m)} contra CD ${x.salva.cd}`);
+    const el = $('#svd-' + d.k); const nat = parseInt(el && el.value, 10);
+    if (!(nat >= 1 && nat <= 20)) { aviso('Escribe lo que salió en tu d20'); if (el) el.focus(); return; }
+    const total = nat + m;
+    ui.borradores['sv-' + d.k] = `${total}|${nat}|${m}`;
+    registrar(`${p ? p.nombre : '¿?'} · salvación de ${NOMBRE_SALVA[x.salva.attr]}: ${total}`, `d20 ${nat} ${conSigno(m)} contra CD ${x.salva.cd}`);
   },
   'inv-clase'(d) { ui.borradores['inv-clase'] = d.c; },
   'inv-anadir'(d) {
@@ -3319,6 +3476,33 @@ if (!esDM()) return;
   'sub-aprobar'(d) { if (!esDM()) return; const s = subidaDe(d.id); if (!s || !s.propuesta) return; if (!datosCreador) { cargarCreador(); aviso('Cargando datos, vuelve a intentarlo'); return; } aplicarSubida(d.id, s.propuesta); },
   'sub-cambios'(d) { if (!esDM()) return; const m = (($('#sub-motivo-' + d.id) || {}).value || '').trim() || 'Revisa tu subida de nivel'; delete ui.borradores['sub-motivo-' + d.id]; sync.escribir({ [`personajes/${d.id}/subida/estado`]: 'cambios', [`personajes/${d.id}/subida/rechazo`]: m }); aviso('Se lo pediste al jugador'); },
   'sub-cancelar'(d) { if (!esDM()) return; ui.confirmar = null; sync.escribir({ [`personajes/${d.id}/subida`]: null }); aviso('Subida cancelada'); },
+  /* criaturas: el DM escribe sus dados */
+  'na-aplicar'(d) {
+    const p = presencia(d.k); const a = p && (p.ataques || [])[+d.i]; if (!a) return;
+    const pre = `na-${d.k}-${d.i}`; const pj = ($('#' + pre + '-obj') || {}).value;
+    if (!pj || !tienePv(pj)) { aviso('Elige a quién ataca'); return; }
+    const pd = partesDano(a.dano); const el = $('#' + pre + '-dano'); const dados = parseInt(el && el.value, 10);
+    if (pd.dados && !Number.isFinite(dados)) { aviso(`Escribe lo que salió en los dados de daño (${pd.dados})`); if (el) el.focus(); return; }
+    const total = Math.max(0, (Number.isFinite(dados) ? dados : 0) + pd.mod); const n = Math.floor(total * +d.f);
+    const antes = pvDe(pj); const v = Math.max(0, antes - n);
+    const u = { [`personajes/${pj}/estado/pv`]: v };
+    const d20 = parseInt(($('#' + pre + '-d20') || {}).value, 10); const bono = bonoNum(a.bono);
+    anotar(u, `${nombreVisiblePr(d.k)} ${bono == null ? `alcanza a ${F(pj).nombre} con ${a.nombre}` : `golpea a ${F(pj).nombre}`}${v <= 0 ? ` y ${F(pj).nombre} cae inconsciente` : ''}`, 'pnj');
+    sync.escribir(u);
+    registrar(`${p.nombre} · ${a.nombre} → ${F(pj).nombre}: ${n} de daño`, `${Number.isFinite(d20) && bono != null ? `d20 ${d20} ${conSigno(bono)} = ${d20 + bono} · ` : ''}dados ${Number.isFinite(dados) ? dados : 0} ${conSigno(pd.mod)}${+d.f < 1 ? ' · mitad' : ''}`);
+    delete ui.borradores[pre + '-d20']; delete ui.borradores[pre + '-dano'];
+    const conc = S(pj).concentra;
+    aviso(`${F(pj).nombre}: −${n} PV → ${v}/${F(pj).pvMax}${conc && n > 0 ? ` · salvación de CON CD ${Math.max(10, Math.floor(n / 2))} para mantener ${conc}` : ''}`);
+  },
+  'na-falla'(d) {
+    const p = presencia(d.k); const a = p && (p.ataques || [])[+d.i]; if (!a) return;
+    const pre = `na-${d.k}-${d.i}`; const pj = ($('#' + pre + '-obj') || {}).value;
+    const u = {}; anotar(u, bonoNum(a.bono) == null ? `${F(pj).nombre || 'Alguien'} resiste ${a.nombre} de ${nombreVisiblePr(d.k)}` : `${nombreVisiblePr(d.k)} falla contra ${F(pj).nombre || 'alguien'}`, 'pnj');
+    if (Object.keys(u).length) sync.escribir(u);
+    const d20 = parseInt(($('#' + pre + '-d20') || {}).value, 10);
+    registrar(`${p.nombre} · ${a.nombre} → ${F(pj).nombre || '¿?'}: falla`, Number.isFinite(d20) ? `d20 ${d20}` : '');
+    delete ui.borradores[pre + '-d20']; delete ui.borradores[pre + '-dano'];
+  },
   /* DM: ajustes */
   'aj-guardar'() {
     sync.escribir({ 'campana/nombre': ($('#aj-nombre').value || '').trim() || 'Mi campaña', 'campana/capitulo': ($('#aj-cap').value || '').trim() });
@@ -3487,7 +3671,9 @@ function ponerEnEscena(tid, cant, pre = 'pl', modo = 'escena') {
   const b = ui.borradores;
   const oculto = !!b[pre + '-opt-oculto'];
   const tirarPv = !!b[pre + '-opt-tirarpv'] && !!t.dadosPv;
-  const alCombate = !!C().activo && (modo === 'combate' || (modo === 'escena' && (b[pre + '-opt-combate'] ?? true)));
+  const alCombate = !!C().activo && modo === 'combate';
+  const d20 = parseInt(b[pre + '-d20'], 10);
+  if (alCombate && !(d20 >= 1 && d20 <= 20)) { aviso('Escribe lo que salió en tu d20 de iniciativa'); const el = $('#' + pre + '-d20'); if (el) el.focus(); return; }
   const mod = modDe(t.ini);
   const u = {}; const base = Date.now(); const inis = [];
   nombresCopias(t.nombre, cant).forEach((nombre, i) => {
@@ -3495,11 +3681,12 @@ function ponerEnEscena(tid, cant, pre = 'pl', modo = 'escena') {
     if (tirarPv) { const r = tirarExpr(t.dadosPv); if (r) pvMax = Math.max(1, r.total); }
     const k = nuevoId('pr') + i;
     u[`presencias/${k}`] = { nombre, tipo: t.tipo || 'enemigo', img: t.img || '', dano: 0, derrotado: false, orden: base + i, plantilla: tid, pvMax: pvMax || '', ca: t.ca ?? '', ini: t.ini || '', ataques: (t.ataques || []).map((a) => ({ nombre: a.nombre || '', bono: a.bono || '', dano: a.dano || '' })), oculto };
-    if (alCombate) { const v = tirarD20().nat + mod; u[`combate/participantes/${nuevoId('c')}${i}`] = { tipo: 'pr', ref: k, nombre, ini: v, desempate: mod }; inis.push(`${nombre} ${v}`); }
-    else if (modo === 'prep') { const v = tirarD20().nat + mod; b['ini-pr-' + k] = String(v); b['cb-pr-' + k] = true; inis.push(`${nombre} ${v}`); }
+    if (alCombate) { const v = d20 + mod; u[`combate/participantes/${nuevoId('c')}${i}`] = { tipo: 'pr', ref: k, nombre, ini: v, desempate: mod }; inis.push(`${nombre} ${v}`); }
+    else if (modo === 'prep') { if (d20 >= 1) b['ini-pr-' + k] = String(d20); b['cb-pr-' + k] = true; }
   });
   sync.escribir(u);
-  if (inis.length) registrar(`Iniciativa: ${inis.join(' · ')}`, `d20 ${mod >= 0 ? '+' : '−'} ${Math.abs(mod)}`);
+  if (inis.length) registrar(`Iniciativa: ${inis.join(' · ')}`, `d20 ${d20} ${conSigno(mod)}`);
+  delete b[pre + '-d20'];
   aviso(`${cant === 1 ? `${t.nombre} está` : `${cant} × ${t.nombre} están`} en escena${oculto ? ' (ocultos en la mesa)' : ''}${alCombate ? ' y en el combate' : modo === 'prep' ? ', listos para el combate' : ''}`);
 }
 

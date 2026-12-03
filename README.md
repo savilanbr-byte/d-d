@@ -67,12 +67,13 @@ Dirección de la app: https://savilanbr-byte.github.io/d-d/
 - La CD y el ataque de conjuro salen de «Editar ficha» (si falta uno, se calcula con el otro).
 - Para regenerar el catálogo: `python3 herramientas/extraer_conjuros.py reglas/reglas-jugador.json reglas/conjuros.json`.
 
-## Combate compartido
+## Combate (pestaña propia)
 
-- **Jugadores:** durante un combate, su ficha muestra el panel **Atacar**. Eligen a quién y con qué ataque, escriben el total de sus dados físicos o pulsan **Tirar d20** y **Tirar daño** (normal, ventaja o desventaja; un 20 natural marca crítico y dobla los dados), y lo **envían al DM**. Pueden cancelar lo que aún no se revisa. También pueden **curar a un compañero**.
-- **DM:** los ataques llegan arriba del panel de combate (con aviso en pantalla) y la app sugiere si acierta según la CA del enemigo. **Acierta** resta el daño (se puede corregir antes), **Mitad** es para resistencias, **Falla** lo descarta. A 0 PV el enemigo queda derrotado.
-- **Daño de los PNJ:** después de tirar el daño de un enemigo en **Tiradas del DM**, se elige el personaje y **Aplicar** (o **Mitad**) le resta los PV. Si estaba concentrado, el aviso recuerda la salvación de CON.
-- **Mesa:** el panel **Lo que pasó** muestra las últimas acciones («Laila golpea a Bandido 1», «Bandido 1 cae»), sin números de vida. Se borra al terminar el combate.
+- La pestaña **Combate** (junto a Mesa, Mi personaje, Historia, Reglas y DM) **solo aparece mientras hay un combate**. Al empezar, los celulares que estaban en la Mesa o en Mi personaje pasan solos a Combate; al terminar, vuelven a la Mesa. En **modo TV**, durante el combate se ve esta pestaña.
+- El DM **prepara** el combate en DM → Mesa: de los jugadores escribe el total que le dicen; de las criaturas escribe **lo que salió en su d20** y la app suma el modificador. Al sumar criaturas del banco, un d20 para el grupo.
+- **Todos ven**: turno y ronda en grande, orden de iniciativa, enemigos en escena con su salud aproximada, el mapa, el grupo y **Tiradas y resultados** (las tiradas de los jugadores con sus números; de las criaturas solo «golpea» o «falla»).
+- **Cada jugador** ve su estado (PV, CA, concentración, «¡Es tu turno!») y el panel **Atacar** (ataques, conjuros, dados físicos o de la app, enviar al DM, curar a un compañero).
+- **El DM** ve la cola de ataques de los jugadores (sugerencia por CA; para salvaciones de las criaturas escribe su d20 y la app suma el modificador), las **criaturas** con un formulario por ataque: contra quién, lo que salió en el d20 (la app suma el bono y compara con la CA) y lo que sumaron los dados de daño (la app agrega el modificador); **Golpea**, **Mitad** o **Falla** restan la vida y lo anotan. También turnos, sumar combatientes, terminar el combate y **Tus números** (solo el DM ve el detalle de sus tiradas). Ninguna tirada de criatura es automática.
 
 ## Creador de personajes: formato de las listas
 

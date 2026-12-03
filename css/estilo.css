@@ -860,3 +860,49 @@ body.tv .registro li { font-size: 19px; }
   .vista-secciones { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) { .muneco { grid-template-columns: 1fr; } .vista-habs { grid-template-columns: 1fr; } }
+
+/* ---------- Pestaña Combate ---------- */
+.nav-combate { display: none !important; }
+body.en-combate .nav-combate { display: inline-flex !important; color: #ffb3ab; animation: combate-pulso 1.6s ease-in-out infinite alternate; }
+.barra-inf .nav-combate { flex-direction: column; }
+body.en-combate .barra-inf .nav-combate { display: flex !important; }
+@keyframes combate-pulso { from { text-shadow: none; } to { text-shadow: 0 0 10px rgba(224, 86, 75, .8); } }
+@media (prefers-reduced-motion: reduce) { body.en-combate .nav-combate { animation: none; } }
+.combate { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.combate > .ancho { grid-column: 1 / -1; }
+.combate-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 14px; border: 1px solid rgba(224, 86, 75, .5); background: linear-gradient(90deg, rgba(224, 86, 75, .16), rgba(0, 0, 0, .2)); }
+.combate-cab h1 { margin: 2px 0 0; font-family: var(--f-titulo); color: var(--oro-claro); font-size: clamp(22px, 3vw, 38px); }
+.aviso-combate { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--texto); border-color: rgba(224, 86, 75, .55) !important; background: linear-gradient(90deg, rgba(224, 86, 75, .16), transparent); }
+.aviso-combate svg { width: 28px; height: 28px; color: #ffb3ab; }
+.aviso-combate small { display: block; color: var(--tenue); }
+.enemigos { display: grid; gap: 8px; }
+.enemigo { border: 1px solid var(--linea); border-left: 4px solid var(--c); border-radius: 10px; background: var(--losa-2); }
+.enemigo > summary { display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: pointer; list-style: none; }
+.enemigo > summary::-webkit-details-marker { display: none; }
+.enemigo > summary small { display: block; }
+.enemigo.turno { box-shadow: 0 0 0 1px var(--oro), 0 0 16px rgba(236, 208, 138, .25); }
+.enemigo.caido { opacity: .55; }
+.enemigo.oculta { border-style: dashed; }
+.enemigo-cuerpo { padding: 0 12px 12px; display: grid; gap: 8px; }
+.enemigo .guardian-foto { width: 40px; height: 40px; }
+.atq-pnj { padding: 10px; border-radius: 10px; border: 1px solid var(--linea-suave); background: rgba(0, 0, 0, .2); }
+.atq-pnj.si { border-color: rgba(121, 194, 122, .6); }
+.atq-pnj.no { border-color: rgba(224, 86, 75, .5); }
+.atq-pnj-cab { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+.atq-pnj-cab b { color: var(--oro-claro); }
+.atq-pnj-campos { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.mini-campo { display: grid; gap: 2px; }
+.mini-campo span { font-family: var(--f-etiqueta); font-size: 11px; letter-spacing: .04em; color: var(--tenue); }
+.mini-campo select { min-width: 120px; padding: 5px 8px; font-size: 15px; }
+.atq-pnj .accion-sug { margin-top: 6px; }
+.atq-pnj.si .accion-sug { color: #a9e2aa; }
+.atq-pnj.no .accion-sug { color: #ffb3ab; }
+.registro li.reg-pj { color: var(--texto); }
+.registro li.reg-pnj { color: #ffcfa8; }
+.mi-combate { border-top: 3px solid var(--c); }
+.mi-combate.mi-turno { box-shadow: 0 0 0 1px var(--oro), 0 0 24px rgba(236, 208, 138, .3); }
+.mi-combate .barra-pv { margin: 6px 0 2px; }
+.ini-nota { font-size: 13px; min-width: 56px; }
+body.tv .combate-cab h1 { font-size: 44px; }
+@media (max-width: 900px) { .combate { grid-template-columns: 1fr; } }
+body.en-combate .barra-inf { grid-template-columns: repeat(6, 1fr); }
