@@ -1,8 +1,8 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261203b';
-import { crearSync, claveSegura } from './sync.js?v=20261203b';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261203b';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261203b';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261203b';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261203c';
+import { crearSync, claveSegura } from './sync.js?v=20261203c';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261203c';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261203c';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261203c';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -186,6 +186,7 @@ function pjMini(id) {
       <div class="pj-fila"><span class="pj-nombre">${esc(f.nombre)}${ui.yo === id ? '<span class="tu">TÚ</span>' : ''}</span><span class="pv-num num">${tienePv(id) ? `<b>${pv}</b>/${f.pvMax} PV` : 'PV por definir'}</span></div>
       <div class="pj-fila"><span class="pj-clase">${esc([f.raza, f.clase].filter(Boolean).join(' · '))}</span><span class="pj-clase num">CA ${esc(dato(caDe(id).valor))}</span></div>
       ${tienePv(id) ? `<div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div>` : ''}
+      ${mascotaDe(id) ? `<div class="pj-clase num mascota-mini">🐾 ${esc(mascotaDe(id).nombre)}${+mascotaDe(id).pvMax > 0 ? ` · ${pvMasc(mascotaDe(id))}/${mascotaDe(id).pvMax} PV` : ''}</div>` : ''}
       ${(s.concentra || est.length || (tienePv(id) && pv <= 0)) ? `<div class="pj-chips">${tienePv(id) && pv <= 0 ? '<span class="chip malo">Inconsciente</span>' : ''}${s.concentra ? `<span class="chip conc">◈ ${esc(s.concentra)}</span>` : ''}${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}
     </div>
   </button>`;
@@ -230,10 +231,10 @@ function participantes() {
   return Object.entries(C().participantes || {}).sort((a, b) => iniNum(b[1]) - iniNum(a[1]) || (+b[1].desempate || 0) - (+a[1].desempate || 0) || String(a[1].nombre).localeCompare(String(b[1].nombre)));
 }
 const presencia = (k) => (E.presencias || {})[k] || null;
-const derrotadoP = (p) => p.tipo === 'pr' && !!(presencia(p.ref) || {}).derrotado;
+const derrotadoP = (p) => (p.tipo === 'pr' && !!(presencia(p.ref) || {}).derrotado) || (p.tipo === 'ms' && !!mascotaDe(p.ref) && +mascotaDe(p.ref).pvMax > 0 && pvMasc(mascotaDe(p.ref)) <= 0);
 const ocultoP = (p) => p.tipo === 'pr' && !!(presencia(p.ref) || {}).oculto;
-const nombreP = (p) => (p.tipo === 'pj' ? F(p.ref).nombre : p.tipo === 'pr' ? (presencia(p.ref) || {}).nombre : '') || p.nombre;
-const colorP = (p) => (p.tipo === 'pj' ? F(p.ref).color : p.tipo === 'pr' ? COLOR_TIPO[(presencia(p.ref) || {}).tipo] || COLOR_TIPO.enemigo : '#a89e8b');
+const nombreP = (p) => (p.tipo === 'pj' ? F(p.ref).nombre : p.tipo === 'pr' ? (presencia(p.ref) || {}).nombre : p.tipo === 'ms' ? (mascotaDe(p.ref) || {}).nombre : '') || p.nombre;
+const colorP = (p) => (p.tipo === 'pj' || p.tipo === 'ms' ? F(p.ref).color : p.tipo === 'pr' ? COLOR_TIPO[(presencia(p.ref) || {}).tipo] || COLOR_TIPO.enemigo : '#a89e8b');
 const turnoDe = () => { const c = C(); return c.activo ? (c.participantes || {})[c.turno] || null : null; };
 const esTurnoDe = (tipo, ref) => { const t = turnoDe(); return !!t && t.tipo === tipo && t.ref === ref; };
 
@@ -402,7 +403,8 @@ function desequiparIncompatibles(id, o, excepto) {
   return u;
 }
 // Ataques de un personaje: los de sus armas equipadas y los que escribió a mano en la ficha
-const ataquesPj = (id, conConjuros = false) => [...objetosDe(id).filter(([, o]) => o.equipado && o.clase === 'arma').flatMap(([, o]) => ataquesDeArma(id, o)), ...(F(id).ataques || []).filter((a) => a && a.nombre), ...(conConjuros ? conjurosDeCombate(id) : [])];
+const ataquesMascota = (id) => { const m = mascotaDe(id); return m && pvMasc(m) > 0 ? (m.ataques || []).filter((a) => a && a.nombre).map((a) => ({ nombre: `${m.nombre}: ${a.nombre}`, bono: a.bono, dano: a.dano, mascota: true, nota: 'Mascota' })) : []; };
+const ataquesPj = (id, conConjuros = false) => [...objetosDe(id).filter(([, o]) => o.equipado && o.clase === 'arma').flatMap(([, o]) => ataquesDeArma(id, o)), ...(F(id).ataques || []).filter((a) => a && a.nombre), ...(conConjuros ? [...conjurosDeCombate(id), ...ataquesMascota(id)] : [])];
 
 // CA: si hay armadura, escudo u objetos de CA equipados se calcula; si no, la que se escribió en la ficha
 function caDe(id) {
@@ -537,7 +539,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261203b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261203c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -639,7 +641,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261203b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261203c').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1343,6 +1345,7 @@ function vistaHoja(id) {
       </section>` : ''}
 
       ${htmlInventario(id)}
+      ${mascotaDe(id) ? `<section class="panel"><h2 class="panel-titulo">Mascota</h2>${htmlMascotaTarjeta(id, false)}${C().activo ? '<p class="tenue" style="margin:8px 0 0;font-size:14px">En combate, sus ataques están en tu panel Atacar.</p>' : ''}</section>` : ''}
 
       ${(f.personalidad || f.objetivo || f.origen || f.apariencia || f.historia || (f.hitos || []).length) ? `<section class="panel">
         <h2 class="panel-titulo">Quién es</h2>
@@ -1635,6 +1638,7 @@ function dmCombate() {
   }
   const cands = [
     ...listaPj().map(([id]) => ({ k: `pj-${id}`, nombre: F(id).nombre, mod: F(id).iniciativa || '', def: true, color: F(id).color })),
+    ...conMascota().map(([id]) => ({ k: `ms-${id}`, nombre: `${mascotaDe(id).nombre} (de ${F(id).nombre})`, mod: mascotaDe(id).ini || '', def: true, color: F(id).color })),
     ...porOrden(E.presencias).filter(([, p]) => !p.derrotado).map(([k, p]) => ({ k: `pr-${k}`, nombre: p.nombre + (p.oculto ? ' (oculto)' : ''), mod: p.ini || '', def: p.tipo !== 'neutral', color: COLOR_TIPO[p.tipo] || COLOR_TIPO.enemigo })),
   ];
   return `<section class="panel">
@@ -1789,19 +1793,20 @@ function partesDano(texto) {
 function htmlAtaquePnj(k, p, i, a) {
   const pre = `na-${k}-${i}`; const b = ui.borradores;
   const pjs = listaPj().filter(([id]) => tienePv(id));
-  const obj = b[pre + '-obj'] || (pjs[0] || [])[0] || '';
+  const blancos = [...pjs.map(([id]) => [id, F(id).nombre]), ...conMascota().filter(([id]) => +mascotaDe(id).pvMax > 0).map(([id]) => [`ms:${id}`, `${mascotaDe(id).nombre} (mascota de ${F(id).nombre})`])];
+  const obj = b[pre + '-obj'] || (blancos[0] || [])[0] || '';
   const bono = bonoNum(a.bono); const salva = bono == null;
   const d20 = parseInt(b[pre + '-d20'], 10); const pd = partesDano(a.dano);
   let sug = '';
   if (!salva && Number.isFinite(d20)) {
-    const total = d20 + bono; const caPj = obj ? caDe(obj).valor : '';
+    const total = d20 + bono; const caPj = !obj ? '' : obj.startsWith('ms:') ? (mascotaDe(obj.slice(3)) || {}).ca : caDe(obj).valor;
     sug = d20 === 20 ? `¡20 natural! Crítico: acierta. Tira el doble de dados de daño.` : d20 === 1 ? '1 natural: falla' : caPj !== '' && caPj != null ? `${total} contra CA ${caPj}: ${total >= +caPj ? 'acierta' : 'falla'}` : `${total} para golpear`;
   }
   const clase = sug.includes('acierta') ? 'si' : sug.includes('falla') ? 'no' : '';
   return `<div class="atq-pnj ${clase}">
     <div class="atq-pnj-cab"><b>${esc(a.nombre)}</b><small class="tenue">${esc([a.bono, a.dano].filter(Boolean).join(' · '))}</small></div>
     <div class="atq-pnj-campos">
-      <label class="mini-campo"><span>Contra</span><select class="campo" id="${pre}-obj" data-borrador data-cambio="redibujar">${pjs.map(([id]) => `<option value="${esc(id)}"${obj === id ? ' selected' : ''}>${esc(F(id).nombre)}</option>`).join('')}</select></label>
+      <label class="mini-campo"><span>Contra</span><select class="campo" id="${pre}-obj" data-borrador data-cambio="redibujar">${blancos.map(([v, n]) => `<option value="${esc(v)}"${obj === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       ${salva ? `<span class="chip">${esc(a.bono || 'Sin tirada')}: salva el objetivo</span>` : `<label class="mini-campo"><span>d20</span><input class="campo num campo-cant" id="${pre}-d20" type="number" min="1" max="20" inputmode="numeric" placeholder="—" data-borrador data-cambio="redibujar" value="${val(pre + '-d20')}"></label><span class="tenue">${conSigno(bono)}</span>`}
       ${pd.dados ? `<label class="mini-campo"><span>Daño (${esc(pd.dados)}${d20 === 20 ? ' ×2' : ''})</span><input class="campo num campo-cant" id="${pre}-dano" type="number" min="0" inputmode="numeric" placeholder="—" data-borrador value="${val(pre + '-dano')}"></label>${pd.mod ? `<span class="tenue">${conSigno(pd.mod)}</span>` : ''}` : pd.mod ? `<span class="chip">${pd.mod} de daño</span>` : ''}
     </div>
@@ -1853,11 +1858,12 @@ function htmlMiCombate() {
   const id = ui.yo && F(ui.yo).nombre && puedeVer(ui.yo) ? ui.yo : null;
   if (!id) return `<section class="panel"><p style="margin:0">Para atacar desde aquí, abre tu personaje en <a href="#ficha">Mi personaje</a> con tu PIN.</p></section>`;
   const f = F(id); const pv = pvDe(id); const est = Object.keys(S(id).estados || {}); const t = turnoDe();
-  const miTurno = t && t.tipo === 'pj' && t.ref === id;
+  const miTurno = t && t.tipo === 'pj' && t.ref === id; const turnoMascota = t && t.tipo === 'ms' && t.ref === id;
   return `<section class="panel mi-combate${miTurno ? ' mi-turno' : ''}" style="--c:${f.color}">
-    <div class="fila" style="gap:12px;flex-wrap:nowrap">${avatar(id)}<div style="min-width:0;flex:1"><b class="pj-nombre">${esc(f.nombre)}</b>${miTurno ? ' <span class="su-turno">¡Es tu turno!</span>' : ''}
+    <div class="fila" style="gap:12px;flex-wrap:nowrap">${avatar(id)}<div style="min-width:0;flex:1"><b class="pj-nombre">${esc(f.nombre)}</b>${miTurno ? ' <span class="su-turno">¡Es tu turno!</span>' : turnoMascota ? ` <span class="su-turno">¡Turno de ${esc((mascotaDe(id) || {}).nombre || 'tu mascota')}!</span>` : ''}
       ${tienePv(id) ? `<div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div><small class="num">${pv}/${f.pvMax} PV · CA ${esc(dato(caDe(id).valor))}${S(id).concentra ? ` · ◈ ${esc(S(id).concentra)}` : ''}</small>` : ''}
       ${est.length ? `<div class="pj-chips">${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}</div></div>
+    ${mascotaDe(id) ? htmlMascotaTarjeta(id, false) : ''}
   </section>
   ${htmlCombateJugador(id)}`;
 }
@@ -1872,7 +1878,7 @@ function vistaCombate() {
     ${ui.tv ? '<a class="btn btn-peq" href="#mesa">Salir del modo TV</a>' : dm ? `<div class="fila"><button type="button" class="btn" data-accion="turno" data-d="-1">◀</button><button type="button" class="btn btn-oro" data-accion="turno" data-d="1">Siguiente turno ▶</button>${botonConfirmar('fin-combate', 'Terminar combate', 'fin-combate', '', 'btn btn-peligro')}</div>` : '<a class="btn btn-peq solo-grande" href="#tv">Modo TV</a>'}</div>`;
   if (dm) {
     const dentro = new Set(participantes().map(([, p]) => `${p.tipo}:${p.ref}`));
-    const fuera = [...listaPj().map(([id]) => [`pj:${id}`, F(id).nombre]), ...porOrden(E.presencias).map(([k, p]) => [`pr:${k}`, p.nombre])].filter(([v]) => !dentro.has(v));
+    const fuera = [...listaPj().map(([id]) => [`pj:${id}`, F(id).nombre]), ...conMascota().map(([id]) => [`ms:${id}`, `${mascotaDe(id).nombre} (de ${F(id).nombre})`]), ...porOrden(E.presencias).map(([k, p]) => [`pr:${k}`, p.nombre])].filter(([v]) => !dentro.has(v));
     return `<div class="combate">${cab}
       <div class="columna">
         ${htmlAccionesDM() ? `<section class="panel cola-dm"><h2 class="panel-titulo">Ataques de los jugadores</h2>${htmlAccionesDM()}</section>` : ''}
@@ -1910,6 +1916,64 @@ function vistaCombate() {
     </div>
     <section class="panel mesa-grupo ancho"><h2 class="panel-titulo">El grupo</h2><div class="grupo">${listaPj().map(([id]) => pjMini(id)).join('')}</div></section>
   </div>`;
+}
+
+/* ---------- Mascotas ----------
+   personajes/<id>/mascota = { nombre, especie, img, ca, pvMax, pv, velocidad, ini, ataques [{nombre, bono, dano}], notas, plantilla }.
+   Solo el DM la da, edita o quita; el jugador la ve en su ficha y ataca con ella en Combate. En el combate es un
+   participante tipo 'ms' (ref = id del personaje dueño) y las criaturas la pueden atacar. */
+const mascotaDe = (id) => { const m = ((E.personajes || {})[id] || {}).mascota; return m && m.nombre ? m : null; };
+const pvMasc = (m) => Math.max(0, Math.min(+m.pvMax || 0, m.pv ?? +m.pvMax ?? 0));
+const conMascota = () => listaPj().filter(([id]) => mascotaDe(id));
+
+function htmlMascotaTarjeta(id, conDM) {
+  const m = mascotaDe(id); if (!m) return '';
+  const pv = pvMasc(m); const est = Object.keys(m.estados || {});
+  return `<div class="mascota" style="--c:${F(id).color}">
+    ${srcDe(m.img) ? `<img class="mascota-foto" src="${srcDe(m.img)}" alt="">` : `<span class="mascota-foto avatar-ini" aria-hidden="true">🐾</span>`}
+    <div style="min-width:0;flex:1"><div class="fila-sep" style="gap:6px"><b class="mascota-nombre">${esc(m.nombre)}</b><span class="tenue num" style="font-size:14px">${[m.especie, m.ca !== '' && m.ca != null ? `CA ${m.ca}` : '', m.velocidad].filter(Boolean).map(esc).join(' · ')}</span></div>
+      ${+m.pvMax > 0 ? `<div class="barra-pv ${nivelPv(pv, +m.pvMax)}" style="margin:4px 0 2px"><span style="width:${pct(pv, +m.pvMax)}%"></span></div><small class="num">${pv}/${m.pvMax} PV${pv <= 0 ? ' · fuera de combate' : ''}</small>` : ''}
+      ${est.length ? `<div class="pj-chips">${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}
+      ${(m.ataques || []).length ? `<ul class="vinetas mascota-atq">${m.ataques.map((a) => `<li><b>${esc(a.nombre)}</b> ${esc([a.bono, a.dano].filter(Boolean).join(' · '))}</li>`).join('')}</ul>` : ''}
+      ${m.notas ? `<p class="tenue" style="margin:6px 0 0;font-size:14px">${esc(m.notas)}</p>` : ''}
+      ${conDM ? `<div class="agregar"><label class="sr" for="ms-cant-${esc(id)}">PV de ${esc(m.nombre)}</label><input id="ms-cant-${esc(id)}" type="number" min="1" inputmode="numeric" placeholder="PV" data-borrador value="${val('ms-cant-' + id)}"><button type="button" class="btn btn-peq btn-peligro" data-accion="ms-pv" data-id="${esc(id)}" data-tipo="dano">Daño</button><button type="button" class="btn btn-peq btn-bien" data-accion="ms-pv" data-id="${esc(id)}" data-tipo="cura">Curar</button></div>
+        <div class="fila" style="gap:6px;margin-top:8px"><button type="button" class="btn btn-peq" data-accion="ms-editar" data-id="${esc(id)}">Editar</button>${botonConfirmar('quitar-ms-' + id, 'Quitar mascota', 'ms-quitar', `data-id="${esc(id)}"`, 'btn btn-peq btn-peligro')}</div>` : ''}
+    </div></div>`;
+}
+
+// Una criatura le pega a la mascota de un personaje (lo llama 'na-aplicar')
+function danarMascota(d, p, a, pre, dueno) {
+  const m = mascotaDe(dueno); if (!m) return;
+  const pd = partesDano(a.dano); const el = $('#' + pre + '-dano'); const dados = parseInt(el && el.value, 10);
+  if (pd.dados && !Number.isFinite(dados)) { aviso(`Escribe lo que salió en los dados de daño (${pd.dados})`); if (el) el.focus(); return; }
+  const n = Math.floor(Math.max(0, (Number.isFinite(dados) ? dados : 0) + pd.mod) * +d.f);
+  const v = Math.max(0, pvMasc(m) - n);
+  const u = { [`personajes/${dueno}/mascota/pv`]: v };
+  anotar(u, `${nombreVisiblePr(d.k)} golpea a ${m.nombre}${v <= 0 ? ` y ${m.nombre} cae` : ''}`, 'pnj');
+  sync.escribir(u);
+  const d20 = parseInt(($('#' + pre + '-d20') || {}).value, 10); const bono = bonoNum(a.bono);
+  registrar(`${p.nombre} · ${a.nombre} → ${m.nombre}: ${n} de daño`, `${Number.isFinite(d20) && bono != null ? `d20 ${d20} ${conSigno(bono)} = ${d20 + bono} · ` : ''}dados ${Number.isFinite(dados) ? dados : 0} ${conSigno(pd.mod)}`);
+  delete ui.borradores[pre + '-d20']; delete ui.borradores[pre + '-dano'];
+  aviso(`${m.nombre}: −${n} PV → ${v}/${m.pvMax}`);
+}
+
+function htmlMascotaDM(id) {
+  const m = mascotaDe(id); const b = ui.borradores; const editando = ui.msEdit === id;
+  if (m && !editando) return `<section class="vista-mascota"><h3>Mascota</h3>${htmlMascotaTarjeta(id, true)}</section>`;
+  const campo = (k, etq, extra = '') => `<div><label class="etq" for="ms-${k}">${etq}</label><input class="campo" id="ms-${k}" data-borrador value="${val('ms-' + k)}" ${extra}></div>`;
+  return `<section class="vista-mascota"><h3>Mascota</h3>
+    <details class="pl-perfil" data-abrir="ms:${esc(id)}"${editando || ui.abiertos.has('ms:' + id) ? ' open' : ''}><summary>${editando ? `Editar a ${esc(m.nombre)}` : `Darle una mascota a ${esc(F(id).nombre)}`}</summary>
+      ${!editando && listaBanco().length ? `<div style="margin-top:8px"><label class="etq" for="ms-pl">Desde el banco de PNJ (opcional)</label><select class="campo" style="width:100%" id="ms-pl" data-borrador data-cambio="ms-plantilla"><option value="">A mano</option>${opcionesBanco(b['ms-pl'] || '')}</select><p class="ayuda" style="margin:4px 0 0">Al elegir una plantilla se llenan sus datos; cámbialos si quieres.</p></div>` : ''}
+      <div class="form-grid dos" style="margin-top:8px">
+        ${campo('nombre', 'Nombre *', 'placeholder="Ej. Ceniza"')}${campo('especie', 'Especie', 'placeholder="Ej. Lobo"')}
+        ${campo('ca', 'CA', 'type="number" min="0" inputmode="numeric"')}${campo('pvMax', 'PV máximos', 'type="number" min="1" inputmode="numeric"')}
+        ${campo('velocidad', 'Velocidad', 'placeholder="12 m"')}${campo('ini', 'Modificador de iniciativa', 'placeholder="+2"')}
+        <div><label class="etq" for="ms-img">Retrato</label><select class="campo" id="ms-img" data-borrador>${opcionesImg(b['ms-img'] || '', (i) => i.tipo === 'retrato', 'Sin retrato')}</select></div>
+        <div style="grid-column:1/-1"><label class="etq" for="ms-ataques">Ataques (uno por línea: Nombre | bono | daño)</label><textarea class="campo" id="ms-ataques" data-borrador placeholder="Mordisco | +4 | 2d4 + 2 perforante">${val('ms-ataques')}</textarea></div>
+        <div style="grid-column:1/-1"><label class="etq" for="ms-notas">Notas (rasgos, qué sabe hacer)</label><textarea class="campo" id="ms-notas" data-borrador style="min-height:60px">${val('ms-notas')}</textarea></div>
+      </div>
+      <div class="fila" style="margin-top:8px"><button type="button" class="btn btn-peq btn-oro" data-accion="ms-guardar" data-id="${esc(id)}">${editando ? 'Guardar cambios' : 'Dar mascota'}</button>${editando ? '<button type="button" class="btn btn-peq" data-accion="ms-cancelar">Cancelar</button>' : ''}</div>
+    </details></section>`;
 }
 
 /* ---------- DM → Personajes: vista de personaje (retrato al centro, equipo alrededor, atributos abajo) ---------- */
@@ -1998,6 +2062,7 @@ function htmlVistaPersonaje(id) {
           ${Object.keys(porNivel).sort((a, b) => a - b).map((n) => `<p style="margin:2px 0"><span class="etq" style="margin:0">${+n ? `Nivel ${n}` : 'Trucos'}</span> ${esc(porNivel[n].join(', '))}</p>`).join('')}` : ''}
       </section>
     </div>
+    ${htmlMascotaDM(id)}
     ${(f.rasgos || []).length ? `<details class="pl-perfil" data-abrir="vr:${esc(id)}"${ui.abiertos.has('vr:' + id) ? ' open' : ''}><summary>Rasgos (${f.rasgos.length})</summary>${f.rasgos.map((r) => `<div class="rasgo"><b>${esc(r.nombre)}</b>${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`).join('')}</details>` : ''}
     ${secretosDe(id) ? `<details class="secretos"><summary>Secretos del DM</summary><p class="pre">${esc(secretosDe(id))}</p></details>` : ''}
   </section>`;
@@ -2580,6 +2645,7 @@ function descansoUpdates(tipo) {
     const f = p.ficha || {}; const b = `personajes/${id}/estado`;
     if (tipo === 'largo') {
       if (+f.pvMax > 0) u[`${b}/pv`] = +f.pvMax;
+      if (p.mascota && +p.mascota.pvMax > 0) u[`personajes/${id}/mascota/pv`] = +p.mascota.pvMax;
       for (let n = 1; n <= 9; n++) if (+((f.espacios || {})['n' + n] || 0) > 0) u[`${b}/espacios/n${n}`] = +f.espacios['n' + n];
       u[`${b}/concentra`] = '';
     }
@@ -2733,6 +2799,7 @@ const ACCIONES = {
     const add = (tipo, ref, nombre, ini, desempate) => { part[nuevoId('c')] = { tipo, ref, nombre, ini, desempate }; };
     const ini = (k) => { const v = parseInt(ui.borradores['ini-' + k], 10); return Number.isFinite(v) ? v : ''; };
     for (const [id] of listaPj()) if (ui.borradores['cb-pj-' + id] ?? true) { const des = (F(id).atributos || {}).DES; add('pj', id, F(id).nombre, ini('pj-' + id), des === '' || des == null ? 0 : Math.floor((+des - 10) / 2)); }
+    for (const [id] of conMascota()) if (ui.borradores['cb-ms-' + id] ?? true) add('ms', id, mascotaDe(id).nombre, ini('ms-' + id), modDe(mascotaDe(id).ini));
     for (const [k, p] of porOrden(E.presencias)) if (!p.derrotado && (ui.borradores['cb-pr-' + k] ?? p.tipo !== 'neutral')) { const d20 = ini('pr-' + k); add('pr', k, p.nombre, d20 === '' ? '' : d20 + modDe(p.ini), modDe(p.ini)); }
     const extra = (ui.borradores['cb-extra-nombre'] || '').trim();
     if (extra) { const v = parseInt(ui.borradores['cb-extra-ini'], 10); add('otro', '', extra, Number.isFinite(v) ? v : '', 0); }
@@ -2763,7 +2830,7 @@ const ACCIONES = {
   'cb-add'() {
     const sel = $('#cb-add').value; const v = parseInt($('#cb-add-ini').value, 10); const ini = Number.isFinite(v) ? v : '';
     let tipo = 'otro', ref = '', nombre = ($('#cb-add-nombre').value || '').trim();
-    if (sel) { [tipo, ref] = sel.split(':'); nombre = tipo === 'pj' ? F(ref).nombre : (presencia(ref) || {}).nombre; }
+    if (sel) { [tipo, ref] = sel.split(':'); nombre = tipo === 'pj' ? F(ref).nombre : tipo === 'ms' ? (mascotaDe(ref) || {}).nombre : (presencia(ref) || {}).nombre; }
     if (!nombre) { aviso('Elige a alguien o escribe un nombre'); return; }
     let iniFinal = ini; const m = tipo === 'pr' ? modDe((presencia(ref) || {}).ini) : 0;
     sync.escribir({ [`combate/participantes/${nuevoId('c')}`]: { tipo, ref, nombre, ini: iniFinal, desempate: m } });
@@ -3480,6 +3547,7 @@ if (!esDM()) return;
   'na-aplicar'(d) {
     const p = presencia(d.k); const a = p && (p.ataques || [])[+d.i]; if (!a) return;
     const pre = `na-${d.k}-${d.i}`; const pj = ($('#' + pre + '-obj') || {}).value;
+    if (pj && pj.startsWith('ms:')) { danarMascota(d, p, a, pre, pj.slice(3)); return; }
     if (!pj || !tienePv(pj)) { aviso('Elige a quién ataca'); return; }
     const pd = partesDano(a.dano); const el = $('#' + pre + '-dano'); const dados = parseInt(el && el.value, 10);
     if (pd.dados && !Number.isFinite(dados)) { aviso(`Escribe lo que salió en los dados de daño (${pd.dados})`); if (el) el.focus(); return; }
@@ -3497,11 +3565,42 @@ if (!esDM()) return;
   'na-falla'(d) {
     const p = presencia(d.k); const a = p && (p.ataques || [])[+d.i]; if (!a) return;
     const pre = `na-${d.k}-${d.i}`; const pj = ($('#' + pre + '-obj') || {}).value;
-    const u = {}; anotar(u, bonoNum(a.bono) == null ? `${F(pj).nombre || 'Alguien'} resiste ${a.nombre} de ${nombreVisiblePr(d.k)}` : `${nombreVisiblePr(d.k)} falla contra ${F(pj).nombre || 'alguien'}`, 'pnj');
+    const blanco = pj && pj.startsWith('ms:') ? (mascotaDe(pj.slice(3)) || {}).nombre : F(pj).nombre;
+    const u = {}; anotar(u, bonoNum(a.bono) == null ? `${blanco || 'Alguien'} resiste ${a.nombre} de ${nombreVisiblePr(d.k)}` : `${nombreVisiblePr(d.k)} falla contra ${blanco || 'alguien'}`, 'pnj');
     if (Object.keys(u).length) sync.escribir(u);
     const d20 = parseInt(($('#' + pre + '-d20') || {}).value, 10);
-    registrar(`${p.nombre} · ${a.nombre} → ${F(pj).nombre || '¿?'}: falla`, Number.isFinite(d20) ? `d20 ${d20}` : '');
+    registrar(`${p.nombre} · ${a.nombre} → ${blanco || '¿?'}: falla`, Number.isFinite(d20) ? `d20 ${d20}` : '');
     delete ui.borradores[pre + '-d20']; delete ui.borradores[pre + '-dano'];
+  },
+  /* mascotas */
+  'ms-guardar'(d) {
+    if (!esDM()) return; const b = ui.borradores; const g = (k) => String(b['ms-' + k] ?? '').trim();
+    const nombre = g('nombre'); if (!nombre) { aviso('Ponle nombre a la mascota'); $('#ms-nombre').focus(); return; }
+    const previa = mascotaDe(d.id) || {}; const num = (k) => { const v = parseInt(g(k), 10); return Number.isFinite(v) ? v : ''; };
+    const pvMax = num('pvMax');
+    const m = { ...previa, nombre, especie: g('especie'), img: g('img'), ca: num('ca'), pvMax, pv: previa.pvMax === pvMax && previa.pv != null ? Math.min(previa.pv, pvMax || 0) : pvMax, velocidad: g('velocidad'), ini: g('ini') && /^\d/.test(g('ini')) ? '+' + g('ini') : g('ini'), ataques: textoALista('ataques', g('ataques')), notas: g('notas'), plantilla: g('pl') || previa.plantilla || '' };
+    sync.escribir({ [`personajes/${d.id}/mascota`]: m });
+    ui.msEdit = null; for (const k of Object.keys(b)) if (k.startsWith('ms-')) delete b[k];
+    aviso(`${F(d.id).nombre} tiene a ${nombre}`);
+  },
+  'ms-editar'(d) {
+    const m = mascotaDe(d.id); if (!m) return; const b = ui.borradores;
+    Object.assign(b, { 'ms-nombre': m.nombre, 'ms-especie': m.especie || '', 'ms-img': m.img || '', 'ms-ca': m.ca ?? '', 'ms-pvMax': m.pvMax ?? '', 'ms-velocidad': m.velocidad || '', 'ms-ini': m.ini || '', 'ms-ataques': listaATexto('ataques', m.ataques), 'ms-notas': m.notas || '' });
+    ui.msEdit = d.id;
+  },
+  'ms-cancelar'() { ui.msEdit = null; for (const k of Object.keys(ui.borradores)) if (k.startsWith('ms-')) delete ui.borradores[k]; },
+  'ms-quitar'(d) {
+    if (!esDM()) return; ui.confirmar = null; const m = mascotaDe(d.id);
+    const u = { [`personajes/${d.id}/mascota`]: null };
+    for (const [pid, x] of Object.entries(C().participantes || {})) if (x.tipo === 'ms' && x.ref === d.id) u[`combate/participantes/${pid}`] = null;
+    sync.escribir(u); if (m) aviso(`${m.nombre} ya no acompaña a ${F(d.id).nombre}`);
+  },
+  'ms-pv'(d) {
+    if (!esDM()) return; const m = mascotaDe(d.id); if (!m) return;
+    const el = $('#ms-cant-' + d.id); const n = parseInt(el && el.value, 10); if (!n) { aviso('Escribe una cantidad'); return; }
+    const v = d.tipo === 'cura' ? Math.min(+m.pvMax, pvMasc(m) + n) : Math.max(0, pvMasc(m) - n);
+    delete ui.borradores['ms-cant-' + d.id];
+    sync.escribir({ [`personajes/${d.id}/mascota/pv`]: v }); aviso(`${m.nombre}: ${v}/${m.pvMax} PV`);
   },
   /* DM: ajustes */
   'aj-guardar'() {
@@ -3733,6 +3832,7 @@ async function importarBanco(file) {
 const CAMBIOS = {
   'ent-cat'() { render(); },
   redibujar() { render(); },
+  'ms-plantilla'(t) { const pl = (E.banco || {})[t.value]; if (!pl) return; const b = ui.borradores; Object.assign(b, { 'ms-especie': pl.nombre, 'ms-img': pl.img || '', 'ms-ca': pl.ca ?? '', 'ms-pvMax': pl.pv ?? '', 'ms-velocidad': pl.velocidad || '', 'ms-ini': pl.ini || '', 'ms-ataques': listaATexto('ataques', pl.ataques), 'ms-notas': (pl.rasgos || []).map((r) => `${r.nombre}: ${r.texto}`).join('\n') }); if (!b['ms-nombre']) b['ms-nombre'] = pl.nombre; render(); },
   'sn-mejora'(t) { if (!ui.sn) return; ui.sn.mejora[t.dataset.c] = t.value; if (ui.sn.mejora.a1 === ui.sn.mejora.a2) ui.sn.mejora.a2 = ''; guardarSn(); render(); },
   'cr-bono'(t) { if (!ui.cr) return; ui.cr[t.dataset.b] = t.value; if (ui.cr.bono1 === ui.cr.bono2) ui.cr.bono1 = ''; guardarCr(); render(); },
   async 'cr-retrato'(t) { const f = t.files && t.files[0]; t.value = ''; if (!f || !ui.cr) return; if (!/^image\//.test(f.type)) { aviso('Tiene que ser una imagen'); return; } try { ui.cr.retratoSrc = await comprimir(f, 'retrato'); guardarCr(); render(); aviso('Retrato listo'); } catch (e) { aviso('No se pudo leer la imagen'); } },

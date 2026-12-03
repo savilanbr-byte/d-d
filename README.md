@@ -33,6 +33,12 @@ Dirección de la app: https://savilanbr-byte.github.io/d-d/
 - **Debajo**: iniciativa, velocidad, competencia, percepción pasiva, CD y ataque de conjuro; los seis atributos con modificador grande, puntuación y salvación (resaltada si es competente); las 18 habilidades (resaltadas las competentes); la mochila (con botón Equipar), recursos, magia, rasgos y secretos del DM.
 - Botones: Subir de nivel, Ficha completa, Editar, Pista privada y Borrar.
 
+## Mascotas
+
+- **Solo el DM** da, edita o quita la mascota de un personaje, en DM → Personajes (debajo de las habilidades): desde una plantilla del **banco de PNJ** (se llenan sus datos) o a mano: nombre, especie, CA, PV, velocidad, iniciativa, retrato, ataques y notas. Ahí mismo tiene Daño y Curar.
+- El jugador la ve en su ficha (solo lectura) y en la pestaña Combate; el grupo de la Mesa muestra 🐾 con su vida.
+- **En combate** tiene su propio turno (al preparar se marca junto a su dueño), el jugador ataca con ella desde su panel Atacar y las criaturas la pueden elegir como objetivo. Con 0 PV queda fuera y se salta su turno. El descanso largo le devuelve la vida.
+
 ## Creador de personajes
 
 - **Paso a paso:** Especie → Clase → Trasfondo → Atributos → Habilidades → Equipo → Conjuros (si es lanzador) → Apariencia → Identidad → Resumen. Cada opción es una tarjeta con su emblema y lo que aporta; no deja avanzar si falta algo.

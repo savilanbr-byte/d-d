@@ -906,3 +906,12 @@ body.en-combate .barra-inf .nav-combate { display: flex !important; }
 body.tv .combate-cab h1 { font-size: 44px; }
 @media (max-width: 900px) { .combate { grid-template-columns: 1fr; } }
 body.en-combate .barra-inf { grid-template-columns: repeat(6, 1fr); }
+
+/* ---------- Mascotas ---------- */
+.mascota { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; margin-top: 8px; border-radius: 12px; border: 1px solid var(--linea); border-left: 4px solid var(--c); background: var(--losa-2); }
+.mascota-foto { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; border: 2px solid var(--c); display: grid; place-items: center; font-size: 26px; background: rgba(0, 0, 0, .3); }
+.mascota-nombre { font-family: var(--f-titulo); color: var(--oro-claro); font-size: 17px; }
+.mascota-atq { margin: 6px 0 0; font-size: 14px; }
+.mascota-mini { margin-top: 2px; }
+.vista-mascota { margin-top: 16px; }
+.vista-mascota h3 { margin: 0 0 4px; font-family: var(--f-etiqueta); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--oro); }
