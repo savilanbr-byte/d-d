@@ -1,8 +1,8 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261128b';
-import { crearSync, claveSegura } from './sync.js?v=20261128b';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261128b';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261128b';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261128b';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261203a';
+import { crearSync, claveSegura } from './sync.js?v=20261203a';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261203a';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261203a';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261203a';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -538,7 +538,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261128b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261203a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -640,7 +640,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261128b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261203a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1770,10 +1770,102 @@ function dmMesa() {
   </div>`;
 }
 
+/* ---------- DM → Personajes: vista de personaje (retrato al centro, equipo alrededor, atributos abajo) ---------- */
+const ICONOS_SLOT = {
+  armadura: '<path d="M8 3h8l4 3-2 5h-2v10H8V11H6L4 6z"/><path d="M9 3c.6 1.6 1.6 2.4 3 2.4S14.4 4.6 15 3"/>',
+  espada: '<path d="M14.5 3.5L20.5 3 20 9 9.5 19.5l-5-5z"/><path d="M7 17l-3.5 3.5M5.5 12.5l6 6"/>',
+  arco: '<path d="M6 3c7.5 3 7.5 15 0 18M6 3v18M4 12h16M17 9l3 3-3 3"/>',
+  escudo: '<path d="M12 2.5l8 3v6c0 5.2-3.6 8.6-8 10-4.4-1.4-8-4.8-8-10v-6z"/>',
+  anillo: '<circle cx="12" cy="14" r="6"/><path d="M9.5 6.5L12 3l2.5 3.5L12 8z"/>',
+  bolsa: '<path d="M8 6h8l-1.5 2.5C18 10 20 13 20 16c0 3-3 5-8 5s-8-2-8-5c0-3 2-6 5.5-7.5z"/><path d="M9.5 3.5h5L16 6H8z"/>',
+  objeto: '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
+};
+const icoSlot = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS_SLOT[k] || ICONOS_SLOT.objeto}</svg>`;
+function slotHtml(tipo, ico, o, id, k, detalle) {
+  if (!o) return `<div class="slot vacio"><span class="slot-ico">${icoSlot(ico)}</span><div class="slot-txt"><small class="slot-tipo">${esc(tipo)}</small><b>Vacío</b></div></div>`;
+  return `<div class="slot"><span class="slot-ico">${icoSlot(ico)}</span><div class="slot-txt"><small class="slot-tipo">${esc(tipo)}</small><b>${esc(o.nombre)}${+o.cantidad > 1 ? ` <span class="tenue num">×${o.cantidad}</span>` : ''}</b>${detalle ? `<small>${esc(detalle)}</small>` : ''}</div>${k ? `<button type="button" class="slot-quitar" data-accion="obj-equipar" data-id="${esc(id)}" data-k="${esc(k)}" title="Quitar (pasa a la mochila)" aria-label="Quitar ${esc(o.nombre)}">×</button>` : ''}</div>`;
+}
+
+function htmlVistaPersonaje(id) {
+  const f = F(id); const s = S(id); const pv = pvDe(id); const ca = caDe(id);
+  const objs = objetosDe(id); const eq = objs.filter(([, o]) => o.equipado);
+  const armas = eq.filter(([, o]) => o.clase === 'arma');
+  const armadura = eq.find(([, o]) => o.clase === 'armadura'); const escudo = eq.find(([, o]) => o.clase === 'escudo');
+  const accesorios = eq.filter(([, o]) => o.clase === 'objeto');
+  const principal = armas[0]; const secundaria = escudo || armas[1]; const otras = armas.slice(escudo ? 1 : 2);
+  const resArma = ([, o]) => { const a = ataquesDeArma(id, o)[0]; return `${a.bono} · ${a.dano}`; };
+  const slotArma = (tipo, x) => (x ? slotHtml(tipo, x[1].clase === 'escudo' ? 'escudo' : x[1].dist ? 'arco' : 'espada', x[1], id, x[0], x[1].clase === 'escudo' ? resumenObjeto(id, x[1]) : resArma(x)) : slotHtml(tipo, tipo === 'Mano secundaria' ? 'escudo' : 'espada', null));
+  const monedas = MONEDAS.map(([k, n]) => [k, n, monedaDe(id, k)]).filter(([, , v]) => v > 0);
+  const izq = [slotHtml('Armadura', 'armadura', armadura && armadura[1], id, armadura && armadura[0], armadura ? resumenObjeto(id, armadura[1]) : ''), slotArma('Mano principal', principal), slotArma('Mano secundaria', secundaria)];
+  const der = [...otras.map((x) => slotArma('Arma', x)), ...(accesorios.length ? accesorios.map(([k, o]) => slotHtml('Accesorio', 'anillo', o, id, k, resumenObjeto(id, o))) : [slotHtml('Accesorio', 'anillo', null)]),
+    `<div class="slot"><span class="slot-ico">${icoSlot('bolsa')}</span><div class="slot-txt"><small class="slot-tipo">Bolsa</small><b class="num">${monedas.length ? monedas.map(([k, , v]) => `${v} ${k}`).join(' · ') : 'Sin monedas'}</b></div></div>`];
+  // atributos con modificador y salvación
+  const salv = Object.fromEntries((f.salvaciones || []).map((x) => [Object.entries(NOMBRE_ATRIBUTO).find(([, n]) => norm(n) === norm(x.nombre))?.[0], x.valor]));
+  const atr = f.atributos || {};
+  const tiles = ATRIBUTOS.map((a) => { const v = atr[a]; const tiene = v !== '' && v != null; const m = tiene ? Math.floor((+v - 10) / 2) : null; const sv = salv[a];
+    return `<div class="atr-tile${sv ? ' competente' : ''}"><span class="atr-nombre">${NOMBRE_ATRIBUTO[a]}</span><b class="atr-mod num">${tiene ? conSigno(m) : '—'}</b><span class="atr-val num">${tiene ? v : '—'}</span><span class="atr-salv num" title="${sv ? 'Competente en esta salvación' : 'Salvación'}">Salv. ${esc(sv || (tiene ? conSigno(m) : '—'))}</span></div>`; }).join('');
+  // habilidades (todas, con las competentes resaltadas)
+  const habF = Object.fromEntries((f.habilidades || []).map((x) => [norm(x.nombre), x.valor]));
+  const habs = HABILIDADES.map(([h, a]) => { const v = habF[norm(h)]; const m = atr[a] === '' || atr[a] == null ? null : Math.floor((+atr[a] - 10) / 2); return `<li class="${v ? 'competente' : ''}"><span>${esc(h)} <small class="tenue">${a}</small></span><b class="num">${esc(v || (m == null ? '—' : conSigno(m)))}</b></li>`; }).join('');
+  const percepcion = habF[norm('Percepción')] ? bonoNum(habF[norm('Percepción')]) : atr.SAB !== '' && atr.SAB != null ? Math.floor((+atr.SAB - 10) / 2) : null;
+  const mochila = objs.filter(([, o]) => !o.equipado); const legado = Object.values(s.inventario || {});
+  const libro = libroDe(id); const porNivel = {}; for (const [, c] of libro) (porNivel[c.nivel] = porNivel[c.nivel] || []).push(c.nombre);
+  const esp = Object.entries(f.espacios || {}).filter(([, v]) => +v > 0);
+  const est = Object.keys(s.estados || {});
+  return `<section class="panel vista-pj" style="--c:${f.color}">
+    <div class="vista-pj-cab"><div style="min-width:0;flex:1"><h2>${esc(f.nombre)}</h2>${f.epiteto ? `<div class="tenue">${esc(f.epiteto)}</div>` : ''}<div class="pj-clase">${esc([f.raza, [f.clase, f.subclase].filter(Boolean).join(' · '), f.nivel ? `Nivel ${f.nivel}` : '', f.origen].filter(Boolean).join(' · '))}</div></div>
+      <div class="fila" style="gap:6px;justify-content:flex-end">
+        ${subidaDe(id) ? `<span class="chip">${esc(estadoSubidaTxt(id))}</span>` : `<button type="button" class="btn btn-peq btn-oro" data-accion="sub-otorgar" data-id="${esc(id)}">Subir de nivel</button>`}
+        <button type="button" class="btn btn-peq" data-accion="pj-ver" data-id="${esc(id)}">Ficha completa</button>
+        <button type="button" class="btn btn-peq" data-accion="pj-editar" data-id="${esc(id)}">Editar</button>
+        <button type="button" class="btn btn-peq" data-accion="pista-abrir" data-id="${esc(id)}">Pista privada</button>
+        ${botonConfirmar('borrar-pj-' + id, 'Borrar', 'pj-borrar', `data-id="${esc(id)}"`, 'btn btn-peq btn-peligro')}
+      </div></div>
+    ${ui.pistaPara === id ? `<div class="columna" style="gap:8px;margin:10px 0">
+      <label class="etq" for="pista-txt">Pista que solo verá ${esc(f.nombre)}</label>
+      <textarea class="campo" id="pista-txt" data-borrador style="min-height:70px">${val('pista-txt')}</textarea>
+      <label class="sr" for="pista-img">Imagen</label><select class="campo campo-peq" id="pista-img" data-borrador>${opcionesImg(ui.borradores['pista-img'] || '')}</select>
+      <div class="fila"><button type="button" class="btn btn-oro btn-peq" data-accion="pista-enviar" data-id="${esc(id)}">Enviar</button><button type="button" class="btn btn-peq" data-accion="pista-cerrar">Cancelar</button></div>
+    </div>` : ''}
+    <div class="muneco">
+      <div class="slots izq">${izq.join('')}</div>
+      <div class="muneco-centro">
+        <div class="muneco-retrato">${f.retrato && srcDe(f.retrato) ? `<img src="${srcDe(f.retrato)}" alt="Retrato de ${esc(f.nombre)}">` : `<span class="avatar-ini">${esc((f.nombre || '?').slice(0, 1))}</span>`}
+          <span class="insignia ca" title="Clase de armadura${ca.nota ? ': ' + esc(ca.nota) : ''}"><small>CA</small><b class="num">${esc(dato(ca.valor))}</b></span></div>
+        ${tienePv(id) ? `<div class="muneco-pv"><div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div><span class="num"><b>${pv}</b> / ${f.pvMax} PV</span></div>` : '<div class="tenue" style="text-align:center">PV por definir</div>'}
+        ${est.length || s.concentra ? `<div class="pj-chips" style="justify-content:center">${s.concentra ? `<span class="chip conc">◈ ${esc(s.concentra)}</span>` : ''}${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}
+      </div>
+      <div class="slots der">${der.join('')}</div>
+    </div>
+    <div class="vista-vitales">
+      <div><small>Iniciativa</small><b class="num">${esc(dato(f.iniciativa))}</b></div>
+      <div><small>Velocidad</small><b>${esc(dato(f.velocidad))}</b></div>
+      <div><small>Competencia</small><b class="num">${esc(conSigno(compDe(id)))}</b></div>
+      <div><small>Percepción pasiva</small><b class="num">${percepcion == null ? '—' : 10 + percepcion}</b></div>
+      ${f.cd ? `<div><small>CD de conjuros</small><b class="num">${esc(f.cd)}</b></div>` : ''}${f.ataqueConjuro ? `<div><small>Ataque de conjuro</small><b class="num">${esc(f.ataqueConjuro)}</b></div>` : ''}
+    </div>
+    <div class="atr-tiles">${tiles}</div>
+    <div class="vista-secciones">
+      <section><h3>Habilidades</h3><ul class="vista-habs">${habs}</ul></section>
+      <section><h3>Mochila</h3>
+        ${mochila.length || legado.length ? `<ul class="lista vista-mochila">${mochila.map(([k, o]) => `<li><span><b>${esc(o.nombre)}</b>${+o.cantidad > 1 ? ` <span class="tenue num">×${o.cantidad}</span>` : ''}${resumenObjeto(id, o) ? `<small class="tenue">${esc(resumenObjeto(id, o))}</small>` : ''}</span>${equipable(o) ? `<button type="button" class="btn btn-peq" data-accion="obj-equipar" data-id="${esc(id)}" data-k="${esc(k)}">Equipar</button>` : ''}</li>`).join('')}${legado.map((t) => `<li><span>${esc(t)}</span></li>`).join('')}</ul>` : '<p class="tenue" style="margin:0">Vacía.</p>'}
+        <p style="margin:8px 0 0"><button type="button" class="btn btn-peq" data-accion="pj-ver" data-id="${esc(id)}">Agregar o quitar en la ficha completa</button></p>
+        ${(f.recursos || []).length ? `<h3 style="margin-top:14px">Recursos</h3><ul class="lista">${f.recursos.map((r) => `<li><span>${esc(r.nombre)}</span><span class="val num">${recDe(id, r)} / ${r.max}</span></li>`).join('')}</ul>` : ''}
+        ${libro.length || esp.length ? `<h3 style="margin-top:14px">Magia</h3>
+          ${esp.length ? `<p class="tenue num" style="margin:0 0 6px">Espacios: ${esp.map(([k, v]) => `N${k.slice(1)} ${espDe(id, +k.slice(1))}/${v}`).join(' · ')}</p>` : ''}
+          ${Object.keys(porNivel).sort((a, b) => a - b).map((n) => `<p style="margin:2px 0"><span class="etq" style="margin:0">${+n ? `Nivel ${n}` : 'Trucos'}</span> ${esc(porNivel[n].join(', '))}</p>`).join('')}` : ''}
+      </section>
+    </div>
+    ${(f.rasgos || []).length ? `<details class="pl-perfil" data-abrir="vr:${esc(id)}"${ui.abiertos.has('vr:' + id) ? ' open' : ''}><summary>Rasgos (${f.rasgos.length})</summary>${f.rasgos.map((r) => `<div class="rasgo"><b>${esc(r.nombre)}</b>${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`).join('')}</details>` : ''}
+    ${secretosDe(id) ? `<details class="secretos"><summary>Secretos del DM</summary><p class="pre">${esc(secretosDe(id))}</p></details>` : ''}
+  </section>`;
+}
+
 function dmPersonajes() {
   if (ui.cr && ui.cr.dm) return vistaCreador();
   if (ui.editandoPj) return vistaEditor();
   const pjs = listaPj();
+  const selPj = pjs.some(([id]) => id === ui.dmPj) ? ui.dmPj : (pjs[0] || [])[0];
   return `<div class="columna">
     <div class="fila-sep"><p class="tenue" style="margin:0">Crea las fichas aquí o deja que cada jugador cree la suya desde Mi personaje.</p>
       <div class="fila">
@@ -1786,27 +1878,8 @@ function dmPersonajes() {
     ${htmlSubidasDM()}
     ${pjs.length ? `<div class="fila">${botonConfirmar('subir-todos', 'Subir de nivel a todo el grupo', 'sub-otorgar-todos', '', 'btn btn-peq')}</div>` : ''}
     ${pjs.length ? '' : '<div class="vacio">Todavía no hay personajes.</div>'}
-    <div class="dm-pjs">${pjs.map(([id]) => {
-      const f = F(id); const pv = pvDe(id);
-      return `<section class="panel dm-pj" style="--c:${f.color}">
-        <div class="dm-pj-cab">${avatar(id)}<div style="min-width:0;flex:1"><div class="pj-nombre">${esc(f.nombre)}</div><div class="pj-clase">${esc([f.raza, f.clase, f.nivel ? 'Nivel ' + f.nivel : ''].filter(Boolean).join(' · '))}</div>
-          ${tienePv(id) ? `<div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div>` : ''}<div class="pj-clase num" style="margin-top:4px">${tienePv(id) ? `${pv}/${f.pvMax} PV` : 'PV por definir'} · CA ${esc(dato(caDe(id).valor))} · PIN <b class="num" style="color:var(--oro-claro)">${esc(f.pin)}</b></div></div></div>
-        <div class="fila" style="margin-top:10px">
-          ${subidaDe(id) ? `<span class="chip">${esc(estadoSubidaTxt(id))}</span>` : `<button type="button" class="btn btn-peq btn-oro" data-accion="sub-otorgar" data-id="${esc(id)}">Subir de nivel</button>`}
-          <button type="button" class="btn btn-peq" data-accion="pj-ver" data-id="${esc(id)}">Ver ficha</button>
-          <button type="button" class="btn btn-peq" data-accion="pj-editar" data-id="${esc(id)}">Editar</button>
-          <button type="button" class="btn btn-peq" data-accion="pista-abrir" data-id="${esc(id)}">Pista privada</button>
-          ${botonConfirmar('borrar-pj-' + id, 'Borrar', 'pj-borrar', `data-id="${esc(id)}"`, 'btn btn-peq btn-peligro')}
-        </div>
-        ${secretosDe(id) ? `<details class="secretos"><summary>Secretos del DM</summary><p class="pre">${esc(secretosDe(id))}</p></details>` : ''}
-        ${ui.pistaPara === id ? `<div class="columna" style="gap:8px;margin-top:10px">
-          <label class="etq" for="pista-txt">Pista que solo verá ${esc(f.nombre)}</label>
-          <textarea class="campo" id="pista-txt" data-borrador style="min-height:70px">${val('pista-txt')}</textarea>
-          <label class="sr" for="pista-img">Imagen</label><select class="campo campo-peq" id="pista-img" data-borrador>${opcionesImg(ui.borradores['pista-img'] || '')}</select>
-          <div class="fila"><button type="button" class="btn btn-oro btn-peq" data-accion="pista-enviar" data-id="${esc(id)}">Enviar</button><button type="button" class="btn btn-peq" data-accion="pista-cerrar">Cancelar</button></div>
-        </div>` : ''}
-      </section>`;
-    }).join('')}</div>
+    ${pjs.length ? `<div class="dm-selector" role="tablist" aria-label="Personajes">${pjs.map(([id]) => { const f = F(id); const pv = pvDe(id); const activo = id === selPj; return `<button type="button" class="dm-sel${activo ? ' activo' : ''}" role="tab" aria-selected="${activo}" data-accion="dm-pj" data-id="${esc(id)}" style="--c:${f.color}">${avatar(id)}<span class="dm-sel-txt"><b>${esc(f.nombre)}</b><small>${esc([f.clase, f.nivel ? 'Nv ' + f.nivel : ''].filter(Boolean).join(' · '))}</small>${tienePv(id) ? `<span class="barra-pv mini ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></span>` : ''}</span>${subidaDe(id) ? '<span class="dm-sel-punto" title="Subida de nivel pendiente">✦</span>' : ''}</button>`; }).join('')}</div>
+    ${htmlVistaPersonaje(selPj)}` : ''}
     ${htmlOpcionesCreador()}
   </div>`;
 }
@@ -3197,6 +3270,7 @@ if (!esDM()) return;
   },
   'crop-borrar'(d) { if (!esDM()) return; ui.confirmar = null; sync.escribir({ [`creador/${d.c}/${d.k}`]: null, [`creador/img/${d.c === 'especies' ? 'e' : 't'}:p-${d.k}`]: null }); },
   /* subir de nivel */
+  'dm-pj'(d) { ui.dmPj = d.id; ui.pistaPara = null; },
   'sub-otorgar'(d) {
     if (!esDM()) return; const f = F(d.id);
     if (subidaDe(d.id)) { aviso(`${f.nombre} ya tiene una subida pendiente`); return; }

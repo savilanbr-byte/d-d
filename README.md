@@ -26,6 +26,13 @@ Dirección de la app: https://savilanbr-byte.github.io/d-d/
 | **DM → Reglas** | Las reglas del DM del SRD 5.2.1 (herramientas del juego, objetos mágicos, monstruos y animales). Su buscador encuentra también las reglas de jugador. |
 | **DM → Ajustes** | Nombre de la campaña, PIN del DM, PINs de los personajes y borrar la campaña. |
 
+## DM → Personajes: vista de cada personaje
+
+- Arriba, una fila con todos los personajes (retrato, clase, nivel, PV y una ✦ si tiene subida de nivel pendiente); al tocar uno se abre su vista.
+- **Al centro, su retrato** con la CA en una insignia y la barra de PV; **alrededor, su equipo equipado**: armadura, mano principal, mano secundaria (escudo o segunda arma), otras armas, accesorios y la bolsa de monedas. La × de cada casilla lo pasa a la mochila.
+- **Debajo**: iniciativa, velocidad, competencia, percepción pasiva, CD y ataque de conjuro; los seis atributos con modificador grande, puntuación y salvación (resaltada si es competente); las 18 habilidades (resaltadas las competentes); la mochila (con botón Equipar), recursos, magia, rasgos y secretos del DM.
+- Botones: Subir de nivel, Ficha completa, Editar, Pista privada y Borrar.
+
 ## Creador de personajes
 
 - **Paso a paso:** Especie → Clase → Trasfondo → Atributos → Habilidades → Equipo → Conjuros (si es lanzador) → Apariencia → Identidad → Resumen. Cada opción es una tarjeta con su emblema y lo que aporta; no deja avanzar si falta algo.

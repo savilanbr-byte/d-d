@@ -793,3 +793,70 @@ body.tv .registro li { font-size: 19px; }
 .sn-cambios li { align-items: center; }
 .solicitud > summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .solicitud > summary .pj-retrato { width: 36px; height: 36px; font-size: 16px; }
+
+/* ---------- DM → Personajes: vista de personaje ---------- */
+.dm-selector { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+.dm-sel { position: relative; display: flex; align-items: center; gap: 10px; min-width: 190px; padding: 8px 12px 8px 8px; border-radius: 12px; border: 1px solid var(--linea); background: var(--losa-2); color: var(--texto); text-align: left; cursor: pointer; }
+.dm-sel .pj-retrato { width: 44px; height: 44px; font-size: 18px; flex: none; }
+.dm-sel.activo { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 16px color-mix(in srgb, var(--c) 35%, transparent); background: color-mix(in srgb, var(--c) 12%, var(--losa-2)); }
+.dm-sel-txt { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.dm-sel-txt b { font-family: var(--f-titulo); font-size: 15px; }
+.dm-sel-txt small { font-size: 12px; color: var(--tenue); }
+.barra-pv.mini { height: 5px; margin: 2px 0 0; }
+.dm-sel-punto { position: absolute; top: 4px; right: 8px; color: var(--oro-claro); text-shadow: 0 0 8px rgba(236, 208, 138, .8); }
+.vista-pj { border-top: 3px solid var(--c); }
+.vista-pj-cab { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 14px; }
+.vista-pj-cab h2 { margin: 0; font-family: var(--f-titulo); font-size: 28px; color: var(--oro-claro); }
+.muneco { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px) minmax(0, 1fr); gap: 14px; align-items: center; }
+.slots { display: grid; gap: 10px; }
+.slot { position: relative; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--linea); background: linear-gradient(180deg, var(--losa-2), rgba(0, 0, 0, .25)); min-height: 64px; }
+.slots.izq .slot { flex-direction: row-reverse; text-align: right; }
+.slots.izq .slot-quitar { left: 6px; right: auto; }
+.slot.vacio { border-style: dashed; opacity: .6; }
+.slot-ico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; color: var(--oro-claro); background: radial-gradient(circle at 35% 25%, rgba(236, 208, 138, .22), rgba(0, 0, 0, .35)); border: 1px solid rgba(201, 162, 74, .35); }
+.slot-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.slot-txt { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.slot-tipo { font-family: var(--f-etiqueta); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); }
+.slot-txt b { font-weight: 600; overflow-wrap: anywhere; }
+.slot-txt small:not(.slot-tipo) { font-size: 13px; color: var(--tenue); }
+.slot-quitar { position: absolute; top: 4px; right: 6px; border: 0; background: none; color: var(--tenue); font-size: 16px; cursor: pointer; opacity: .6; }
+.slot-quitar:hover { opacity: 1; color: #ffb3ab; }
+.muneco-centro { display: grid; gap: 10px; justify-items: center; }
+.muneco-retrato { position: relative; width: 100%; max-width: 280px; aspect-ratio: 1; border-radius: 22px; border: 3px solid var(--c); box-shadow: 0 0 0 4px rgba(0, 0, 0, .35), 0 0 34px color-mix(in srgb, var(--c) 40%, transparent); overflow: visible; background: color-mix(in srgb, var(--c) 18%, var(--losa)); }
+.muneco-retrato img { width: 100%; height: 100%; object-fit: cover; border-radius: 19px; display: block; }
+.muneco-retrato .avatar-ini { width: 100%; height: 100%; display: grid; place-items: center; font-family: var(--f-titulo); font-size: 96px; color: var(--c); }
+.insignia { position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 62px; height: 70px; clip-path: polygon(50% 0, 100% 14%, 100% 60%, 50% 100%, 0 60%, 0 14%); background: linear-gradient(180deg, #e2c272, #9c7428); color: #1c1408; }
+.insignia small { font-family: var(--f-etiqueta); font-size: 11px; font-weight: 700; margin-top: 6px; }
+.insignia b { font-size: 24px; line-height: 1; margin-top: -10px; }
+.muneco-pv { width: 100%; max-width: 280px; margin-top: 12px; text-align: center; }
+.muneco-pv .barra-pv { height: 10px; margin-bottom: 4px; }
+.muneco-pv b { font-size: 20px; color: var(--oro-claro); }
+.vista-vitales { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 18px 0 12px; }
+.vista-vitales > div { display: grid; text-align: center; min-width: 96px; padding: 8px 12px; border-radius: 10px; background: var(--losa-2); border: 1px solid var(--linea-suave); }
+.vista-vitales small { font-family: var(--f-etiqueta); font-size: 11px; letter-spacing: .05em; color: var(--tenue); }
+.vista-vitales b { font-size: 20px; color: var(--oro-claro); }
+.atr-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.atr-tile { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; border-radius: 12px; background: linear-gradient(180deg, var(--losa-2), rgba(0, 0, 0, .3)); border: 1px solid var(--linea); }
+.atr-tile.competente { border-color: rgba(201, 162, 74, .6); }
+.atr-nombre { font-family: var(--f-etiqueta); font-size: 12px; letter-spacing: .04em; color: var(--tenue); text-align: center; }
+.atr-mod { font-size: 30px; line-height: 1.1; color: var(--oro-claro); }
+.atr-val { font-size: 14px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--linea); }
+.atr-salv { font-size: 12px; color: var(--tenue); }
+.atr-tile.competente .atr-salv { color: var(--oro-claro); font-weight: 700; }
+.vista-secciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 16px; }
+.vista-secciones h3 { margin: 0 0 8px; font-family: var(--f-etiqueta); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--oro); }
+.vista-habs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; }
+.vista-habs li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--linea-suave); color: var(--tenue); }
+.vista-habs li.competente { color: var(--texto); }
+.vista-habs li.competente b { color: var(--oro-claro); }
+.vista-mochila li { align-items: center; }
+.vista-mochila li > span { display: grid; min-width: 0; }
+@media (max-width: 900px) {
+  .muneco { grid-template-columns: 1fr 1fr; }
+  .muneco-centro { grid-column: 1 / -1; order: -1; }
+  .slots.izq .slot { flex-direction: row; text-align: left; }
+  .slots.izq .slot-quitar { right: 6px; left: auto; }
+  .atr-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vista-secciones { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) { .muneco { grid-template-columns: 1fr; } .vista-habs { grid-template-columns: 1fr; } }
