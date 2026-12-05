@@ -12,6 +12,15 @@ export const FIREBASE_CONFIG = {
   appId: '1:946978729367:web:94d747caab84e2361328d2'
 };
 
-// Nombre de la campaña dentro de la base de datos (partidas/<PARTIDA_ID>).
-// Cambiarlo empieza una campaña nueva desde cero.
-export const PARTIDA_ID = 'mesa';
+// Varias campañas en la misma app: cada una vive en partidas/<id> de la base de datos.
+// La campaña se elige con el enlace: …/d-d/?c=<id>  (sin ?c= se ve la lista de campañas).
+// Estas aparecen siempre en la lista (las que ya existían antes de tener varias campañas).
+export const CAMPANAS_INICIALES = ['mesa', 'la_guarida'];
+
+// Letras minúsculas, números, - y _ (máx. 40). No puede empezar con _ (partidas/_campanas es la lista).
+export const idCampanaValido = (c) => /^[a-z0-9][a-z0-9_-]{0,39}$/.test(String(c || ''));
+
+let pedida = null;
+try { pedida = new URLSearchParams(location.search).get('c'); } catch (e) { /* sin URL */ }
+export const CAMPANA_PEDIDA = pedida;
+export const PARTIDA_ID = idCampanaValido(pedida) ? pedida : null;

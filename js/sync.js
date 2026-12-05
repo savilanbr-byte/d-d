@@ -1,11 +1,24 @@
 // Sincronización del estado compartido.
 // Modo demostración: localStorage + BroadcastChannel (pestañas del mismo dispositivo).
 // Modo en vivo: Firebase Realtime Database (todos los dispositivos).
-import { ESTADO_VACIO, VERSION } from './datos.js?v=20261205a';
-import { FIREBASE_CONFIG, PARTIDA_ID } from '../config.js?v=20261205a';
+import { ESTADO_VACIO, VERSION } from './datos.js?v=20261205c';
+import { FIREBASE_CONFIG, PARTIDA_ID, CAMPANAS_INICIALES, idCampanaValido } from '../config.js?v=20261205c';
 
 const CLAVE = 'mesa-estado-' + PARTIDA_ID;
 const VERSION_FB = '10.12.2';
+const LISTA = 'partidas/_campanas/lista'; // id -> { creada }
+
+// Una sola conexión a Firebase para toda la página (la lista de campañas y la campaña abierta)
+let fb = null;
+async function conectar() {
+  if (fb) return fb;
+  const url = `https://www.gstatic.com/firebasejs/${VERSION_FB}/`;
+  const appMod = await import(url + 'firebase-app.js');
+  const db = await import(url + 'firebase-database.js');
+  const app = appMod.initializeApp(FIREBASE_CONFIG);
+  fb = { db, base: db.getDatabase(app) };
+  return fb;
+}
 
 export const clonar = (o) => JSON.parse(JSON.stringify(o));
 
@@ -80,15 +93,17 @@ class SyncLocal extends Base {
 class SyncFirebase extends Base {
   constructor() { super(); this.modo = 'vivo'; this.conectado = false; }
   async iniciar() {
-    const base = `https://www.gstatic.com/firebasejs/${VERSION_FB}/`;
-    const appMod = await import(base + 'firebase-app.js');
-    const db = await import(base + 'firebase-database.js');
+    const { db, base } = await conectar();
     this.db = db;
-    const app = appMod.initializeApp(FIREBASE_CONFIG);
-    this.base = db.getDatabase(app);
+    this.base = base;
     this.raiz = db.ref(this.base, 'partidas/' + PARTIDA_ID);
     const inicial = await db.get(this.raiz);
-    if (!inicial.exists()) await db.set(this.raiz, { ...ESTADO_VACIO, actualizado: Date.now() });
+    if (!inicial.exists()) {
+      // Solo se arma desde cero una campaña de la lista; un enlace mal escrito no crea campañas nuevas
+      const enLista = CAMPANAS_INICIALES.includes(PARTIDA_ID) || (await db.get(db.ref(base, `${LISTA}/${PARTIDA_ID}`))).exists();
+      if (!enLista) { this.noExiste = true; this.conectado = true; return; }
+      await db.set(this.raiz, { ...ESTADO_VACIO, actualizado: Date.now() });
+    }
     db.onValue(this.raiz, (s) => { this.estado = completar(s.val()); this.emitir(); });
     db.onValue(db.ref(this.base, '.info/connected'), (s) => { this.conectado = !!s.val(); this.emitir(); });
   }
@@ -115,4 +130,64 @@ export async function crearSync() {
   const l = new SyncLocal();
   await l.iniciar();
   return l;
+}
+
+/* ================= VARIAS CAMPAÑAS ================= */
+const slug = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
+
+function listarLocal() {
+  const r = [];
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (!k.startsWith('mesa-estado-')) continue;
+      const id = k.slice('mesa-estado-'.length);
+      if (!idCampanaValido(id)) continue;
+      let c = {}; try { c = (JSON.parse(localStorage.getItem(k)) || {}).campana || {}; } catch (e) { /* nada */ }
+      r.push({ id, nombre: c.nombre || id, capitulo: c.capitulo || '', configurada: !!c.pinDM });
+    }
+  } catch (e) { /* sin almacenamiento */ }
+  return r;
+}
+
+// Lista de campañas: { modo: 'vivo'|'demo', campanas: [{ id, nombre, capitulo, configurada }], error? }
+export async function listarCampanas() {
+  if (!FIREBASE_CONFIG) return { modo: 'demo', campanas: listarLocal() };
+  try {
+    const { db, base } = await conectar();
+    const lista = (await db.get(db.ref(base, LISTA))).val() || {};
+    const ids = [...new Set([...CAMPANAS_INICIALES, ...Object.keys(lista)])].filter(idCampanaValido);
+    const filas = await Promise.all(ids.map(async (id) => {
+      const c = (await db.get(db.ref(base, `partidas/${id}/campana`))).val();
+      if (!c && !CAMPANAS_INICIALES.includes(id)) return null;
+      return { id, nombre: (c && c.nombre) || id, capitulo: (c && c.capitulo) || '', configurada: !!(c && c.pinDM), creada: (lista[id] || {}).creada || 0 };
+    }));
+    return { modo: 'vivo', campanas: filas.filter(Boolean) };
+  } catch (e) {
+    console.error('No se pudo leer la lista de campañas', e);
+    return { modo: 'demo', campanas: listarLocal(), error: 'No se pudo conectar con Firebase. Se muestran solo las campañas de prueba de este navegador.' };
+  }
+}
+
+// Crea una campaña vacía con ese nombre y devuelve su id (el DM pone su PIN al entrar)
+// modo 'demo' (sin Firebase o si la lista no pudo conectarse): la campaña queda solo en este navegador
+export async function crearCampana(nombre, modo = 'vivo') {
+  const raiz = slug(nombre) || 'campana';
+  const estado = { ...clonar(ESTADO_VACIO), campana: { ...ESTADO_VACIO.campana, nombre }, actualizado: Date.now() };
+  const sufijo = () => '-' + Math.random().toString(36).slice(2, 6);
+  if (!FIREBASE_CONFIG || modo === 'demo') {
+    let id = raiz; while (localStorage.getItem('mesa-estado-' + id) !== null || CAMPANAS_INICIALES.includes(id)) id = raiz + sufijo();
+    localStorage.setItem('mesa-estado-' + id, JSON.stringify(estado));
+    return id;
+  }
+  const { db, base } = await conectar();
+  let id = raiz;
+  for (let i = 0; i < 8; i++) {
+    const libre = !CAMPANAS_INICIALES.includes(id) && !(await db.get(db.ref(base, `${LISTA}/${id}`))).exists() && !(await db.get(db.ref(base, `partidas/${id}/campana`))).exists();
+    if (libre) break;
+    id = raiz + sufijo();
+  }
+  await db.set(db.ref(base, 'partidas/' + id), estado);
+  await db.set(db.ref(base, `${LISTA}/${id}`), { creada: Date.now() });
+  return id;
 }

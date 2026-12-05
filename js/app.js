@@ -1,17 +1,35 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261205a';
-import { crearSync, claveSegura } from './sync.js?v=20261205a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261205a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261205a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261205a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261205c';
+import { crearSync, claveSegura, listarCampanas, crearCampana } from './sync.js?v=20261205c';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261205c';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261205c';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261205c';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261205c';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+// Lo que se guarda en este dispositivo lleva el nombre de la campaña (mesa-yo → mesa-<campaña>-yo),
+// así un mismo celular puede estar en varias campañas sin que se crucen sus PIN ni borradores.
+const PREFIJO_LOCAL = `mesa-${PARTIDA_ID}-`;
+const clLocal = (k) => k.replace(/^mesa-/, PREFIJO_LOCAL);
 const ls = {
-  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* nada */ } },
+  get(k) { try { return localStorage.getItem(clLocal(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(clLocal(k), v); } catch (e) { /* nada */ } },
 };
+// Antes de haber varias campañas, esta app guardaba sin el nombre (mesa-yo…): eso era de la campaña «mesa».
+// Se pasa una sola vez, para que nadie tenga que volver a meter su PIN.
+try {
+  if (!localStorage.getItem('mesa-migrado-campanas')) {
+    for (const k of Object.keys(localStorage)) {
+      const m = k.match(/^mesa-(yo|desbloqueos|plegados|solicitud|creador|subida-.+)$/);
+      if (!m) continue;
+      if (localStorage.getItem('mesa-mesa-' + m[1]) === null) localStorage.setItem('mesa-mesa-' + m[1], localStorage.getItem(k));
+      localStorage.removeItem(k);
+    }
+    localStorage.setItem('mesa-migrado-campanas', '1');
+  }
+} catch (e) { /* sin almacenamiento */ }
 // Descripción larga recortada, con «Leer todo» para verla completa dentro de la misma casilla.
 // El estado abierto vive en ui.abiertos para que no se cierre cuando la app vuelve a dibujar.
 function textoMas(txt, max, clave, clase = '') {
@@ -548,7 +566,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261205a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261205c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -650,7 +668,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261205a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261205c').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -2482,6 +2500,8 @@ function dmAjustes() {
           <div><label class="etq" for="aj-nombre">Nombre de la campaña</label><input class="campo" style="width:100%" id="aj-nombre" data-borrador value="${val('aj-nombre', c.nombre)}"></div>
           <div><label class="etq" for="aj-cap">Capítulo o sesión (aparece bajo el nombre)</label><input class="campo" style="width:100%" id="aj-cap" data-borrador value="${val('aj-cap', c.capitulo)}"></div>
           <div class="fila"><button type="button" class="btn btn-oro" data-accion="aj-guardar">Guardar</button></div>
+          <div><span class="etq">Enlace de esta campaña (para los jugadores y la TV)</span><code class="enlace-campana">${esc(enlaceCampana(PARTIDA_ID))}</code></div>
+          <div class="fila"><button type="button" class="btn" data-accion="copiar-enlace">Copiar enlace</button><a class="btn" href="./">Cambiar de campaña</a></div>
         </div>
       </section>
       <section class="panel">
@@ -2786,7 +2806,7 @@ const ACCIONES = {
   },
   'dm-tab'(d) { ui.dmTab = d.tab; ui.confirmar = null; ui.editandoPj = null; render(); },
   'cfg-guardar'() {
-    const nombre = (ui.borradores['cfg-nombre'] ?? '').trim() || 'Mi campaña';
+    const nombre = (ui.borradores['cfg-nombre'] ?? ($('#cfg-nombre') || {}).value ?? '').trim() || 'Mi campaña'; // si no se tocó, el nombre que ya trae
     const p1 = (ui.borradores['cfg-pin'] || '').trim(); const p2 = (ui.borradores['cfg-pin2'] || '').trim();
     if (!pin4(p1)) { aviso('El PIN debe tener 4 números'); $('#cfg-pin').focus(); return; }
     if (p1 !== p2) { aviso('Los dos PIN no coinciden'); $('#cfg-pin2').focus(); return; }
@@ -3613,6 +3633,7 @@ if (!esDM()) return;
     sync.escribir({ [`personajes/${d.id}/mascota/pv`]: v }); aviso(`${m.nombre}: ${v}/${m.pvMax} PV`);
   },
   /* DM: ajustes */
+  'copiar-enlace'() { copiarTexto(enlaceCampana(PARTIDA_ID)); },
   'aj-guardar'() {
     sync.escribir({ 'campana/nombre': ($('#aj-nombre').value || '').trim() || 'Mi campaña', 'campana/capitulo': ($('#aj-cap').value || '').trim() });
     limpiar('aj-'); aviso('Campaña guardada');
@@ -3911,8 +3932,68 @@ document.addEventListener('keydown', (ev) => {
 });
 window.addEventListener('hashchange', irA);
 
+/* ================= INICIO: LISTA DE CAMPAÑAS ================= */
+// Sin ?c= en el enlace se ve esta pantalla. No usa el estado de ninguna campaña.
+const enlaceCampana = (id, h = '') => `${location.origin}${location.pathname}?c=${encodeURIComponent(id)}${h}`;
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t); aviso('Enlace copiado'); }
+  catch (e) { window.prompt('Copia este enlace:', t); }
+}
+function prepararInicio(titulo) {
+  document.body.classList.add('inicio');
+  $('#titulo-campana').textContent = 'Mesa del DM';
+  $('#sub-capitulo').textContent = titulo || 'Campañas';
+  document.title = 'Mesa del DM';
+}
+async function iniciarInicio() {
+  prepararInicio();
+  const v = $('#vista');
+  v.innerHTML = '<section class="panel inicio-caja"><p class="tenue" style="margin:0">Buscando campañas…</p></section>';
+  const r = await listarCampanas();
+  let ultima = null; try { ultima = localStorage.getItem('mesa-ultima-campana'); } catch (e) { /* nada */ }
+  const lista = r.campanas.slice().sort((a, b) => (b.id === ultima) - (a.id === ultima) || a.nombre.localeCompare(b.nombre, 'es'));
+  v.innerHTML = `<div class="inicio-caja columna">
+    ${r.error ? `<p class="aviso-fijo">${esc(r.error)}</p>` : r.modo === 'demo' ? '<p class="aviso-fijo">Modo de demostración: las campañas viven solo en este navegador.</p>' : ''}
+    <section class="panel">
+      <h2 class="panel-titulo">Elige la campaña</h2>
+      <p class="tenue" style="margin:0 0 12px;font-size:15px">Cada campaña tiene su mesa, sus personajes y su PIN del DM por separado. Dentro, cada jugador abre su personaje con su PIN.</p>
+      <ul class="campanas">${lista.map((c) => `<li class="campana-fila">
+        <a class="campana-entrar" href="?c=${encodeURIComponent(c.id)}#mesa"><b>${esc(c.nombre)}</b>${c.capitulo ? `<small>${esc(c.capitulo)}</small>` : ''}${c.id === ultima ? '<span class="campana-ultima">La última que abriste</span>' : ''}${!c.configurada ? '<span class="campana-ultima">Falta el PIN del DM</span>' : ''}</a>
+        <div class="fila campana-acc"><a class="btn btn-peq" href="?c=${encodeURIComponent(c.id)}#tv">Modo TV</a><button type="button" class="btn btn-peq" data-copiar="${esc(c.id)}">Copiar enlace</button></div>
+      </li>`).join('') || '<li class="tenue">Todavía no hay campañas. Crea la primera abajo.</li>'}</ul>
+    </section>
+    <section class="panel">
+      <h2 class="panel-titulo">Nueva campaña</h2>
+      <div class="columna" style="gap:10px">
+        <div><label class="etq" for="ini-nombre">Nombre de la campaña</label><input class="campo" style="width:100%" id="ini-nombre" maxlength="60" autocomplete="off"></div>
+        <div class="fila"><button type="button" class="btn btn-oro" id="ini-crear">Crear campaña</button></div>
+        <p class="tenue" style="margin:0;font-size:14px">Al entrar, el DM pone su PIN. La campaña empieza vacía.</p>
+      </div>
+    </section>
+  </div>`;
+  v.querySelectorAll('[data-copiar]').forEach((b) => b.addEventListener('click', () => copiarTexto(enlaceCampana(b.dataset.copiar))));
+  const crear = async () => {
+    const nombre = ($('#ini-nombre').value || '').trim();
+    if (!nombre) { aviso('Ponle un nombre a la campaña'); $('#ini-nombre').focus(); return; }
+    const b = $('#ini-crear'); b.disabled = true; b.textContent = 'Creando…';
+    try { const id = await crearCampana(nombre, r.modo); location.href = `?c=${encodeURIComponent(id)}#dm`; }
+    catch (e) { console.error(e); aviso('No se pudo crear la campaña'); b.disabled = false; b.textContent = 'Crear campaña'; }
+  };
+  $('#ini-crear').addEventListener('click', crear);
+  $('#ini-nombre').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); crear(); } });
+}
+function vistaNoExiste() {
+  prepararInicio('Campaña no encontrada');
+  $('#vista').innerHTML = `<section class="panel inicio-caja"><h2 class="panel-titulo">No encontré esa campaña</h2>
+    <p style="margin:0 0 12px">El enlace pide la campaña «${esc(CAMPANA_PEDIDA || '')}», que no existe. Revisa el enlace o elige una de la lista.</p>
+    <div class="fila"><a class="btn btn-oro" href="./">Ver campañas</a></div></section>`;
+}
+
 (async function iniciar() {
+  if (!PARTIDA_ID) { if (CAMPANA_PEDIDA) vistaNoExiste(); else iniciarInicio(); return; }
   sync = await crearSync();
+  if (sync.noExiste) { vistaNoExiste(); return; }
+  try { localStorage.setItem('mesa-ultima-campana', PARTIDA_ID); } catch (e) { /* nada */ }
   sync.on((estado) => { E = estado; render(); });
   E = sync.estado;
   irA();

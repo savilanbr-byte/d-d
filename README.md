@@ -4,6 +4,16 @@ Plataforma para llevar una campaña de D&D en la misma mesa: una pantalla centra
 
 Dirección de la app: https://savilanbr-byte.github.io/d-d/
 
+## Varias campañas
+
+La misma app lleva varias campañas a la vez (Mesa del DM › Campaña › Personaje). Cada campaña tiene su propia mesa, personajes, Historia, banco de PNJ y PIN del DM, y vive en `partidas/<id>` de la base de datos.
+
+- **Lista de campañas:** https://savilanbr-byte.github.io/d-d/ (sin nada más en el enlace). Desde ahí se entra a una campaña, se abre su Modo TV, se copia su enlace o se crea una campaña nueva. Dentro de una campaña, el botón **⇄ Campañas** de arriba (o **DM → Ajustes → Cambiar de campaña**) vuelve a la lista.
+- **Enlace directo:** `…/d-d/?c=<id>` abre esa campaña; `…/d-d/?c=<id>#tv` abre su Modo TV. **DM → Ajustes** muestra y copia el enlace para pasárselo al grupo.
+- **Campaña nueva:** se crea con un nombre; al entrar a **DM**, el DM pone su PIN. El id sale del nombre (p. ej. «La Cripta» → `la-cripta`).
+- **Ids existentes:** `mesa` (la campaña original de esta app) y `la_guarida`. La lista de las demás está en `partidas/_campanas/lista`. Un enlace con un id que no existe no crea nada: muestra «No encontré esa campaña».
+- **En cada celular**, lo guardado (PIN abiertos, personaje propio, borradores) lleva el nombre de la campaña (`mesa-<id>-yo`…), así un mismo dispositivo puede estar en varias campañas. Lo que esta app guardaba antes sin nombre se pasa solo a la campaña `mesa`.
+
 ## Primeros pasos
 
 1. **DM:** entra a **DM**. La primera vez pide el nombre de la campaña y crea el PIN del DM.
@@ -24,7 +34,7 @@ Dirección de la app: https://savilanbr-byte.github.io/d-d/
 | **DM → Personajes** | Crear, editar y borrar fichas, ver cualquier ficha, mandar pistas privadas, anotar secretos del DM (no los ve el jugador) e importar o exportar fichas en un archivo `.json`. |
 | **DM → Biblioteca** | Subir imágenes (llegan sin revelar), revelarlas en la Galería o mostrarlas en la mesa (eso también las revela), llenar la Historia una por una o importando un archivo, organizarla en grupos plegables (y ordenar sus entradas con ↑ ↓), y revelar cada entrada cuando el grupo la descubra. |
 | **DM → Reglas** | Las reglas del DM del SRD 5.2.1 (herramientas del juego, objetos mágicos, monstruos y animales). Su buscador encuentra también las reglas de jugador. |
-| **DM → Ajustes** | Nombre de la campaña, PIN del DM, PINs de los personajes y borrar la campaña. |
+| **DM → Ajustes** | Nombre de la campaña, enlace de la campaña para el grupo, cambiar de campaña, PIN del DM, PINs de los personajes y borrar la campaña. |
 
 ## DM → Personajes: vista de cada personaje
 
@@ -163,9 +173,9 @@ En **DM → Banco PNJ → Importar** se carga un archivo `.json` con este format
 | Archivo | Qué tiene |
 |---|---|
 | `index.html` | La página |
-| `config.js` | Conexión con Firebase y nombre de la campaña en la base de datos (`partidas/mesa`) |
+| `config.js` | Conexión con Firebase, campañas que siempre salen en la lista y lectura del `?c=` del enlace |
 | `js/datos.js` | Listas fijas y la campaña vacía |
-| `js/sync.js` | Sincronización en vivo (Firebase) o de demostración |
+| `js/sync.js` | Sincronización en vivo (Firebase) o de demostración, lista de campañas y crear campaña |
 | `js/app.js` | Vistas, creador de personajes y panel del DM |
 | `reglas/creador.json` | Clases, especies y trasfondos del SRD para el creador de personajes |
 | `herramientas/extraer_creador.py` | Genera `reglas/creador.json` |

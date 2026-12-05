@@ -918,3 +918,23 @@ body.en-combate .barra-inf { grid-template-columns: repeat(6, 1fr); }
 .mascota-mini { margin-top: 2px; }
 .vista-mascota { margin-top: 16px; }
 .vista-mascota h3 { margin: 0 0 4px; font-family: var(--f-etiqueta); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--oro); }
+
+/* ===== Varias campañas ===== */
+.ir-campanas { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 13px; color: var(--tenue); text-decoration: none; padding: 4px 10px; border: 1px solid var(--linea-suave); border-radius: 999px; white-space: nowrap; }
+.ir-campanas:hover, .ir-campanas:focus-visible { color: var(--texto); border-color: var(--linea); }
+.ir-campanas svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 560px) { .ir-campanas span { display: none; } }
+body.tv .ir-campanas, body.inicio .ir-campanas, body.inicio .sync { display: none; }
+body.inicio .barra-inf, body.inicio .nav-sup { display: none !important; }
+body.inicio { padding-bottom: 0; }
+.inicio-caja { max-width: 640px; margin: 0 auto; }
+.aviso-fijo { margin: 0; padding: 10px 14px; border: 1px solid var(--linea); border-radius: var(--r); color: var(--tenue); font-size: 15px; }
+.campanas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.campana-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--linea-suave); border-radius: var(--r); background: var(--losa); }
+.campana-entrar { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--texto); }
+.campana-entrar b { font-family: var(--f-titulo, inherit); font-size: 20px; }
+.campana-entrar small { color: var(--tenue); font-size: 14px; }
+.campana-entrar:hover b, .campana-entrar:focus-visible b { text-decoration: underline; }
+.campana-ultima { align-self: flex-start; font-size: 12px; color: var(--oro, #d8b15a); }
+.campana-acc { gap: 6px; }
+.enlace-campana { display: block; margin-top: 4px; padding: 6px 8px; font-size: 13px; word-break: break-all; border: 1px solid var(--linea-suave); border-radius: 6px; color: var(--tenue); }
