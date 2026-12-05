@@ -1,9 +1,9 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261205c';
-import { crearSync, claveSegura, listarCampanas, crearCampana } from './sync.js?v=20261205c';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261205c';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261205c';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261205c';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261205c';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261205d';
+import { crearSync, claveSegura, listarCampanas, crearCampana } from './sync.js?v=20261205d';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261205d';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261205d';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261205d';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261205d';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -109,9 +109,13 @@ const dato = (v) => (v === '' || v == null ? '—' : v);
 const secretosDe = (id) => (((E.personajes || {})[id] || {}).dm || {}).secretos || '';
 const espDe = (id, n) => { const max = +((F(id).espacios || {})['n' + n] || 0); const v = (S(id).espacios || {})['n' + n]; return Math.min(max, v ?? max); };
 const recDe = (id, r) => { const v = (S(id).recursos || {})[r.id]; return Math.min(r.max, v ?? r.max); };
-const pinDe = (id) => (id === 'dm' ? (E.campana || {}).pinDM : F(id).pin);
+const pinDe = (id) => (id === 'dm' ? (E.campana || {}).pinDM : id === 'campana' ? (E.campana || {}).pinCampana : F(id).pin);
 const abierto = (id) => !!pinDe(id) && ui.desbloqueos[id] === pinDe(id);
 const esDM = () => abierto('dm');
+// PIN de la campaña: sin él no se ve nada de la campaña en este dispositivo (el PIN del DM también abre)
+const campanaAbierta = () => !(E.campana || {}).pinCampana || abierto('campana') || esDM();
+// Los PIN de personajes no pueden coincidir con el del DM ni con el de la campaña
+const pinReservado = (pin) => pin === (E.campana || {}).pinDM || (!!pin && pin === (E.campana || {}).pinCampana);
 const puedeVer = (id) => abierto(id) || esDM();
 const nivelPv = (pv, max) => (!max ? '' : pv / max <= 0.25 ? 'baja' : pv / max <= 0.5 ? 'media' : '');
 const pct = (a, b) => (b ? Math.max(0, Math.min(100, (a / b) * 100)) : 0);
@@ -341,17 +345,18 @@ function vistaMesa() {
 
 /* ================= PIN ================= */
 function vistaPin(id) {
-  const esDm = id === 'dm';
+  const esCamp = id === 'campana';
+  const esDm = id === 'dm' || esCamp;
   const f = esDm ? {} : F(id);
   return `<div class="panel pin" style="--c:${esDm ? 'var(--cristal)' : f.color};max-width:420px">
     ${esDm ? '<span class="marca-cristal" style="width:60px;height:68px" aria-hidden="true"></span>' : avatar(id, 'pin-avatar')}
-    <h1 style="font-size:24px;color:var(--oro-claro)">${esDm ? 'Dungeon Master' : esc(f.nombre)}</h1>
-    <p class="tenue" style="margin:0">Escribe el PIN ${esDm ? 'del DM' : 'de este personaje'}.</p>
+    <h1 style="font-size:24px;color:var(--oro-claro)">${esCamp ? esc((E.campana || {}).nombre || 'Campaña') : esDm ? 'Dungeon Master' : esc(f.nombre)}</h1>
+    <p class="tenue" style="margin:0">${esCamp ? 'Esta campaña tiene PIN. Escríbelo para entrar (el DM puede usar el suyo).' : `Escribe el PIN ${esDm ? 'del DM' : 'de este personaje'}.`}</p>
     <div class="pin-puntos${ui.pinError ? ' error' : ''}" aria-label="${ui.pin.length} de 4 dígitos">${[0, 1, 2, 3].map((i) => `<span class="${i < ui.pin.length ? 'lleno' : ''}"></span>`).join('')}</div>
     <div class="pin-msg" role="alert">${ui.pinError ? 'PIN incorrecto. Prueba otra vez.' : ''}</div>
     <div class="teclado">
       ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button type="button" data-accion="pin-tecla" data-d="${d}">${d}</button>`).join('')}
-      <button type="button" class="peq" data-accion="pin-volver">Volver</button>
+      ${esCamp ? '<a class="peq" href="./">Campañas</a>' : '<button type="button" class="peq" data-accion="pin-volver">Volver</button>'}
       <button type="button" data-accion="pin-tecla" data-d="0">0</button>
       <button type="button" class="peq" data-accion="pin-borrar" aria-label="Borrar">Borrar</button>
     </div>
@@ -566,7 +571,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261205c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261205d').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -668,7 +673,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261205c').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261205d').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -778,7 +783,7 @@ function faltaEnPaso(k) {
   if (k === 'identidad') { if (!cr.id.nombre.trim()) return 'Ponle nombre'; if (!pin4(cr.id.pin)) return 'El PIN debe tener 4 números'; if (pinOcupado(cr.id.pin, cr.solicitud)) return 'Ese PIN ya lo usa otro personaje'; return ''; }
   return '';
 }
-const pinOcupado = (pin, excepto) => pin === (E.campana || {}).pinDM || listaPj().some(([, p]) => p.ficha.pin === pin) || Object.entries(E.solicitudes || {}).some(([k, s]) => k !== excepto && s && s.ficha && s.ficha.pin === pin);
+const pinOcupado = (pin, excepto) => pinReservado(pin) || listaPj().some(([, p]) => p.ficha.pin === pin) || Object.entries(E.solicitudes || {}).some(([k, s]) => k !== excepto && s && s.ficha && s.ficha.pin === pin);
 
 // Convierte un texto de equipo inicial («cota de malla, 8 jabalinas, … y 4 po») en objetos del inventario y monedas
 function equipoDesdeTexto(texto, claseNombre) {
@@ -1611,6 +1616,7 @@ function vistaConfigDM() {
       <div><label class="etq" for="cfg-nombre">Nombre de la campaña</label><input class="campo" style="width:100%" id="cfg-nombre" data-borrador value="${val('cfg-nombre', (E.campana || {}).nombre)}"></div>
       <div><label class="etq" for="cfg-pin">PIN del DM (4 dígitos)</label><input class="campo" style="width:100%" id="cfg-pin" data-borrador inputmode="numeric" maxlength="4" autocomplete="off" value="${val('cfg-pin')}"></div>
       <div><label class="etq" for="cfg-pin2">Repite el PIN</label><input class="campo" style="width:100%" id="cfg-pin2" data-borrador inputmode="numeric" maxlength="4" autocomplete="off" value="${val('cfg-pin2')}"></div>
+      <div><label class="etq" for="cfg-pc">PIN de la campaña (opcional, 4 dígitos)</label><input class="campo" style="width:100%" id="cfg-pc" data-borrador inputmode="numeric" maxlength="4" autocomplete="off" value="${val('cfg-pc')}"><small class="tenue">Si lo pones, los jugadores y la TV lo escriben una vez para entrar. Lo puedes poner o cambiar luego en DM → Ajustes.</small></div>
       <div class="fila"><button type="button" class="btn btn-oro" data-accion="cfg-guardar">Empezar la campaña</button></div>
     </div>
   </section>`;
@@ -2505,6 +2511,14 @@ function dmAjustes() {
         </div>
       </section>
       <section class="panel">
+        <h2 class="panel-titulo">PIN de la campaña</h2>
+        <p class="tenue" style="margin:0 0 8px;font-size:15px">${c.pinCampana ? `Para entrar a esta campaña hay que escribir <b class="num">${esc(c.pinCampana)}</b> (una vez en cada dispositivo). Si lo cambias, todos lo tendrán que escribir de nuevo.` : 'Sin PIN: cualquiera con el enlace o la lista entra a la Mesa. Con PIN, cada dispositivo lo escribe una vez para entrar.'}</p>
+        <div class="columna" style="gap:10px">
+          <div><label class="etq" for="aj-pc">PIN de la campaña (4 dígitos)</label><input class="campo" style="width:100%" id="aj-pc" data-borrador inputmode="numeric" maxlength="4" autocomplete="off" value="${val('aj-pc')}"></div>
+          <div class="fila"><button type="button" class="btn btn-oro" data-accion="aj-pc">${c.pinCampana ? 'Cambiar PIN' : 'Poner PIN'}</button>${c.pinCampana ? botonConfirmar('aj-pc-quitar', 'Quitar el PIN', 'aj-pc-quitar') : ''}</div>
+        </div>
+      </section>
+      <section class="panel">
         <h2 class="panel-titulo">PIN del DM</h2>
         <div class="columna" style="gap:10px">
           <div><label class="etq" for="aj-pin">PIN nuevo (4 dígitos)</label><input class="campo" style="width:100%" id="aj-pin" data-borrador inputmode="numeric" maxlength="4" autocomplete="off" value="${val('aj-pin')}"></div>
@@ -2538,8 +2552,10 @@ function render() {
   let foco = null;
   if (act && act.id && v.contains(act)) foco = { id: act.id, s: act.selectionStart, e: act.selectionEnd, scroll: act.scrollTop };
   const guardarArchivos = ['sub-archivo', 'pj-retrato-archivo'].map((id) => [id, $('#' + id) && $('#' + id).files && $('#' + id).files.length ? $('#' + id).files : null]);
+  const cerrada = !campanaAbierta();
   const ruta = ui.tv && C().activo ? 'combate' : ui.ruta; // en modo TV, durante el combate se ve la pestaña Combate
-  v.innerHTML = VISTAS[ruta]();
+  v.innerHTML = cerrada ? vistaPin('campana') : VISTAS[ruta]();
+  document.body.classList.toggle('cerrada', cerrada);
   for (const [id, files] of guardarArchivos) if (files && $('#' + id)) try { $('#' + id).files = files; } catch (e) { /* no se puede conservar */ }
   if (foco) {
     const el = document.getElementById(foco.id);
@@ -2555,7 +2571,7 @@ function render() {
   // Al empezar el combate, los jugadores pasan solos a la pestaña Combate; al terminar, vuelven a la Mesa
   const activo = !!C().activo;
   if (ui.combPrev !== undefined && activo !== ui.combPrev) {
-    if (activo && !esDM() && ['mesa', 'ficha'].includes(ui.ruta) && !ui.cr && !ui.sn) { ui.combPrev = activo; location.hash = 'combate'; aviso('¡Empieza el combate!'); return; }
+    if (activo && !cerrada && !esDM() && ['mesa', 'ficha'].includes(ui.ruta) && !ui.cr && !ui.sn) { ui.combPrev = activo; location.hash = 'combate'; aviso('¡Empieza el combate!'); return; }
     if (!activo && ui.ruta === 'combate') { ui.combPrev = activo; location.hash = 'mesa'; return; }
   }
   ui.combPrev = activo;
@@ -2655,6 +2671,15 @@ function pinTecla(d) {
   if (ui.pin.length >= 4) return;
   ui.pin += d; ui.pinError = false;
   if (ui.pin.length === 4) {
+    if (!campanaAbierta()) {
+      const c = E.campana || {};
+      const conDM = ui.pin === c.pinDM;
+      if (ui.pin === c.pinCampana || conDM) {
+        ui.desbloqueos.campana = c.pinCampana; if (conDM) ui.desbloqueos.dm = c.pinDM;
+        guardarDesbloqueos(); ui.pin = ''; aviso(conDM ? 'Panel del DM abierto' : `Bienvenido a ${c.nombre || 'la campaña'}`);
+      } else { ui.pin = ''; ui.pinError = true; }
+      render(); return;
+    }
     const id = ui.ruta === 'dm' ? 'dm' : ui.ver;
     if (pinDe(id) === ui.pin) {
       ui.desbloqueos[id] = ui.pin; guardarDesbloqueos();
@@ -2735,7 +2760,7 @@ const ACCIONES = {
     const nombre = g('nombre'); const pin = g('pin'); const pvMax = parseInt(g('pvMax'), 10);
     if (!nombre) { aviso('Ponle nombre al personaje'); $('#pj-nombre').focus(); return; }
     if (!pin4(pin)) { aviso('El PIN debe tener 4 números'); $('#pj-pin').focus(); return; }
-    if (listaPj().some(([oid, p]) => oid !== id && p.ficha.pin === pin) || pin === (E.campana || {}).pinDM) { aviso('Ese PIN ya lo usa otro. Elige uno distinto.'); $('#pj-pin').focus(); return; }
+    if (listaPj().some(([oid, p]) => oid !== id && p.ficha.pin === pin) || pinReservado(pin)) { aviso('Ese PIN ya lo usa otro. Elige uno distinto.'); $('#pj-pin').focus(); return; }
     const previo = nuevo ? {} : F(id);
     const num = (k) => { const v = parseInt(g(k), 10); return Number.isFinite(v) ? v : ''; };
     const ficha = {
@@ -2810,8 +2835,11 @@ const ACCIONES = {
     const p1 = (ui.borradores['cfg-pin'] || '').trim(); const p2 = (ui.borradores['cfg-pin2'] || '').trim();
     if (!pin4(p1)) { aviso('El PIN debe tener 4 números'); $('#cfg-pin').focus(); return; }
     if (p1 !== p2) { aviso('Los dos PIN no coinciden'); $('#cfg-pin2').focus(); return; }
-    ui.desbloqueos.dm = p1; guardarDesbloqueos(); limpiar('cfg-');
-    sync.escribir({ 'campana/nombre': nombre, 'campana/pinDM': p1 });
+    const pc = (ui.borradores['cfg-pc'] || '').trim();
+    if (pc && !pin4(pc)) { aviso('El PIN de la campaña debe tener 4 números (o déjalo vacío)'); $('#cfg-pc').focus(); return; }
+    if (pc && pc === p1) { aviso('El PIN de la campaña debe ser distinto al del DM'); $('#cfg-pc').focus(); return; }
+    ui.desbloqueos.dm = p1; if (pc) ui.desbloqueos.campana = pc; guardarDesbloqueos(); limpiar('cfg-');
+    sync.escribir({ 'campana/nombre': nombre, 'campana/pinDM': p1, 'campana/pinCampana': pc });
     aviso('Campaña lista. Ya eres el DM.');
   },
   /* combate */
@@ -3494,7 +3522,7 @@ if (!esDM()) return;
     if (!esDM()) return;
     const s = (E.solicitudes || {})[d.k]; if (!s) return;
     let pin = s.ficha.pin; let nota = '';
-    if (pinOcupado(pin, d.k) || listaPj().some(([k]) => k === d.k)) { pin = pinLibre(new Set([...listaPj().map(([, p]) => String(p.ficha.pin)), String((E.campana || {}).pinDM || '')])); nota = ` Su PIN ya estaba en uso: el nuevo es ${pin}, pásaselo.`; }
+    if (pinOcupado(pin, d.k) || listaPj().some(([k]) => k === d.k)) { pin = pinLibre(new Set([...listaPj().map(([, p]) => String(p.ficha.pin)), String((E.campana || {}).pinDM || ''), String((E.campana || {}).pinCampana || '')])); nota = ` Su PIN ya estaba en uso: el nuevo es ${pin}, pásaselo.`; }
     const u = { [`solicitudes/${d.k}`]: null };
     const ficha = { ...s.ficha, pin, retrato: '' };
     if (s.retratoSrc) { u[`imagenes/rt${d.k}`] = { nombre: `Retrato de ${ficha.nombre}`, tipo: 'retrato', src: s.retratoSrc, visible: false }; ficha.retrato = 'rt' + d.k; }
@@ -3634,6 +3662,14 @@ if (!esDM()) return;
   },
   /* DM: ajustes */
   'copiar-enlace'() { copiarTexto(enlaceCampana(PARTIDA_ID)); },
+  'aj-pc'() {
+    const p = ($('#aj-pc').value || '').trim();
+    if (!pin4(p)) { aviso('El PIN debe tener 4 números'); $('#aj-pc').focus(); return; }
+    if (p === (E.campana || {}).pinDM) { aviso('Usa uno distinto al PIN del DM'); $('#aj-pc').focus(); return; }
+    if (listaPj().some(([, q]) => q.ficha.pin === p)) { aviso('Ese PIN ya lo usa un personaje. Elige otro.'); $('#aj-pc').focus(); return; }
+    ui.desbloqueos.campana = p; guardarDesbloqueos(); limpiar('aj-pc'); sync.escribir({ 'campana/pinCampana': p }); aviso('PIN de la campaña guardado');
+  },
+  'aj-pc-quitar'() { ui.confirmar = null; sync.escribir({ 'campana/pinCampana': '' }); aviso('La campaña ya no pide PIN'); },
   'aj-guardar'() {
     sync.escribir({ 'campana/nombre': ($('#aj-nombre').value || '').trim() || 'Mi campaña', 'campana/capitulo': ($('#aj-cap').value || '').trim() });
     limpiar('aj-'); aviso('Campaña guardada');
@@ -3643,6 +3679,7 @@ if (!esDM()) return;
     if (!pin4(p1)) { aviso('El PIN debe tener 4 números'); $('#aj-pin').focus(); return; }
     if (p1 !== p2) { aviso('Los dos PIN no coinciden'); $('#aj-pin2').focus(); return; }
     if (listaPj().some(([, p]) => p.ficha.pin === p1)) { aviso('Ese PIN ya lo usa un personaje'); return; }
+    if (p1 === (E.campana || {}).pinCampana) { aviso('Usa uno distinto al PIN de la campaña'); $('#aj-pin').focus(); return; }
     ui.desbloqueos.dm = p1; guardarDesbloqueos(); limpiar('aj-pin'); sync.escribir({ 'campana/pinDM': p1 }); aviso('PIN del DM cambiado');
   },
   async 'borrar-todo'() { ui.confirmar = null; ui.desbloqueos = {}; guardarDesbloqueos(); ui.yo = null; ui.ver = null; ls.set('mesa-yo', ''); ui.borradores = {}; await sync.reiniciar(); location.hash = 'mesa'; aviso('La campaña se borró'); },
@@ -3659,7 +3696,7 @@ async function importarFichas(file) {
   try { datos = JSON.parse(await file.text()); } catch (e) { aviso('Ese archivo no es un JSON válido'); return; }
   const lista = Array.isArray(datos) ? datos : datos && datos.personajes;
   if (!Array.isArray(lista) || !lista.length) { aviso('El archivo no trae personajes'); return; }
-  const usados = new Set([...listaPj().map(([, p]) => String(p.ficha.pin)), String((E.campana || {}).pinDM || '')]);
+  const usados = new Set([...listaPj().map(([, p]) => String(p.ficha.pin)), String((E.campana || {}).pinDM || ''), String((E.campana || {}).pinCampana || '')]);
   const nombres = new Set(listaPj().map(([, p]) => norm(p.ficha.nombre)));
   const colores = listaPj().map(([, p]) => p.ficha.color);
   const u = {}; const creados = []; const saltados = []; const pinesNuevos = [];
@@ -3924,7 +3961,7 @@ document.addEventListener('keydown', (ev) => {
   const t = ev.target;
   if (ev.key === 'Enter' && t.dataset && t.dataset.enter) { ev.preventDefault(); ejecutar(ACCIONES[t.dataset.enter], { ...t.dataset }); return; }
   if (ev.key === 'Escape' && !$('#capa').hidden) { ACCIONES['cerrar-capa'](); return; }
-  const enPin = (ui.ruta === 'ficha' && ui.ver && F(ui.ver).nombre && !puedeVer(ui.ver) && !ui.editandoPj) || (ui.ruta === 'dm' && (E.campana || {}).pinDM && !esDM());
+  const enPin = (E && !campanaAbierta()) || (ui.ruta === 'ficha' && ui.ver && F(ui.ver).nombre && !puedeVer(ui.ver) && !ui.editandoPj) || (ui.ruta === 'dm' && (E.campana || {}).pinDM && !esDM());
   if (enPin && !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) {
     if (/^\d$/.test(ev.key)) pinTecla(ev.key);
     else if (ev.key === 'Backspace') ACCIONES['pin-borrar']();
@@ -3958,7 +3995,7 @@ async function iniciarInicio() {
       <h2 class="panel-titulo">Elige la campaña</h2>
       <p class="tenue" style="margin:0 0 12px;font-size:15px">Cada campaña tiene su mesa, sus personajes y su PIN del DM por separado. Dentro, cada jugador abre su personaje con su PIN.</p>
       <ul class="campanas">${lista.map((c) => `<li class="campana-fila">
-        <a class="campana-entrar" href="?c=${encodeURIComponent(c.id)}#mesa"><b>${esc(c.nombre)}</b>${c.capitulo ? `<small>${esc(c.capitulo)}</small>` : ''}${c.id === ultima ? '<span class="campana-ultima">La última que abriste</span>' : ''}${!c.configurada ? '<span class="campana-ultima">Falta el PIN del DM</span>' : ''}</a>
+        <a class="campana-entrar" href="?c=${encodeURIComponent(c.id)}#mesa"><b>${esc(c.nombre)}</b>${c.capitulo ? `<small>${esc(c.capitulo)}</small>` : ''}${c.id === ultima ? '<span class="campana-ultima">La última que abriste</span>' : ''}${!c.configurada ? '<span class="campana-ultima">Falta el PIN del DM</span>' : ''}${c.conPin ? '<span class="campana-ultima">🔒 Pide PIN para entrar</span>' : ''}</a>
         <div class="fila campana-acc"><a class="btn btn-peq" href="?c=${encodeURIComponent(c.id)}#tv">Modo TV</a><button type="button" class="btn btn-peq" data-copiar="${esc(c.id)}">Copiar enlace</button></div>
       </li>`).join('') || '<li class="tenue">Todavía no hay campañas. Crea la primera abajo.</li>'}</ul>
     </section>

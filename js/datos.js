@@ -58,7 +58,7 @@ export const TEMPERATURAS = {
 export const ESTADO_VACIO = {
   version: VERSION,
   actualizado: 0,
-  campana: { nombre: 'Mi campaña', capitulo: '', pinDM: '' },
+  campana: { nombre: 'Mi campaña', capitulo: '', pinDM: '', pinCampana: '' },
   escena: { lugar: '', alerta: '', texto: '', mapa: '', ilustracion: '' },
   grupos: {},
   ambiente: { dia: 1, momento: 'manana', luz: 'brillante', clima: 'despejado', temperatura: 'templado', sensacion: '' },

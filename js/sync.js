@@ -1,8 +1,8 @@
 // Sincronización del estado compartido.
 // Modo demostración: localStorage + BroadcastChannel (pestañas del mismo dispositivo).
 // Modo en vivo: Firebase Realtime Database (todos los dispositivos).
-import { ESTADO_VACIO, VERSION } from './datos.js?v=20261205c';
-import { FIREBASE_CONFIG, PARTIDA_ID, CAMPANAS_INICIALES, idCampanaValido } from '../config.js?v=20261205c';
+import { ESTADO_VACIO, VERSION } from './datos.js?v=20261205d';
+import { FIREBASE_CONFIG, PARTIDA_ID, CAMPANAS_INICIALES, idCampanaValido } from '../config.js?v=20261205d';
 
 const CLAVE = 'mesa-estado-' + PARTIDA_ID;
 const VERSION_FB = '10.12.2';
@@ -144,7 +144,7 @@ function listarLocal() {
       const id = k.slice('mesa-estado-'.length);
       if (!idCampanaValido(id)) continue;
       let c = {}; try { c = (JSON.parse(localStorage.getItem(k)) || {}).campana || {}; } catch (e) { /* nada */ }
-      r.push({ id, nombre: c.nombre || id, capitulo: c.capitulo || '', configurada: !!c.pinDM });
+      r.push({ id, nombre: c.nombre || id, capitulo: c.capitulo || '', configurada: !!c.pinDM, conPin: !!c.pinCampana });
     }
   } catch (e) { /* sin almacenamiento */ }
   return r;
@@ -160,7 +160,7 @@ export async function listarCampanas() {
     const filas = await Promise.all(ids.map(async (id) => {
       const c = (await db.get(db.ref(base, `partidas/${id}/campana`))).val();
       if (!c && !CAMPANAS_INICIALES.includes(id)) return null;
-      return { id, nombre: (c && c.nombre) || id, capitulo: (c && c.capitulo) || '', configurada: !!(c && c.pinDM), creada: (lista[id] || {}).creada || 0 };
+      return { id, nombre: (c && c.nombre) || id, capitulo: (c && c.capitulo) || '', configurada: !!(c && c.pinDM), conPin: !!(c && c.pinCampana), creada: (lista[id] || {}).creada || 0 };
     }));
     return { modo: 'vivo', campanas: filas.filter(Boolean) };
   } catch (e) {

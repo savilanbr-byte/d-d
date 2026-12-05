@@ -938,3 +938,6 @@ body.inicio { padding-bottom: 0; }
 .campana-ultima { align-self: flex-start; font-size: 12px; color: var(--oro, #d8b15a); }
 .campana-acc { gap: 6px; }
 .enlace-campana { display: block; margin-top: 4px; padding: 6px 8px; font-size: 13px; word-break: break-all; border: 1px solid var(--linea-suave); border-radius: 6px; color: var(--tenue); }
+/* Campaña con PIN: hasta escribirlo solo se ve el teclado */
+body.cerrada .barra-inf, body.cerrada .nav-sup { display: none !important; }
+.teclado a.peq { display: grid; place-items: center; height: 64px; text-decoration: none; }

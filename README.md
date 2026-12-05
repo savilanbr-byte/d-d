@@ -10,7 +10,8 @@ La misma app lleva varias campañas a la vez (Mesa del DM › Campaña › Perso
 
 - **Lista de campañas:** https://savilanbr-byte.github.io/d-d/ (sin nada más en el enlace). Desde ahí se entra a una campaña, se abre su Modo TV, se copia su enlace o se crea una campaña nueva. Dentro de una campaña, el botón **⇄ Campañas** de arriba (o **DM → Ajustes → Cambiar de campaña**) vuelve a la lista.
 - **Enlace directo:** `…/d-d/?c=<id>` abre esa campaña; `…/d-d/?c=<id>#tv` abre su Modo TV. **DM → Ajustes** muestra y copia el enlace para pasárselo al grupo.
-- **Campaña nueva:** se crea con un nombre; al entrar a **DM**, el DM pone su PIN. El id sale del nombre (p. ej. «La Cripta» → `la-cripta`).
+- **PIN de la campaña (opcional):** el DM lo pone en **DM → Ajustes → PIN de la campaña** (o al configurar una campaña nueva). Con PIN, cada dispositivo (celulares y TV) lo escribe una vez para entrar; el PIN del DM también abre. Si el DM lo cambia, todos lo tienen que escribir de nuevo. No puede coincidir con el PIN del DM ni con el de un personaje. En la lista sale «🔒 Pide PIN para entrar». Como el resto de los PIN, protege la interfaz, no la base de datos.
+- **Campaña nueva:** se crea con un nombre; al entrar a **DM**, el DM pone su PIN (y, si quiere, el de la campaña). El id sale del nombre (p. ej. «La Cripta» → `la-cripta`).
 - **Ids existentes:** `mesa` (la campaña original de esta app) y `la_guarida`. La lista de las demás está en `partidas/_campanas/lista`. Un enlace con un id que no existe no crea nada: muestra «No encontré esa campaña».
 - **En cada celular**, lo guardado (PIN abiertos, personaje propio, borradores) lleva el nombre de la campaña (`mesa-<id>-yo`…), así un mismo dispositivo puede estar en varias campañas. Lo que esta app guardaba antes sin nombre se pasa solo a la campaña `mesa`.
 
@@ -34,7 +35,7 @@ La misma app lleva varias campañas a la vez (Mesa del DM › Campaña › Perso
 | **DM → Personajes** | Crear, editar y borrar fichas, ver cualquier ficha, mandar pistas privadas, anotar secretos del DM (no los ve el jugador) e importar o exportar fichas en un archivo `.json`. |
 | **DM → Biblioteca** | Subir imágenes (llegan sin revelar), revelarlas en la Galería o mostrarlas en la mesa (eso también las revela), llenar la Historia una por una o importando un archivo, organizarla en grupos plegables (y ordenar sus entradas con ↑ ↓), y revelar cada entrada cuando el grupo la descubra. |
 | **DM → Reglas** | Las reglas del DM del SRD 5.2.1 (herramientas del juego, objetos mágicos, monstruos y animales). Su buscador encuentra también las reglas de jugador. |
-| **DM → Ajustes** | Nombre de la campaña, enlace de la campaña para el grupo, cambiar de campaña, PIN del DM, PINs de los personajes y borrar la campaña. |
+| **DM → Ajustes** | Nombre de la campaña, enlace de la campaña para el grupo, cambiar de campaña, PIN de la campaña, PIN del DM, PINs de los personajes y borrar la campaña. |
 
 ## DM → Personajes: vista de cada personaje
 
