@@ -941,3 +941,8 @@ body.inicio { padding-bottom: 0; }
 /* Campaña con PIN: hasta escribirlo solo se ve el teclado */
 body.cerrada .barra-inf, body.cerrada .nav-sup { display: none !important; }
 .teclado a.peq { display: grid; place-items: center; height: 64px; text-decoration: none; }
+
+/* ===== Bancos genéricos ===== */
+.chip-global { font-size: 12px; vertical-align: middle; margin-left: 4px; }
+.obj-desc { font-size: 14px; color: var(--tenue); margin-top: 2px; white-space: pre-line; }
+.seg button[aria-pressed="true"] .tenue { color: inherit; opacity: .7; }

@@ -15,6 +15,19 @@ La misma app lleva varias campañas a la vez (Mesa del DM › Campaña › Perso
 - **Ids existentes:** `mesa` (la campaña original de esta app) y `la_guarida`. La lista de las demás está en `partidas/_campanas/lista`. Un enlace con un id que no existe no crea nada: muestra «No encontré esa campaña».
 - **En cada celular**, lo guardado (PIN abiertos, personaje propio, borradores) lleva el nombre de la campaña (`mesa-<id>-yo`…), así un mismo dispositivo puede estar en varias campañas. Lo que esta app guardaba antes sin nombre se pasa solo a la campaña `mesa`.
 
+## Bancos genéricos (en todas las campañas)
+
+El **Banco PNJ** y el **banco de Objetos** (DM → Objetos) tienen dos lugares para guardar:
+
+- **Solo en esta campaña:** se borra con «Borrar toda la campaña».
+- **🌐 Genérico:** está en todas las campañas y no se borra con ninguna. Vive en `partidas/_global` (`banco/g_…` y `objetos/g_…`).
+
+En los dos bancos: el filtro **Todos / Esta campaña / 🌐 Genéricos**, el campo **Dónde se guarda** del formulario (cambiarlo mueve la plantilla o el objeto), **🌐 Hacer genérica/o** (pasa de la campaña a los genéricos) y **Copiar a esta campaña** (hace una copia local; el genérico se queda). Con el filtro en Genéricos, **Importar** del Banco PNJ carga a los genéricos.
+
+Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada campaña). Al ponerlas en escena, el retrato se copia una vez a la Biblioteca de esa campaña (sin revelar).
+
+**Banco de objetos:** armas y armaduras del SRD (con nombre propio, bono mágico y daño extra), escudos y otros objetos (cantidad, bono a la CA, nota), con descripción que el jugador ve en su inventario y grupo. **Dar** lo pone en la mochila del personaje (la competencia con armas se calcula según su clase). En el inventario de cada personaje, **Añadir al inventario → Del banco de objetos** lo da directo (y puede equiparlo), y al crear uno nuevo se puede marcar **Guardarlo también en el banco** (de la campaña o genérico).
+
 ## Primeros pasos
 
 1. **DM:** entra a **DM**. La primera vez pide el nombre de la campaña y crea el PIN del DM.
@@ -31,6 +44,7 @@ La misma app lleva varias campañas a la vez (Mesa del DM › Campaña › Perso
 | **Historia** | Enciclopedia de la campaña (mundo, personajes no jugadores, lugares, objetos, inscripciones, misterios), galería con las imágenes que el DM ya reveló, pistas del grupo y el diario de cada jugador (lo ven solo él y el DM; el DM ve todos los diarios). |
 | **Reglas** | Las reglas de jugador del SRD 5.2.1 en español (cómo jugar, creación de personajes, clases, orígenes, dotes, equipo, conjuros y glosario), con índice y buscador. |
 | **DM → Mesa** | Combate (preparar iniciativa, tirar d20 para enemigos, siguiente turno, rondas), tiradas del DM (ataques con ventaja o desventaja, daño, críticos y tiradas libres; solo las ve el DM), enemigos y aliados en escena (desde el banco o a mano, con PV, daño y curación, ataques para tirar, perfil y opción de ocultarlos de la mesa), ambiente, relojes, pistas del grupo, mapa y fichas, escena y descansos. |
+| **DM → Objetos** | Banco de objetos de la campaña y 🌐 genéricos para dar a los personajes (ver «Bancos genéricos»). |
 | **DM → Banco PNJ** | Plantillas reutilizables de enemigos, aliados y personajes no jugadores (CA, PV, dados de golpe, iniciativa, atributos, ataques, rasgos, acciones y notas del DM), ordenadas por grupo y con buscador. «A escena» crea copias numeradas (Bandido 1, Bandido 2…) con sus propios PV y estados; pueden llegar ocultas, con PV tirados y, si hay combate, con su iniciativa ya tirada. La mesa y los celulares solo ven su salud aproximada: Ileso, Herido, Malherido o A punto de caer. Importar y exportar en `.json`. |
 | **DM → Personajes** | Crear, editar y borrar fichas, ver cualquier ficha, mandar pistas privadas, anotar secretos del DM (no los ve el jugador) e importar o exportar fichas en un archivo `.json`. |
 | **DM → Biblioteca** | Subir imágenes (llegan sin revelar), revelarlas en la Galería o mostrarlas en la mesa (eso también las revela), llenar la Historia una por una o importando un archivo, organizarla en grupos plegables (y ordenar sus entradas con ↑ ↓), y revelar cada entrada cuando el grupo la descubra. |

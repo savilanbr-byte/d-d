@@ -67,6 +67,7 @@ export const ESTADO_VACIO = {
   personajes: {},
   presencias: {},
   banco: {},
+  bancoObjetos: {}, // banco de objetos de esta campaña (los genéricos viven en partidas/_global/objetos)
   solicitudes: {},
   creador: {},
   imagenes: {},

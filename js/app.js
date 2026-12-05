@@ -1,9 +1,9 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261205d';
-import { crearSync, claveSegura, listarCampanas, crearCampana } from './sync.js?v=20261205d';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261205d';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261205d';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261205d';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261205d';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261205e';
+import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261205e';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261205e';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261205e';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261205e';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261205e';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -69,6 +69,7 @@ const ui = {
   ocupado: false,
   reglas: { jugador: { q: '', sec: null, qPrevia: '' }, dm: { q: '', sec: null, qPrevia: '' } },
   editandoPl: null, // id de la plantilla del banco en edición, o 'nuevo'
+  editandoIb: null, // id del objeto del banco en edición, o 'nuevo'
   tiradas: [], // últimas tiradas del DM (solo en este dispositivo)
   modoTirada: 'normal',
   abiertos: new Set(), // perfiles desplegados (para que no se cierren al llegar cambios)
@@ -76,6 +77,8 @@ const ui = {
 ui.ver = ui.yo;
 let sync;
 let E;
+let syncG; // bancos genéricos (partidas/_global)
+let G = { banco: {}, objetos: {} };
 
 function aviso(t) {
   const a = $('#aviso');
@@ -91,7 +94,7 @@ function hora(ts) {
 
 /* ---------- acceso al estado ---------- */
 const imgs = () => E.imagenes || {};
-const srcDe = (id) => (id && imgs()[id] ? imgs()[id].src : '');
+const srcDe = (id) => (id && /^data:image\//.test(id) ? id : id && imgs()[id] ? imgs()[id].src : '');
 const mapas = () => Object.entries(imgs()).filter(([, i]) => i.tipo === 'mapa');
 const retratos = () => Object.entries(imgs()).filter(([, i]) => i.tipo === 'retrato');
 const porOrden = (obj, campo = (x) => x.orden) => Object.entries(obj || {}).sort((a, b) => (campo(a[1]) || 0) - (campo(b[1]) || 0));
@@ -121,8 +124,24 @@ const nivelPv = (pv, max) => (!max ? '' : pv / max <= 0.25 ? 'baja' : pv / max <
 const pct = (a, b) => (b ? Math.max(0, Math.min(100, (a / b) * 100)) : 0);
 // Banco de PNJ: banco/<id> = plantilla. Las presencias creadas desde el banco guardan
 // plantilla (id), pvMax, ca, ini y ataques propios; su PV es pvMax − dano.
-const listaBanco = () => porOrden(E.banco).filter(([, t]) => t && t.nombre);
-const plantillaDe = (p) => (p && p.plantilla && (E.banco || {})[p.plantilla]) || null;
+// Las plantillas genéricas (todas las campañas) viven en partidas/_global/banco con id g_…
+const esGlobal = (k) => String(k || '').startsWith('g_');
+const plDe = (k) => (k ? (esGlobal(k) ? (G.banco || {})[k] : (E.banco || {})[k]) : null) || null;
+const listaBanco = () => porOrden({ ...(E.banco || {}), ...(G.banco || {}) }).filter(([, t]) => t && t.nombre);
+const plantillaDe = (p) => (p && p.plantilla && plDe(p.plantilla)) || null;
+const escribirBanco = (k, v) => (esGlobal(k) ? syncG.escribir({ [`banco/${k}`]: v }) : sync.escribir({ [`banco/${k}`]: v }));
+// Banco de objetos: bancoObjetos/<id> en la campaña; los genéricos en partidas/_global/objetos (id g_…)
+const objBancoDe = (k) => (k ? (esGlobal(k) ? (G.objetos || {})[k] : (E.bancoObjetos || {})[k]) : null) || null;
+const listaObjBanco = () => porOrden({ ...(E.bancoObjetos || {}), ...(G.objetos || {}) }).filter(([, o]) => o && o.nombre);
+const escribirObjBanco = (k, v) => (esGlobal(k) ? syncG.escribir({ [`objetos/${k}`]: v }) : sync.escribir({ [`bancoObjetos/${k}`]: v }));
+const marcaGlobal = (k) => (esGlobal(k) ? ' <span class="chip chip-global" title="Genérico: está en todas las campañas">🌐 Genérico</span>' : '');
+// Imagen de una plantilla genérica (data URL) → imagen de esta campaña, una sola vez por plantilla
+function imgParaCampana(img, k, nombre, u) {
+  if (!img || !/^data:image\//.test(img)) return img || '';
+  const id = 'gi' + claveSegura(k).replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!imgs()[id] || imgs()[id].src !== img) u[`imagenes/${id}`] = { nombre: `Retrato de ${nombre}`, tipo: 'retrato', src: img, visible: false };
+  return id;
+}
 const pvPr = (p) => Math.max(0, (+p.pvMax || 0) - (+p.dano || 0));
 const verOcultos = () => esDM() && !ui.tv; // el DM ve lo oculto en su pantalla, nunca en el modo TV
 const presenciasVisibles = () => porOrden(E.presencias).filter(([, p]) => !p.oculto || verOcultos());
@@ -467,21 +486,100 @@ function resumenObjeto(id, o) {
 }
 const equipable = (o) => o.clase !== 'objeto' || !!+o.bonoCA;
 
+// Campos para describir un objeto (inventario: pre 'inv' con el personaje f; banco de objetos: pre 'ib', f null)
+function htmlCamposObjeto(pre, f) {
+  const b = ui.borradores; const v = (k, d) => val(`${pre}-${k}`, d);
+  const clase = b[pre + '-clase'] || 'arma';
+  const armaSel = ARMAS.find((a) => a.nombre === (b[pre + '-arma'] || ARMAS[0].nombre)) || ARMAS[0];
+  const compPorDefecto = f ? competenteCon(f.clase, armaSel) : false;
+  const grupoArmas = (cat, dist) => `<optgroup label="${cat === 'sencilla' ? 'Sencillas' : 'Marciales'} ${dist ? 'a distancia' : 'cuerpo a cuerpo'}">${ARMAS.filter((a) => a.cat === cat && a.dist === dist).map((a) => `<option value="${esc(a.nombre)}"${a.nombre === armaSel.nombre ? ' selected' : ''}>${esc(a.nombre)} · ${esc(a.dado)} ${esc(a.tipo)}</option>`).join('')}</optgroup>`;
+  const campoMagia = `<div><label class="etq" for="${pre}-magia">Bono mágico</label><input class="campo num" id="${pre}-magia" type="number" min="0" max="5" inputmode="numeric" placeholder="0" data-borrador value="${v('magia')}"></div>`;
+  const campoNombre = (ph) => `<div><label class="etq" for="${pre}-nombre">Nombre propio (opcional)</label><input class="campo" id="${pre}-nombre" data-borrador placeholder="${esc(ph)}" value="${v('nombre')}"></div>`;
+  const campoDesc = `<div style="grid-column:1/-1"><label class="etq" for="${pre}-desc">Descripción (opcional; el jugador la ve)</label><textarea class="campo" id="${pre}-desc" data-borrador style="min-height:56px" placeholder="Ej. Forjada por los enanos de Karath Inu; brilla cerca de no muertos.">${v('desc')}</textarea></div>`;
+  return `<div class="seg seg-peq" role="group" aria-label="Qué es" style="margin-top:8px">${[['arma', 'Arma'], ['armadura', 'Armadura'], ['escudo', 'Escudo'], ['objeto', 'Otro objeto']].map(([k, t]) => `<button type="button" aria-pressed="${clase === k}" data-accion="inv-clase" data-p="${pre}" data-c="${k}">${t}</button>`).join('')}</div>
+      <div class="form-grid dos" style="margin-top:8px">
+      ${clase === 'arma' ? `<div style="grid-column:1/-1"><label class="etq" for="${pre}-arma">Arma del SRD</label><select class="campo" style="width:100%" id="${pre}-arma" data-borrador data-cambio="redibujar">${grupoArmas('sencilla', false)}${grupoArmas('sencilla', true)}${grupoArmas('marcial', false)}${grupoArmas('marcial', true)}</select>
+          <p class="ayuda" style="margin:4px 0 0">${esc([armaSel.props, `Maestría: ${armaSel.maestria}`, armaSel.peso, armaSel.precio].filter((x) => x && x !== '—').join(' · '))}</p></div>
+        ${campoNombre('Ej. Colmillo de plata')}${campoMagia}
+        <div><label class="etq" for="${pre}-extra">Daño extra (opcional)</label><input class="campo" id="${pre}-extra" data-borrador placeholder="Ej. 1d6 fuego" value="${v('extra')}"></div>
+        ${f ? `<div style="align-self:end"><label class="check"><input type="checkbox" id="${pre}-comp" data-borrador-check${(b[pre + '-comp'] ?? compPorDefecto) ? ' checked' : ''}> Es competente con ella${f.clase ? ` <span class="tenue">(${compPorDefecto ? 'su clase sí' : 'su clase no'})</span>` : ''}</label></div>` : '<p class="ayuda" style="align-self:end;margin:0">La competencia se pone sola al darla, según la clase del personaje.</p>'}`
+      : clase === 'armadura' ? `<div style="grid-column:1/-1"><label class="etq" for="${pre}-armadura">Armadura del SRD</label><select class="campo" style="width:100%" id="${pre}-armadura" data-borrador>${['ligera', 'media', 'pesada'].map((t) => `<optgroup label="Armaduras ${t}s">${ARMADURAS.filter((a) => a.tipo === t).map((a) => `<option value="${esc(a.nombre)}"${b[pre + '-armadura'] === a.nombre ? ' selected' : ''}>${esc(a.nombre)} · CA ${a.base}${a.des === 'total' ? ' + DES' : a.des === 'max2' ? ' + DES (máx. 2)' : ''}</option>`).join('')}</optgroup>`).join('')}</select></div>
+        ${campoNombre('Ej. Coraza élfica')}${campoMagia}`
+      : clase === 'escudo' ? `${campoNombre('Ej. Escudo de la orden')}${campoMagia}`
+      : `<div><label class="etq" for="${pre}-onombre">Nombre</label><input class="campo" id="${pre}-onombre" data-borrador placeholder="Ej. Cuerda de cáñamo (15 m)" value="${v('onombre')}"></div>
+        <div><label class="etq" for="${pre}-ocant">Cantidad</label><input class="campo num" id="${pre}-ocant" type="number" min="1" inputmode="numeric" data-borrador value="${v('ocant', '1')}"></div>
+        <div><label class="etq" for="${pre}-oca">Bono a la CA (si da)</label><input class="campo num" id="${pre}-oca" type="number" min="0" max="5" inputmode="numeric" placeholder="0" data-borrador value="${v('oca')}"></div>
+        <div><label class="etq" for="${pre}-onota">Nota corta</label><input class="campo" id="${pre}-onota" data-borrador placeholder="Ej. 3 usos" value="${v('onota')}"></div>`}
+      ${campoDesc}
+      </div>`;
+}
+const CAMPOS_FORM_OBJ = ['clase', 'arma', 'armadura', 'nombre', 'magia', 'extra', 'comp', 'onombre', 'ocant', 'oca', 'onota', 'desc', 'equipar'];
+// Arma el objeto con lo escrito en el formulario. claseNombre: clase del personaje (para la competencia) o null en el banco
+function objetoDesdeForm(pre, claseNombre) {
+  const b = ui.borradores; const clase = b[pre + '-clase'] || 'arma'; const g = (k) => String(b[`${pre}-${k}`] ?? '').trim();
+  const magia = Math.max(0, Math.min(5, parseInt(g('magia'), 10) || 0));
+  const desc = g('desc'); let o;
+  if (clase === 'arma') {
+    const a = ARMAS.find((x) => x.nombre === (g('arma') || ARMAS[0].nombre)) || ARMAS[0];
+    const base = g('nombre') || a.nombre;
+    o = { nombre: magia ? `${base} ${conSigno(magia)}` : base, propio: g('nombre'), clase, cantidad: 1, magia, ref: a.nombre, dado: a.dado, tipo: a.tipo, dist: a.dist, sutil: a.sutil, ligera: a.ligera, versatil: a.versatil, arrojadiza: a.arrojadiza, props: a.props, maestria: a.maestria, extra: g('extra') };
+    if (claseNombre !== null) o.competente = !!(b[pre + '-comp'] ?? competenteCon(claseNombre, a));
+  } else if (clase === 'armadura') {
+    const a = ARMADURAS.find((x) => x.nombre === g('armadura')) || ARMADURAS.find((x) => x.tipo !== 'escudo');
+    const base = g('nombre') || a.nombre;
+    o = { nombre: magia ? `${base} ${conSigno(magia)}` : base, propio: g('nombre'), clase, cantidad: 1, magia, ref: a.nombre, base: a.base, des: a.des, tipoArm: a.tipo, sigilo: !!a.sigilo, fuerza: a.fuerza || '' };
+  } else if (clase === 'escudo') {
+    const base = g('nombre') || 'Escudo';
+    o = { nombre: magia ? `${base} ${conSigno(magia)}` : base, propio: g('nombre'), clase, cantidad: 1, magia, ref: 'Escudo' };
+  } else {
+    const nombre = g('onombre'); if (!nombre) { aviso('Escribe el nombre del objeto'); const el = $(`#${pre}-onombre`); if (el) el.focus(); return null; }
+    o = { nombre, clase, cantidad: Math.max(1, parseInt(g('ocant'), 10) || 1), magia: 0, bonoCA: Math.max(0, parseInt(g('oca'), 10) || 0), nota: g('onota') };
+  }
+  if (desc) o.desc = desc;
+  return o;
+}
+// Al revés: llena el formulario con un objeto guardado (para editar en el banco)
+function cargarFormObjeto(pre, o) {
+  const b = ui.borradores; for (const k of CAMPOS_FORM_OBJ) delete b[`${pre}-${k}`];
+  b[pre + '-clase'] = o.clase || 'objeto'; b[pre + '-desc'] = o.desc || '';
+  if (o.clase === 'objeto') Object.assign(b, { [pre + '-onombre']: o.nombre, [pre + '-ocant']: String(o.cantidad || 1), [pre + '-oca']: +o.bonoCA ? String(o.bonoCA) : '', [pre + '-onota']: o.nota || '' });
+  else {
+    b[pre + '-nombre'] = o.propio ?? (o.nombre !== o.ref ? String(o.nombre || '').replace(/\s[+−-]\d+$/, '') : '');
+    b[pre + '-magia'] = +o.magia ? String(o.magia) : '';
+    if (o.clase === 'arma') { b[pre + '-arma'] = o.ref; b[pre + '-extra'] = o.extra || ''; }
+    if (o.clase === 'armadura') b[pre + '-armadura'] = o.ref;
+  }
+}
+// Resumen de un objeto del banco (sin personaje: el bono de ataque depende de quien lo use)
+function resumenBanco(o) {
+  if (o.clase === 'arma') return [`${o.dado} ${o.tipo || ''}`.trim() + (+o.magia ? ` · ${conSigno(+o.magia)} al ataque y al daño` : '') + (o.extra ? ` + ${o.extra}` : ''), o.props].filter(Boolean).join(' · ');
+  if (o.clase === 'armadura') return resumenObjeto(null, o);
+  return resumenObjeto(null, o);
+}
+// Da un objeto del banco a un personaje (a la mochila, o equipado)
+function darObjeto(pjId, k, cant, equipar) {
+  const t = objBancoDe(k); if (!t || !F(pjId).nombre) return false;
+  const o = { ...t, cantidad: Math.max(1, cant || +t.cantidad || 1), equipado: !!equipar && equipable(t), orden: Date.now(), banco: k };
+  delete o.grupo;
+  if (o.clase === 'arma') { const a = ARMAS.find((x) => x.nombre === o.ref); o.competente = a ? competenteCon(F(pjId).clase, a) : false; }
+  const u = { [`personajes/${pjId}/estado/objetos/${nuevoId('o')}`]: o };
+  if (o.equipado) Object.assign(u, desequiparIncompatibles(pjId, o));
+  sync.escribir(u);
+  aviso(`${o.nombre}${o.cantidad > 1 ? ` ×${o.cantidad}` : ''} → ${F(pjId).nombre}${o.equipado ? ' (equipado)' : ''}`);
+  return true;
+}
+
 function htmlInventario(id) {
   const f = F(id); const b = ui.borradores;
   const dm = esDM(); // solo el DM agrega, quita, equipa o cambia monedas; el jugador lo consulta
   const objs = objetosDe(id); const legado = Object.entries(S(id).inventario || {});
   const equipados = objs.filter(([, o]) => o.equipado); const mochila = objs.filter(([, o]) => !o.equipado);
+  const modo = b['inv-modo'] === 'banco' && listaObjBanco().length ? 'banco' : 'nuevo';
   const clase = b['inv-clase'] || 'arma';
-  const armaSel = ARMAS.find((a) => a.nombre === (b['inv-arma'] || ARMAS[0].nombre)) || ARMAS[0];
-  const compPorDefecto = competenteCon(f.clase, armaSel);
-  const fila = ([k, o]) => `<li class="obj"><div style="min-width:0;flex:1"><div><b>${esc(o.nombre)}</b>${+o.cantidad > 1 ? ` <span class="tenue num">×${o.cantidad}</span>` : ''}</div>${resumenObjeto(id, o) ? `<div class="recurso-det">${esc(resumenObjeto(id, o))}</div>` : ''}</div>
+  const fila = ([k, o]) => `<li class="obj"><div style="min-width:0;flex:1"><div><b>${esc(o.nombre)}</b>${+o.cantidad > 1 ? ` <span class="tenue num">×${o.cantidad}</span>` : ''}</div>${resumenObjeto(id, o) ? `<div class="recurso-det">${esc(resumenObjeto(id, o))}</div>` : ''}${o.desc ? `<div class="obj-desc">${esc(o.desc)}</div>` : ''}</div>
     ${!dm ? '' : `<span class="fila" style="flex:none;gap:6px">${o.clase === 'arma' ? `<button type="button" class="btn btn-peq" data-accion="obj-comp" data-id="${esc(id)}" data-k="${esc(k)}" aria-pressed="${!!o.competente}" title="Si sabe usar esta arma, suma su bono de competencia">${o.competente ? 'Competente' : 'Sin competencia'}</button>` : ''}${equipable(o) ? `<button type="button" class="btn btn-peq${o.equipado ? '' : ' btn-oro'}" data-accion="obj-equipar" data-id="${esc(id)}" data-k="${esc(k)}">${o.equipado ? 'Quitar' : 'Equipar'}</button>` : ''}
       ${o.equipado ? '' : `<button type="button" class="btn btn-red btn-peq" data-accion="obj-cant" data-id="${esc(id)}" data-k="${esc(k)}" data-d="-1" aria-label="Uno menos">−</button><button type="button" class="btn btn-red btn-peq" data-accion="obj-cant" data-id="${esc(id)}" data-k="${esc(k)}" data-d="1" aria-label="Uno más">+</button>`}
       ${botonConfirmar(`borrar-obj-${k}`, 'Borrar', 'obj-borrar', `data-id="${esc(id)}" data-k="${esc(k)}"`, 'btn btn-peq btn-peligro')}</span>`}</li>`;
-  const grupoArmas = (cat, dist) => `<optgroup label="${cat === 'sencilla' ? 'Sencillas' : 'Marciales'} ${dist ? 'a distancia' : 'cuerpo a cuerpo'}">${ARMAS.filter((a) => a.cat === cat && a.dist === dist).map((a) => `<option value="${esc(a.nombre)}"${a.nombre === armaSel.nombre ? ' selected' : ''}>${esc(a.nombre)} · ${esc(a.dado)} ${esc(a.tipo)}</option>`).join('')}</optgroup>`;
-  const campoMagia = `<div><label class="etq" for="inv-magia">Bono mágico</label><input class="campo num" id="inv-magia" type="number" min="0" max="5" inputmode="numeric" placeholder="0" data-borrador value="${val('inv-magia')}"></div>`;
-  const campoNombre = (ph) => `<div><label class="etq" for="inv-nombre">Nombre propio (opcional)</label><input class="campo" id="inv-nombre" data-borrador placeholder="${esc(ph)}" value="${val('inv-nombre')}"></div>`;
   const equiparYa = `<label class="check"><input type="checkbox" id="inv-equipar" data-borrador-check${(b['inv-equipar'] ?? true) ? ' checked' : ''}> Equiparlo ya</label>`;
   return `<section class="panel">
     <h2 class="panel-titulo">Inventario</h2>
@@ -492,27 +590,25 @@ function htmlInventario(id) {
     <p class="sub" style="margin-top:14px">Mochila</p>
     ${mochila.length || legado.length ? `<ul class="lista objetos">${mochila.map(fila).join('')}${legado.map(([k, t]) => `<li class="obj"><span style="flex:1">${esc(t)}</span>${dm ? `<button type="button" class="btn btn-peq btn-peligro" data-accion="inv-quitar" data-id="${esc(id)}" data-k="${esc(k)}" aria-label="Quitar ${esc(t)}">Borrar</button>` : ''}</li>`).join('')}</ul>` : '<p class="tenue" style="margin:0;font-size:15px">Vacía.</p>'}
     ${!dm ? '' : `<details class="pl-perfil inv-anadir" data-abrir="inv:${esc(id)}"${ui.abiertos.has('inv:' + id) ? ' open' : ''}><summary>Añadir al inventario</summary>
-      <div class="seg seg-peq" role="group" aria-label="Qué añadir" style="margin-top:8px">${[['arma', 'Arma'], ['armadura', 'Armadura'], ['escudo', 'Escudo'], ['objeto', 'Otro objeto']].map(([k, t]) => `<button type="button" aria-pressed="${clase === k}" data-accion="inv-clase" data-c="${k}">${t}</button>`).join('')}</div>
-      <div class="form-grid dos" style="margin-top:8px">
-      ${clase === 'arma' ? `<div style="grid-column:1/-1"><label class="etq" for="inv-arma">Arma del SRD</label><select class="campo" style="width:100%" id="inv-arma" data-borrador data-cambio="redibujar">${grupoArmas('sencilla', false)}${grupoArmas('sencilla', true)}${grupoArmas('marcial', false)}${grupoArmas('marcial', true)}</select>
-          <p class="ayuda" style="margin:4px 0 0">${esc([armaSel.props, `Maestría: ${armaSel.maestria}`, armaSel.peso, armaSel.precio].filter((x) => x && x !== '—').join(' · '))}</p></div>
-        ${campoNombre('Ej. Colmillo de plata')}${campoMagia}
-        <div><label class="etq" for="inv-extra">Daño extra (opcional)</label><input class="campo" id="inv-extra" data-borrador placeholder="Ej. 1d6 fuego" value="${val('inv-extra')}"></div>
-        <div style="align-self:end"><label class="check"><input type="checkbox" id="inv-comp" data-borrador-check${(b['inv-comp'] ?? compPorDefecto) ? ' checked' : ''}> Es competente con ella${f.clase ? ` <span class="tenue">(${compPorDefecto ? 'su clase sí' : 'su clase no'})</span>` : ''}</label></div>`
-      : clase === 'armadura' ? `<div style="grid-column:1/-1"><label class="etq" for="inv-armadura">Armadura del SRD</label><select class="campo" style="width:100%" id="inv-armadura" data-borrador>${['ligera', 'media', 'pesada'].map((t) => `<optgroup label="Armaduras ${t}s">${ARMADURAS.filter((a) => a.tipo === t).map((a) => `<option value="${esc(a.nombre)}"${b['inv-armadura'] === a.nombre ? ' selected' : ''}>${esc(a.nombre)} · CA ${a.base}${a.des === 'total' ? ' + DES' : a.des === 'max2' ? ' + DES (máx. 2)' : ''}</option>`).join('')}</optgroup>`).join('')}</select></div>
-        ${campoNombre('Ej. Coraza élfica')}${campoMagia}`
-      : clase === 'escudo' ? `${campoNombre('Ej. Escudo de la orden')}${campoMagia}`
-      : `<div><label class="etq" for="inv-onombre">Nombre</label><input class="campo" id="inv-onombre" data-borrador placeholder="Ej. Cuerda de cáñamo (15 m)" value="${val('inv-onombre')}"></div>
-        <div><label class="etq" for="inv-ocant">Cantidad</label><input class="campo num" id="inv-ocant" type="number" min="1" inputmode="numeric" data-borrador value="${val('inv-ocant', '1')}"></div>
-        <div><label class="etq" for="inv-oca">Bono a la CA (si da)</label><input class="campo num" id="inv-oca" type="number" min="0" max="5" inputmode="numeric" placeholder="0" data-borrador value="${val('inv-oca')}"></div>
-        <div><label class="etq" for="inv-onota">Nota</label><input class="campo" id="inv-onota" data-borrador placeholder="Ej. Brilla cerca de no muertos" value="${val('inv-onota')}"></div>`}
-      </div>
-      <div class="fila" style="margin-top:8px">${clase !== 'objeto' ? equiparYa : ''}<button type="button" class="btn btn-peq btn-oro" data-accion="inv-anadir" data-id="${esc(id)}">Añadir</button></div>
+      ${listaObjBanco().length ? `<div class="seg seg-peq" role="group" aria-label="De dónde" style="margin-top:8px"><button type="button" aria-pressed="${modo === 'banco'}" data-accion="inv-modo" data-m="banco">Del banco de objetos</button><button type="button" aria-pressed="${modo === 'nuevo'}" data-accion="inv-modo" data-m="nuevo">Uno nuevo</button></div>` : ''}
+      ${modo === 'banco' ? `<div class="fila" style="margin-top:8px;flex-wrap:nowrap;gap:8px"><label class="sr" for="inv-banco">Objeto del banco</label><select class="campo" id="inv-banco" data-borrador style="flex:1;min-width:0">${opcionesObjBanco(b['inv-banco'] || '')}</select>
+          <label class="sr" for="inv-bcant">Cuántos</label><input class="campo num campo-cant" id="inv-bcant" type="number" min="1" inputmode="numeric" placeholder="1" data-borrador value="${val('inv-bcant')}"></div>
+        <div class="fila" style="margin-top:8px">${equiparYa}<button type="button" class="btn btn-peq btn-oro" data-accion="inv-dar" data-id="${esc(id)}">Dar</button></div>`
+      : `${htmlCamposObjeto('inv', f)}
+      <div class="fila" style="margin-top:8px">${clase !== 'objeto' ? equiparYa : ''}<button type="button" class="btn btn-peq btn-oro" data-accion="inv-anadir" data-id="${esc(id)}">Añadir</button>
+        <label class="check"><input type="checkbox" id="inv-albanco" data-borrador-check data-cambio="redibujar"${b['inv-albanco'] ? ' checked' : ''}> Guardarlo también en el banco</label>
+        ${b['inv-albanco'] ? `<select class="campo campo-peq" id="inv-albanco-donde" data-borrador aria-label="Qué banco" style="margin:0"><option value="campana"${b['inv-albanco-donde'] !== 'global' ? ' selected' : ''}>de esta campaña</option><option value="global"${b['inv-albanco-donde'] === 'global' ? ' selected' : ''}>🌐 genérico</option></select>` : ''}</div>`}
     </details>`}
     ${dm && (f.equipo || []).length ? `<div class="equipo-base"><p class="sub" style="margin-top:14px">Equipo base de la ficha</p><p style="margin:0;color:var(--tenue);font-size:15px">${f.equipo.map(esc).join(' · ')}</p>
       <div class="fila" style="margin-top:8px"><button type="button" class="btn btn-peq" data-accion="inv-migrar" data-id="${esc(id)}">Pasar al inventario</button><span class="tenue" style="font-size:14px">Reconoce armas y armaduras del SRD.</span></div></div>` : ''}
   </section>`;
 }
+const opcionesObjBanco = (sel) => {
+  const grupos = new Map();
+  for (const [k, o] of listaObjBanco()) { const g = (o.grupo || '').trim(); if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push([k, o]); }
+  const opt = ([k, o]) => `<option value="${esc(k)}"${sel === k ? ' selected' : ''}>${esGlobal(k) ? '🌐 ' : ''}${esc(o.nombre)}${+o.cantidad > 1 ? ` ×${o.cantidad}` : ''}${resumenBanco(o) ? ` · ${esc(resumenBanco(o))}` : ''}</option>`;
+  return [...grupos.entries()].sort(([a], [b]) => (!a) - (!b) || a.localeCompare(b, 'es')).map(([g, l]) => (grupos.size > 1 || g ? `<optgroup label="${esc(g || 'Sin grupo')}">${l.map(opt).join('')}</optgroup>` : l.map(opt).join(''))).join('');
+};
 
 // Lista de ataques con botones (ficha y panel Atacar)
 function htmlListaAtaques(id, enPanel) {
@@ -571,7 +667,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261205d').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261205e').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -673,7 +769,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261205d').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261205e').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1625,8 +1721,8 @@ function vistaConfigDM() {
 function vistaDM() {
   if (!(E.campana || {}).pinDM) return vistaConfigDM();
   if (!esDM()) return vistaPin('dm');
-  const tabs = [['mesa', 'Mesa'], ['personajes', 'Personajes'], ['banco', 'Banco PNJ'], ['biblioteca', 'Biblioteca'], ['reglas', 'Reglas'], ['ajustes', 'Ajustes']];
-  const cuerpo = { mesa: dmMesa, personajes: dmPersonajes, banco: dmBanco, biblioteca: dmBiblioteca, reglas: () => vistaReglasSRD('dm', ui.reglas.dm, render), ajustes: dmAjustes }[ui.dmTab]();
+  const tabs = [['mesa', 'Mesa'], ['personajes', 'Personajes'], ['banco', 'Banco PNJ'], ['objetos', 'Objetos'], ['biblioteca', 'Biblioteca'], ['reglas', 'Reglas'], ['ajustes', 'Ajustes']];
+  const cuerpo = { mesa: dmMesa, personajes: dmPersonajes, banco: dmBanco, objetos: dmObjetos, biblioteca: dmBiblioteca, reglas: () => vistaReglasSRD('dm', ui.reglas.dm, render), ajustes: dmAjustes }[ui.dmTab]();
   return `<div class="seg" role="tablist" aria-label="Secciones del DM">${tabs.map(([k, t]) => `<button type="button" role="tab" aria-selected="${ui.dmTab === k}" data-accion="dm-tab" data-tab="${k}">${t}</button>`).join('')}</div>${cuerpo}`;
 }
 
@@ -2215,7 +2311,7 @@ function htmlCombateJugador(id) {
 
 /* ---------- Banco de PNJ ---------- */
 // Borradores del banco que se conservan al limpiar el formulario
-const PL_PERSISTE = ['pl-buscar', 'pl-opt-oculto', 'pl-opt-tirarpv', 'pl-opt-combate', 'pl-rapido', 'pl-rapido-cant'];
+const PL_PERSISTE = ['pl-ambito', 'pl-buscar', 'pl-opt-oculto', 'pl-opt-tirarpv', 'pl-opt-combate', 'pl-rapido', 'pl-rapido-cant'];
 const CAMPOS_PL = ['nombre', 'grupo', 'tipo', 'img', 'vd', 'desc', 'ca', 'caNota', 'pv', 'dadosPv', 'velocidad', 'ini', 'notas'];
 const LISTAS_PL = {
   otros: { etq: 'Salvaciones, habilidades, sentidos, idiomas, resistencias…', ayuda: 'Uno por línea', ej: 'Habilidades: Sigilo +6\nSentidos: Visión en la oscuridad 18 m; Percepción pasiva 9\nIdiomas: Común, Goblin' },
@@ -2250,7 +2346,7 @@ function htmlPerfil(t) {
 
 function cargarPlantilla(id, copia = false) {
   limpiar('pl-', PL_PERSISTE);
-  const t = id === 'nuevo' ? { tipo: 'enemigo' } : (E.banco || {})[id] || {};
+  const t = id === 'nuevo' ? { tipo: 'enemigo' } : plDe(id) || {};
   const b = ui.borradores;
   for (const k of CAMPOS_PL) b['pl-' + k] = t[k] ?? '';
   if (copia) b['pl-nombre'] = `${t.nombre} (copia)`;
@@ -2259,11 +2355,14 @@ function cargarPlantilla(id, copia = false) {
   b['pl-ataques'] = listaATexto('ataques', t.ataques);
   b['pl-rasgos'] = listaATexto('rasgos', t.rasgos);
   b['pl-acciones'] = listaATexto('rasgos', t.acciones);
+  if (/^data:image\//.test(t.img || '')) { b['pl-img'] = '__actual__'; ui.plImgActual = t.img; } else ui.plImgActual = '';
+  b['pl-donde'] = id === 'nuevo' ? (b['pl-ambito'] === 'global' ? 'global' : 'campana') : esGlobal(id) ? 'global' : 'campana';
   ui.editandoPl = copia ? 'nuevo' : id;
 }
 
 function formPlantilla() {
-  const ed = ui.editandoPl && ui.editandoPl !== 'nuevo' ? (E.banco || {})[ui.editandoPl] : null;
+  const ed = ui.editandoPl && ui.editandoPl !== 'nuevo' ? plDe(ui.editandoPl) : null;
+  const donde = ui.borradores['pl-donde'] || (ui.borradores['pl-ambito'] === 'global' ? 'global' : 'campana');
   const campo = (k, etq, extra = '') => `<div><label class="etq" for="pl-${k}">${etq}</label><input class="campo" id="pl-${k}" data-borrador value="${val('pl-' + k)}" ${extra}></div>`;
   return `<section class="panel editor" id="form-plantilla">
     <h2 class="panel-titulo">${ed ? `Editar «${esc(ed.nombre)}»` : 'Nueva plantilla'}</h2>
@@ -2273,7 +2372,8 @@ function formPlantilla() {
       ${campo('nombre', 'Nombre *', 'placeholder="Ej. Bandido"')}
       <div><label class="etq" for="pl-grupo">Grupo (bosque, arco 1, no muertos…)</label><input class="campo" id="pl-grupo" data-borrador list="pl-grupos" value="${val('pl-grupo')}"><datalist id="pl-grupos">${gruposBanco().map((g) => `<option value="${esc(g)}">`).join('')}</datalist></div>
       <div><label class="etq" for="pl-tipo">Llega a la escena como</label><select class="campo" id="pl-tipo" data-borrador>${Object.entries(TIPOS_PRESENCIA).map(([k, t]) => `<option value="${k}"${(ui.borradores['pl-tipo'] || 'enemigo') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
-      <div><label class="etq" for="pl-img">Retrato</label><select class="campo" id="pl-img" data-borrador>${opcionesImg(ui.borradores['pl-img'] || '', (i) => i.tipo === 'retrato', 'Sin retrato')}</select></div>
+      <div><label class="etq" for="pl-img">Retrato</label><select class="campo" id="pl-img" data-borrador>${ui.plImgActual ? `<option value="__actual__"${ui.borradores['pl-img'] === '__actual__' ? ' selected' : ''}>El que ya tiene</option>` : ''}${opcionesImg(ui.borradores['pl-img'] || '', (i) => i.tipo === 'retrato', 'Sin retrato')}</select></div>
+      <div><label class="etq" for="pl-donde">Dónde se guarda</label><select class="campo" id="pl-donde" data-borrador><option value="campana"${donde !== 'global' ? ' selected' : ''}>Solo en esta campaña</option><option value="global"${donde === 'global' ? ' selected' : ''}>🌐 Genérico: en todas las campañas</option></select></div>
       ${campo('desc', 'Tamaño, tipo y alineamiento', 'placeholder="Ej. Humanoide mediano, neutral"')}
       ${campo('vd', 'Valor de desafío', 'placeholder="Ej. 1/8"')}
     </div>
@@ -2319,28 +2419,35 @@ function htmlBancoCombate() {
 const opcionesBanco = (sel) => {
   const grupos = new Map();
   for (const [k, t] of listaBanco()) { const g = (t.grupo || '').trim(); if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push([k, t]); }
-  const opt = ([k, t]) => `<option value="${esc(k)}"${sel === k ? ' selected' : ''}>${esc(t.nombre)}${lineaStats(t) ? ` · ${esc(lineaStats(t))}` : ''}</option>`;
+  const opt = ([k, t]) => `<option value="${esc(k)}"${sel === k ? ' selected' : ''}>${esGlobal(k) ? '🌐 ' : ''}${esc(t.nombre)}${lineaStats(t) ? ` · ${esc(lineaStats(t))}` : ''}</option>`;
   return [...grupos.entries()].sort(([a], [b]) => (!a) - (!b) || a.localeCompare(b, 'es')).map(([g, l]) => (grupos.size > 1 || g ? `<optgroup label="${esc(g || 'Sin grupo')}">${l.map(opt).join('')}</optgroup>` : l.map(opt).join(''))).join('');
 };
 
+// Filtro Todos / Esta campaña / Genéricos (bancos de PNJ y de objetos)
+const filtroAmbito = (pre, lista) => { const a = ui.borradores[pre + '-ambito'] || 'todos'; return a === 'todos' ? lista : lista.filter(([k]) => esGlobal(k) === (a === 'global')); };
+const segAmbito = (pre, lista) => { const a = ui.borradores[pre + '-ambito'] || 'todos'; const n = (x) => (x === 'todos' ? lista.length : lista.filter(([k]) => esGlobal(k) === (x === 'global')).length); return `<div class="seg seg-peq" role="group" aria-label="Qué mostrar" style="margin-bottom:10px">${[['todos', 'Todos'], ['campana', 'Esta campaña'], ['global', '🌐 Genéricos']].map(([k, t]) => `<button type="button" aria-pressed="${a === k}" data-accion="${pre}-ambito" data-a="${k}">${t} <span class="tenue">${n(k)}</span></button>`).join('')}</div>`; };
+
 function dmBanco() {
   const q = norm(ui.borradores['pl-buscar']);
-  const todos = listaBanco();
+  const total = listaBanco();
+  const todos = filtroAmbito('pl', total);
+  const aGlobal = ui.borradores['pl-ambito'] === 'global';
   const lista = q ? todos.filter(([, t]) => norm(`${t.nombre} ${t.grupo || ''} ${t.desc || ''}`).includes(q)) : todos;
   const grupos = new Map();
   for (const [k, t] of lista) { const g = (t.grupo || '').trim(); if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push([k, t]); }
   const orden = [...grupos.keys()].sort((a, b) => (!a) - (!b) || a.localeCompare(b, 'es'));
   const item = ([k, t]) => `<li class="pl-item">
-    <div class="pl-cab">${avatarPl(t)}<div style="min-width:0;flex:1"><div class="pl-nombre">${esc(t.nombre)} <span class="tenue">· ${esc(TIPOS_PRESENCIA[t.tipo] || 'Enemigo')}</span></div>${t.desc ? `<div class="pl-desc">${esc(t.desc)}</div>` : ''}${lineaStats(t) ? `<div class="pl-desc num">${esc(lineaStats(t))}</div>` : ''}</div></div>
+    <div class="pl-cab">${avatarPl(t)}<div style="min-width:0;flex:1"><div class="pl-nombre">${esc(t.nombre)} <span class="tenue">· ${esc(TIPOS_PRESENCIA[t.tipo] || 'Enemigo')}</span>${marcaGlobal(k)}</div>${t.desc ? `<div class="pl-desc">${esc(t.desc)}</div>` : ''}${lineaStats(t) ? `<div class="pl-desc num">${esc(lineaStats(t))}</div>` : ''}</div></div>
     <div class="fila pl-acc">
       <span class="fila" style="gap:6px;flex:none"><label class="sr" for="pl-cant-${esc(k)}">Cuántos</label><input class="campo num campo-cant" id="pl-cant-${esc(k)}" type="number" min="1" max="20" inputmode="numeric" data-borrador value="${val('pl-cant-' + k, '1')}"><button type="button" class="btn btn-peq btn-oro" data-accion="pl-escena" data-id="${esc(k)}">A escena</button></span>
       <button type="button" class="btn btn-peq" data-accion="pl-editar" data-id="${esc(k)}">Editar</button>
       <button type="button" class="btn btn-peq" data-accion="pl-duplicar" data-id="${esc(k)}">Duplicar</button>
+      <button type="button" class="btn btn-peq" data-accion="pl-mover" data-id="${esc(k)}" title="${esGlobal(k) ? 'Hace una copia solo para esta campaña; el genérico se queda' : 'La pasa a los genéricos: estará en todas las campañas y no se borra con la campaña'}">${esGlobal(k) ? 'Copiar a esta campaña' : '🌐 Hacer genérica'}</button>
       ${botonConfirmar('borrar-pl-' + k, 'Borrar', 'pl-borrar', `data-id="${esc(k)}"`, 'btn btn-peq btn-peligro')}
     </div>
     <details class="pl-perfil" data-abrir="b:${esc(k)}"${ui.abiertos.has('b:' + k) ? ' open' : ''}><summary>Ver perfil</summary>${htmlPerfil(t)}</details>
   </li>`;
-  const cuerpo = !todos.length ? '<div class="vacio" style="margin-top:12px">El banco está vacío. Crea tu primera plantilla con el formulario o importa un archivo.</div>'
+  const cuerpo = !todos.length ? `<div class="vacio" style="margin-top:12px">${!total.length ? 'El banco está vacío. Crea tu primera plantilla con el formulario o importa un archivo.' : aGlobal ? 'Todavía no hay plantillas genéricas. Las genéricas están en todas tus campañas y no se borran con la campaña: créalas eligiendo «Genérico» en el formulario o con «Hacer genérica».' : 'No hay plantillas en este filtro.'}</div>`
     : !lista.length ? '<p class="tenue" style="margin:12px 0 0">Ninguna plantilla coincide con la búsqueda.</p>'
     : orden.map((g) => {
       const clave = `p:${g || 'sin'}`; const l = grupos.get(g);
@@ -2351,19 +2458,90 @@ function dmBanco() {
   return `<div class="narrador">
     <div class="columna">
       <section class="panel">
-        <h2 class="panel-titulo">Banco de PNJ <span class="extra">${todos.length} ${todos.length === 1 ? 'plantilla' : 'plantillas'}</span></h2>
-        <p class="tenue" style="margin:0 0 10px;font-size:15px">Enemigos, aliados y personajes no jugadores que puedes usar una y otra vez. «A escena» crea copias numeradas (Bandido 1, Bandido 2…), cada una con sus propios PV y estados, en DM → Mesa.</p>
+        <h2 class="panel-titulo">Banco de PNJ <span class="extra">${total.length} ${total.length === 1 ? 'plantilla' : 'plantillas'}</span></h2>
+        <p class="tenue" style="margin:0 0 10px;font-size:15px">Enemigos, aliados y personajes no jugadores que puedes usar una y otra vez. «A escena» crea copias numeradas (Bandido 1, Bandido 2…), cada una con sus propios PV y estados, en DM → Mesa. Las 🌐 genéricas están en todas tus campañas y no se borran con la campaña.</p>
+        ${segAmbito('pl', total)}
         <div class="fila" style="margin-bottom:10px">
           <button type="button" class="btn btn-peq btn-oro" data-accion="pl-nuevo">Nueva plantilla</button>
-          <label class="btn btn-peq" for="imp-banco">Importar</label><input type="file" id="imp-banco" class="sr" accept=".json,application/json" data-cambio="importar-banco">
+          <label class="btn btn-peq" for="imp-banco">Importar${aGlobal ? ' a genéricos' : ''}</label><input type="file" id="imp-banco" class="sr" accept=".json,application/json" data-cambio="importar-banco">
           ${todos.length ? '<button type="button" class="btn btn-peq" data-accion="exportar-banco">Exportar</button>' : ''}
         </div>
-        ${todos.length ? `<label class="sr" for="pl-buscar">Buscar en el banco</label><input class="campo" style="width:100%" id="pl-buscar" type="search" placeholder="Buscar por nombre, grupo o tipo" data-borrador data-filtro value="${val('pl-buscar')}">${opcionesEscena()}` : ''}
+        ${total.length ? `<label class="sr" for="pl-buscar">Buscar en el banco</label><input class="campo" style="width:100%" id="pl-buscar" type="search" placeholder="Buscar por nombre, grupo o tipo" data-borrador data-filtro value="${val('pl-buscar')}">${opcionesEscena()}` : ''}
         ${cuerpo}
       </section>
     </div>
     <div class="columna">${formPlantilla()}</div>
   </div>`;
+}
+
+/* ---------- DM → Objetos: banco de objetos (de la campaña y 🌐 genéricos) ---------- */
+function dmObjetos() {
+  const b = ui.borradores;
+  const q = norm(b['ib-buscar']);
+  const total = listaObjBanco();
+  const todos = filtroAmbito('ib', total);
+  const aGlobal = b['ib-ambito'] === 'global';
+  const lista = q ? todos.filter(([, o]) => norm(`${o.nombre} ${o.grupo || ''} ${o.desc || ''} ${o.ref || ''}`).includes(q)) : todos;
+  const grupos = new Map();
+  for (const [k, o] of lista) { const g = (o.grupo || '').trim(); if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push([k, o]); }
+  const orden = [...grupos.keys()].sort((x, y) => (!x) - (!y) || x.localeCompare(y, 'es'));
+  const pjs = listaPj();
+  const CLASE = { arma: 'Arma', armadura: 'Armadura', escudo: 'Escudo', objeto: 'Objeto' };
+  const item = ([k, o]) => `<li class="pl-item">
+    <div style="min-width:0"><div class="pl-nombre">${esc(o.nombre)}${+o.cantidad > 1 ? ` <span class="tenue num">×${o.cantidad}</span>` : ''} <span class="tenue">· ${CLASE[o.clase] || 'Objeto'}</span>${marcaGlobal(k)}</div>
+      ${resumenBanco(o) ? `<div class="pl-desc num">${esc(resumenBanco(o))}</div>` : ''}${o.desc ? `<div class="pl-desc">${esc(o.desc)}</div>` : ''}</div>
+    <div class="fila pl-acc">
+      ${pjs.length ? `<span class="fila" style="gap:6px;flex:none"><label class="sr" for="ib-a-${esc(k)}">Dar a</label><select class="campo campo-peq" id="ib-a-${esc(k)}" data-borrador style="margin:0">${pjs.map(([id]) => `<option value="${esc(id)}"${b['ib-a-' + k] === id ? ' selected' : ''}>${esc(F(id).nombre)}</option>`).join('')}</select><button type="button" class="btn btn-peq btn-oro" data-accion="ib-dar" data-id="${esc(k)}">Dar</button></span>` : ''}
+      <button type="button" class="btn btn-peq" data-accion="ib-editar" data-id="${esc(k)}">Editar</button>
+      <button type="button" class="btn btn-peq" data-accion="ib-duplicar" data-id="${esc(k)}">Duplicar</button>
+      <button type="button" class="btn btn-peq" data-accion="ib-mover" data-id="${esc(k)}" title="${esGlobal(k) ? 'Hace una copia solo para esta campaña; el genérico se queda' : 'Lo pasa a los genéricos: estará en todas las campañas y no se borra con la campaña'}">${esGlobal(k) ? 'Copiar a esta campaña' : '🌐 Hacer genérico'}</button>
+      ${botonConfirmar('borrar-ib-' + k, 'Borrar', 'ib-borrar', `data-id="${esc(k)}"`, 'btn btn-peq btn-peligro')}
+    </div>
+  </li>`;
+  const cuerpo = !todos.length ? `<div class="vacio" style="margin-top:12px">${!total.length ? 'El banco de objetos está vacío. Crea el primero con el formulario.' : aGlobal ? 'Todavía no hay objetos genéricos. Los genéricos están en todas tus campañas y no se borran con la campaña.' : 'No hay objetos en este filtro.'}</div>`
+    : !lista.length ? '<p class="tenue" style="margin:12px 0 0">Ningún objeto coincide con la búsqueda.</p>'
+    : orden.map((g) => {
+      const clave = `o:${g || 'sin'}`; const l = grupos.get(g);
+      const ul = `<ul class="pl-lista">${l.map(item).join('')}</ul>`;
+      if (orden.length === 1 && !g) return ul;
+      return `<details class="grupo-bib" data-plegar="${esc(clave)}"${q ? ' open' : abiertoAttr(clave)}><summary><span class="grupo-nombre">${esc(g || 'Sin grupo')} <span class="tenue">(${l.length})</span></span></summary>${ul}</details>`;
+    }).join('');
+  return `<div class="narrador">
+    <div class="columna">
+      <section class="panel">
+        <h2 class="panel-titulo">Banco de objetos <span class="extra">${total.length} ${total.length === 1 ? 'objeto' : 'objetos'}</span></h2>
+        <p class="tenue" style="margin:0 0 10px;font-size:15px">Armas, armaduras y objetos listos para dar a los personajes (llegan a su mochila). Los 🌐 genéricos están en todas tus campañas y no se borran con la campaña.</p>
+        ${segAmbito('ib', total)}
+        <div class="fila" style="margin-bottom:10px"><button type="button" class="btn btn-peq btn-oro" data-accion="ib-nuevo">Nuevo objeto</button></div>
+        ${total.length ? `<label class="sr" for="ib-buscar">Buscar en el banco de objetos</label><input class="campo" style="width:100%" id="ib-buscar" type="search" placeholder="Buscar por nombre, grupo o descripción" data-borrador data-filtro value="${val('ib-buscar')}">` : ''}
+        ${cuerpo}
+      </section>
+    </div>
+    <div class="columna">${formObjBanco()}</div>
+  </div>`;
+}
+const gruposObjBanco = () => [...new Set(listaObjBanco().map(([, o]) => (o.grupo || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+function formObjBanco() {
+  const b = ui.borradores;
+  const ed = ui.editandoIb && ui.editandoIb !== 'nuevo' ? objBancoDe(ui.editandoIb) : null;
+  const donde = b['ib-donde'] || (b['ib-ambito'] === 'global' ? 'global' : 'campana');
+  return `<section class="panel editor" id="form-objbanco">
+    <h2 class="panel-titulo">${ed ? `Editar «${esc(ed.nombre)}»` : 'Nuevo objeto'}</h2>
+    ${htmlCamposObjeto('ib', null)}
+    <div class="form-grid dos" style="margin-top:8px">
+      <div><label class="etq" for="ib-grupo">Grupo (armas élficas, botín arco 1…)</label><input class="campo" id="ib-grupo" data-borrador list="ib-grupos" value="${val('ib-grupo')}"><datalist id="ib-grupos">${gruposObjBanco().map((g) => `<option value="${esc(g)}">`).join('')}</datalist></div>
+      <div><label class="etq" for="ib-donde">Dónde se guarda</label><select class="campo" id="ib-donde" data-borrador><option value="campana"${donde !== 'global' ? ' selected' : ''}>Solo en esta campaña</option><option value="global"${donde === 'global' ? ' selected' : ''}>🌐 Genérico: en todas las campañas</option></select></div>
+    </div>
+    <div class="fila" style="margin-top:14px"><button type="button" class="btn btn-oro" data-accion="ib-guardar">${ed ? 'Guardar cambios' : 'Añadir al banco'}</button>${ui.editandoIb ? '<button type="button" class="btn" data-accion="ib-cancelar">Cancelar</button>' : ''}</div>
+  </section>`;
+}
+const IB_PERSISTE = ['ib-ambito', 'ib-buscar'];
+function cargarObjBanco(k, copia = false) {
+  limpiar('ib-', IB_PERSISTE);
+  const b = ui.borradores;
+  if (k !== 'nuevo') { const o = objBancoDe(k) || {}; cargarFormObjeto('ib', o); b['ib-grupo'] = o.grupo || ''; if (copia) { if (o.clase === 'objeto') b['ib-onombre'] = `${o.nombre} (copia)`; else b['ib-nombre'] = `${b['ib-nombre'] || o.ref} (copia)`; } }
+  b['ib-donde'] = k === 'nuevo' ? (b['ib-ambito'] === 'global' ? 'global' : 'campana') : esGlobal(k) ? 'global' : 'campana';
+  ui.editandoIb = copia ? 'nuevo' : k;
 }
 
 function dmTiradas() {
@@ -2535,7 +2713,7 @@ function dmAjustes() {
       </section>
       <section class="panel zona-peligro">
         <h2 class="panel-titulo">Empezar de cero</h2>
-        <p style="margin:0 0 10px">Borra toda la campaña: personajes, banco de PNJ, imágenes, Historia, escena y el PIN del DM. No se puede deshacer.</p>
+        <p style="margin:0 0 10px">Borra toda la campaña: personajes, banco de PNJ y de objetos de la campaña, imágenes, Historia, escena y el PIN del DM. Los bancos 🌐 genéricos se quedan. No se puede deshacer.</p>
         ${botonConfirmar('borrar-todo', 'Borrar toda la campaña', 'borrar-todo', '', 'btn btn-peligro')}
       </section>
     </div>
@@ -3112,27 +3290,88 @@ const ACCIONES = {
     const nombre = g('nombre');
     if (!nombre) { aviso('Ponle nombre a la plantilla'); $('#pl-nombre').focus(); return; }
     const nuevo = !ui.editandoPl || ui.editandoPl === 'nuevo';
-    const id = nuevo ? nuevoId('pl') : ui.editandoPl;
-    const previo = nuevo ? {} : (E.banco || {})[id] || {};
+    const global = (b['pl-donde'] || 'campana') === 'global';
+    const viejo = nuevo ? null : ui.editandoPl;
+    const previo = nuevo ? {} : plDe(viejo) || {};
+    // Si cambió de lugar (campaña ↔ genérico) queda con un id nuevo y se borra del lugar anterior
+    const id = !nuevo && esGlobal(viejo) === global ? viejo : (global ? 'g_' : '') + nuevoId('pl');
     const num = (k) => { const v = parseInt(g(k), 10); return Number.isFinite(v) ? v : ''; };
     const t = {
-      nombre, grupo: g('grupo'), tipo: g('tipo') || 'enemigo', img: g('img'), vd: g('vd'), desc: g('desc'),
+      nombre, grupo: g('grupo'), tipo: g('tipo') || 'enemigo', img: g('img') === '__actual__' ? (previo.img || '') : g('img'), vd: g('vd'), desc: g('desc'),
       ca: num('ca'), caNota: g('caNota'), pv: num('pv') || promedio(g('dadosPv')) || '', dadosPv: g('dadosPv'), velocidad: g('velocidad'), ini: g('ini'),
       atributos: Object.fromEntries(ATRIBUTOS.map((a) => { const v = parseInt(b['pl-atr-' + a], 10); return [a, Number.isFinite(v) ? v : '']; })),
       otros: lineas(g('otros')), ataques: textoALista('ataques', g('ataques')), rasgos: textoALista('rasgos', g('rasgos')), acciones: textoALista('rasgos', g('acciones')),
       notas: g('notas'), orden: previo.orden || Date.now(),
     };
     if (t.ini && /^\d/.test(t.ini)) t.ini = '+' + t.ini; // "2" → "+2"
-    sync.escribir({ [`banco/${id}`]: t });
+    // Lo genérico lleva su retrato adentro (las imágenes de la Biblioteca son de cada campaña)
+    if (global && t.img && !/^data:image\//.test(t.img)) t.img = srcDe(t.img);
+    if (!global && /^data:image\//.test(t.img)) { const u = {}; t.img = imgParaCampana(t.img, id, nombre, u); if (Object.keys(u).length) sync.escribir(u); }
+    escribirBanco(id, t);
+    if (viejo && viejo !== id) escribirBanco(viejo, null);
     ui.editandoPl = null; limpiar('pl-', PL_PERSISTE);
     if (t.grupo) { plegados.delete(`p:${t.grupo}`); ls.set('mesa-plegados', JSON.stringify([...plegados])); }
-    aviso(nuevo ? `«${nombre}» quedó en el banco` : 'Plantilla guardada');
+    aviso(nuevo ? `«${nombre}» quedó en el banco${global ? ' genérico' : ''}` : viejo !== id ? (global ? 'Plantilla guardada como genérica' : 'Plantilla guardada solo en esta campaña') : 'Plantilla guardada');
   },
   'pl-borrar'(d) {
     ui.confirmar = null;
-    const t = (E.banco || {})[d.id]; if (!t) return;
+    const t = plDe(d.id); if (!t) return;
     if (ui.editandoPl === d.id) { ui.editandoPl = null; limpiar('pl-', PL_PERSISTE); }
-    sync.escribir({ [`banco/${d.id}`]: null }); aviso(`«${t.nombre}» salió del banco (lo que ya está en escena se queda)`);
+    escribirBanco(d.id, null); aviso(`«${t.nombre}» salió del banco${esGlobal(d.id) ? ' genérico (en todas las campañas)' : ''}; lo que ya está en escena se queda`);
+  },
+  'pl-ambito'(d) { ui.borradores['pl-ambito'] = d.a; },
+  'ib-ambito'(d) { ui.borradores['ib-ambito'] = d.a; },
+  'ib-nuevo'() { cargarObjBanco('nuevo'); render(); const f = $('#form-objbanco'); if (f) f.scrollIntoView({ block: 'start' }); },
+  'ib-editar'(d) { cargarObjBanco(d.id); render(); const f = $('#form-objbanco'); if (f) f.scrollIntoView({ block: 'start' }); },
+  'ib-duplicar'(d) { cargarObjBanco(d.id, true); render(); const f = $('#form-objbanco'); if (f) f.scrollIntoView({ block: 'start' }); aviso('Cambia lo que quieras y guárdalo como objeto nuevo'); },
+  'ib-cancelar'() { ui.editandoIb = null; limpiar('ib-', IB_PERSISTE); },
+  'ib-guardar'() {
+    const b = ui.borradores;
+    const o = objetoDesdeForm('ib', null); if (!o) return;
+    const nuevo = !ui.editandoIb || ui.editandoIb === 'nuevo';
+    const global = (b['ib-donde'] || 'campana') === 'global';
+    const viejo = nuevo ? null : ui.editandoIb;
+    const previo = nuevo ? {} : objBancoDe(viejo) || {};
+    const id = !nuevo && esGlobal(viejo) === global ? viejo : (global ? 'g_' : '') + nuevoId('ob');
+    const t = { ...o, grupo: String(b['ib-grupo'] || '').trim(), orden: previo.orden || Date.now() };
+    escribirObjBanco(id, t);
+    if (viejo && viejo !== id) escribirObjBanco(viejo, null);
+    ui.editandoIb = null; limpiar('ib-', IB_PERSISTE);
+    if (t.grupo) { plegados.delete(`o:${t.grupo}`); ls.set('mesa-plegados', JSON.stringify([...plegados])); }
+    aviso(nuevo ? `«${t.nombre}» quedó en el banco${global ? ' genérico' : ''}` : 'Objeto guardado');
+  },
+  'ib-borrar'(d) {
+    ui.confirmar = null;
+    const o = objBancoDe(d.id); if (!o) return;
+    if (ui.editandoIb === d.id) { ui.editandoIb = null; limpiar('ib-', IB_PERSISTE); }
+    escribirObjBanco(d.id, null); aviso(`«${o.nombre}» salió del banco${esGlobal(d.id) ? ' genérico (en todas las campañas)' : ''}; lo que ya tienen los personajes se queda`);
+  },
+  'ib-mover'(d) {
+    const o = objBancoDe(d.id); if (!o) return;
+    if (esGlobal(d.id)) { escribirObjBanco(nuevoId('ob'), { ...o, orden: Date.now() }); aviso(`«${o.nombre}» copiado a esta campaña (el genérico se queda)`); }
+    else {
+      escribirObjBanco('g_' + nuevoId('ob'), { ...o, orden: Date.now() }); escribirObjBanco(d.id, null);
+      if (ui.editandoIb === d.id) { ui.editandoIb = null; limpiar('ib-', IB_PERSISTE); }
+      aviso(`«${o.nombre}» ahora es genérico: está en todas las campañas`);
+    }
+  },
+  'ib-dar'(d) {
+    const pj = ui.borradores['ib-a-' + d.id] || (listaPj()[0] || [])[0];
+    darObjeto(pj, d.id, 0, false);
+  },
+  // Campaña → genérico (se mueve); genérico → campaña (se copia, el genérico se queda)
+  'pl-mover'(d) {
+    const t = plDe(d.id); if (!t) return;
+    if (esGlobal(d.id)) {
+      const u = {}; const id = nuevoId('pl'); const x = { ...t, orden: Date.now() };
+      x.img = imgParaCampana(t.img, d.id, t.nombre, u); u[`banco/${id}`] = x; sync.escribir(u);
+      aviso(`«${t.nombre}» copiada a esta campaña (el genérico se queda)`);
+    } else {
+      const id = 'g_' + nuevoId('pl'); const x = { ...t, img: srcDe(t.img) || '', orden: Date.now() };
+      escribirBanco(id, x); escribirBanco(d.id, null);
+      if (ui.editandoPl === d.id) { ui.editandoPl = null; limpiar('pl-', PL_PERSISTE); }
+      aviso(`«${t.nombre}» ahora es genérica: está en todas las campañas`);
+    }
   },
   'pl-escena'(d) {
     const rapido = d.desde === 'rapido';
@@ -3343,33 +3582,25 @@ const ACCIONES = {
     ui.borradores['sv-' + d.k] = `${total}|${nat}|${m}`;
     registrar(`${p ? p.nombre : '¿?'} · salvación de ${NOMBRE_SALVA[x.salva.attr]}: ${total}`, `d20 ${nat} ${conSigno(m)} contra CD ${x.salva.cd}`);
   },
-  'inv-clase'(d) { ui.borradores['inv-clase'] = d.c; },
+  'inv-clase'(d) { ui.borradores[(d.p || 'inv') + '-clase'] = d.c; },
+  'inv-modo'(d) { ui.borradores['inv-modo'] = d.m; },
   'inv-anadir'(d) {
-if (!esDM()) return;
-        const b = ui.borradores; const clase = b['inv-clase'] || 'arma'; const g = (k) => String(b[k] ?? '').trim();
-    const magia = Math.max(0, Math.min(5, parseInt(g('inv-magia'), 10) || 0));
-    const equipado = clase !== 'objeto' && (b['inv-equipar'] ?? true);
-    const orden = Date.now(); let o;
-    if (clase === 'arma') {
-      const a = ARMAS.find((x) => x.nombre === (g('inv-arma') || ARMAS[0].nombre)) || ARMAS[0];
-      const base = g('inv-nombre') || a.nombre;
-      o = { nombre: magia ? `${base} ${conSigno(magia)}` : base, clase, cantidad: 1, equipado, magia, orden, ref: a.nombre, dado: a.dado, tipo: a.tipo, dist: a.dist, sutil: a.sutil, ligera: a.ligera, versatil: a.versatil, arrojadiza: a.arrojadiza, props: a.props, maestria: a.maestria, competente: !!(b['inv-comp'] ?? competenteCon(F(d.id).clase, a)), extra: g('inv-extra') };
-    } else if (clase === 'armadura') {
-      const a = ARMADURAS.find((x) => x.nombre === g('inv-armadura')) || ARMADURAS.find((x) => x.tipo !== 'escudo');
-      const base = g('inv-nombre') || a.nombre;
-      o = { nombre: magia ? `${base} ${conSigno(magia)}` : base, clase, cantidad: 1, equipado, magia, orden, ref: a.nombre, base: a.base, des: a.des, tipoArm: a.tipo, sigilo: !!a.sigilo, fuerza: a.fuerza || '' };
-    } else if (clase === 'escudo') {
-      const base = g('inv-nombre') || 'Escudo';
-      o = { nombre: magia ? `${base} ${conSigno(magia)}` : base, clase, cantidad: 1, equipado, magia, orden, ref: 'Escudo' };
-    } else {
-      const nombre = g('inv-onombre'); if (!nombre) { aviso('Escribe el nombre del objeto'); $('#inv-onombre').focus(); return; }
-      o = { nombre, clase, cantidad: Math.max(1, parseInt(g('inv-ocant'), 10) || 1), equipado: false, magia: 0, orden, bonoCA: Math.max(0, parseInt(g('inv-oca'), 10) || 0), nota: g('inv-onota') };
-    }
-    const u = { [`personajes/${d.id}/estado/objetos/${nuevoId('o')}`]: o };
-    if (equipado) Object.assign(u, desequiparIncompatibles(d.id, o));
+    if (!esDM()) return;
+    const b = ui.borradores;
+    const o = objetoDesdeForm('inv', F(d.id).clase); if (!o) return;
+    const equipado = o.clase !== 'objeto' && (b['inv-equipar'] ?? true);
+    const x = { ...o, equipado, orden: Date.now() };
+    const u = { [`personajes/${d.id}/estado/objetos/${nuevoId('o')}`]: x };
+    if (equipado) Object.assign(u, desequiparIncompatibles(d.id, x));
     sync.escribir(u);
-    for (const k of ['inv-nombre', 'inv-magia', 'inv-extra', 'inv-comp', 'inv-onombre', 'inv-ocant', 'inv-oca', 'inv-onota']) delete b[k];
-    aviso(`${o.nombre} ${equipado ? 'equipado' : 'en la mochila'}`);
+    if (b['inv-albanco']) { const g = b['inv-albanco-donde'] === 'global'; const t = { ...o, orden: Date.now() }; delete t.competente; escribirObjBanco((g ? 'g_' : '') + nuevoId('ob'), t); }
+    for (const k of CAMPOS_FORM_OBJ) if (!['clase', 'arma', 'armadura', 'equipar'].includes(k)) delete b['inv-' + k];
+    aviso(`${x.nombre} ${equipado ? 'equipado' : 'en la mochila'}${b['inv-albanco'] ? (b['inv-albanco-donde'] === 'global' ? ' y en el banco genérico' : ' y en el banco') : ''}`);
+  },
+  'inv-dar'(d) {
+    if (!esDM()) return;
+    const b = ui.borradores; const k = b['inv-banco'] || (listaObjBanco()[0] || [])[0];
+    if (darObjeto(d.id, k, parseInt(b['inv-bcant'], 10) || 0, b['inv-equipar'] ?? true)) delete b['inv-bcant'];
   },
   'obj-equipar'(d) {
 if (!esDM()) return;
@@ -3832,7 +4063,7 @@ function nombresCopias(base, n) {
 
 // modo: 'escena' (según la casilla de combate), 'prep' (deja su iniciativa tirada en Preparar combate) o 'combate' (entran al combate en curso)
 function ponerEnEscena(tid, cant, pre = 'pl', modo = 'escena') {
-  const t = (E.banco || {})[tid];
+  const t = plDe(tid);
   if (!t) { aviso('Elige una plantilla del banco'); return; }
   cant = Math.max(1, Math.min(20, cant || 1));
   const b = ui.borradores;
@@ -3843,11 +4074,12 @@ function ponerEnEscena(tid, cant, pre = 'pl', modo = 'escena') {
   if (alCombate && !(d20 >= 1 && d20 <= 20)) { aviso('Escribe lo que salió en tu d20 de iniciativa'); const el = $('#' + pre + '-d20'); if (el) el.focus(); return; }
   const mod = modDe(t.ini);
   const u = {}; const base = Date.now(); const inis = [];
+  const img = imgParaCampana(t.img, tid, t.nombre, u); // un genérico deja su retrato en esta campaña una vez
   nombresCopias(t.nombre, cant).forEach((nombre, i) => {
     let pvMax = +t.pv || 0;
     if (tirarPv) { const r = tirarExpr(t.dadosPv); if (r) pvMax = Math.max(1, r.total); }
     const k = nuevoId('pr') + i;
-    u[`presencias/${k}`] = { nombre, tipo: t.tipo || 'enemigo', img: t.img || '', dano: 0, derrotado: false, orden: base + i, plantilla: tid, pvMax: pvMax || '', ca: t.ca ?? '', ini: t.ini || '', ataques: (t.ataques || []).map((a) => ({ nombre: a.nombre || '', bono: a.bono || '', dano: a.dano || '' })), oculto };
+    u[`presencias/${k}`] = { nombre, tipo: t.tipo || 'enemigo', img, dano: 0, derrotado: false, orden: base + i, plantilla: tid, pvMax: pvMax || '', ca: t.ca ?? '', ini: t.ini || '', ataques: (t.ataques || []).map((a) => ({ nombre: a.nombre || '', bono: a.bono || '', dano: a.dano || '' })), oculto };
     if (alCombate) { const v = d20 + mod; u[`combate/participantes/${nuevoId('c')}${i}`] = { tipo: 'pr', ref: k, nombre, ini: v, desempate: mod }; inis.push(`${nombre} ${v}`); }
     else if (modo === 'prep') { if (d20 >= 1) b['ini-pr-' + k] = String(d20); b['cb-pr-' + k] = true; }
   });
@@ -3859,7 +4091,7 @@ function ponerEnEscena(tid, cant, pre = 'pl', modo = 'escena') {
 
 const FORMATO_BANCO = 'mesa-del-dm/banco';
 function exportarBanco() {
-  const plantillas = listaBanco().map(([, t]) => {
+  const plantillas = filtroAmbito('pl', listaBanco()).map(([, t]) => {
     const x = { ...t, retrato: (imgs()[t.img] || {}).nombre || '' };
     delete x.img; delete x.orden;
     return x;
@@ -3874,10 +4106,11 @@ async function importarBanco(file) {
   if (!Array.isArray(lista) || !lista.length) { aviso('El archivo no trae plantillas'); return; }
   const comoTexto = (v, campo) => (Array.isArray(v) ? (campo === 'otros' ? v.map(String) : v) : textoALista(campo === 'acciones' ? 'rasgos' : campo, String(v || '')));
   const imagenPorNombre = (n) => (Object.entries(imgs()).find(([, i]) => norm(i.nombre) === norm(n)) || [])[0] || '';
+  const global = ui.borradores['pl-ambito'] === 'global'; // con el filtro en Genéricos, se importa a los genéricos
   const u = {}; let nuevas = 0, actualizadas = 0;
   lista.forEach((x, i) => {
     const nombre = String((x && (x.nombre || x.name)) || '').trim(); if (!nombre) return;
-    const existe = listaBanco().find(([, t]) => norm(t.nombre) === norm(nombre));
+    const existe = listaBanco().filter(([k]) => esGlobal(k) === global).find(([, t]) => norm(t.nombre) === norm(nombre));
     const num = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : ''; };
     const t = {
       nombre, grupo: String(x.grupo || '').trim(), tipo: TIPOS_PRESENCIA[x.tipo] ? x.tipo : 'enemigo', vd: String(x.vd ?? ''), desc: String(x.desc || x.descripcion || ''),
@@ -3889,18 +4122,19 @@ async function importarBanco(file) {
     t.pv = num(x.pv) || promedio(t.dadosPv) || '';
     const ret = String(x.retrato || x.imagen || '').trim();
     t.img = ret ? imagenPorNombre(ret) : '';
+    if (global && t.img) t.img = srcDe(t.img);
     if (existe) { u[`banco/${existe[0]}`] = { ...existe[1], ...t, img: t.img || existe[1].img || '' }; actualizadas++; }
-    else { u[`banco/${nuevoId('pl')}${i}`] = { ...t, orden: Date.now() + i }; nuevas++; }
+    else { u[`banco/${global ? 'g_' : ''}${nuevoId('pl')}${i}`] = { ...t, orden: Date.now() + i }; nuevas++; }
   });
   if (!nuevas && !actualizadas) { aviso('Ninguna plantilla tenía nombre'); return; }
-  await sync.escribir(u);
-  aviso(`Banco: ${nuevas} nueva${nuevas === 1 ? '' : 's'}${actualizadas ? `, ${actualizadas} actualizada${actualizadas === 1 ? '' : 's'}` : ''}`);
+  await (global ? syncG : sync).escribir(u);
+  aviso(`Banco${global ? ' genérico' : ''}: ${nuevas} nueva${nuevas === 1 ? '' : 's'}${actualizadas ? `, ${actualizadas} actualizada${actualizadas === 1 ? '' : 's'}` : ''}`);
 }
 
 const CAMBIOS = {
   'ent-cat'() { render(); },
   redibujar() { render(); },
-  'ms-plantilla'(t) { const pl = (E.banco || {})[t.value]; if (!pl) return; const b = ui.borradores; Object.assign(b, { 'ms-especie': pl.nombre, 'ms-img': pl.img || '', 'ms-ca': pl.ca ?? '', 'ms-pvMax': pl.pv ?? '', 'ms-velocidad': pl.velocidad || '', 'ms-ini': pl.ini || '', 'ms-ataques': listaATexto('ataques', pl.ataques), 'ms-notas': (pl.rasgos || []).map((r) => `${r.nombre}: ${r.texto}`).join('\n') }); if (!b['ms-nombre']) b['ms-nombre'] = pl.nombre; render(); },
+  'ms-plantilla'(t) { const pl = plDe(t.value); if (!pl) return; const b = ui.borradores; const ui0 = {}; const img = imgParaCampana(pl.img, t.value, pl.nombre, ui0); if (Object.keys(ui0).length) sync.escribir(ui0); Object.assign(b, { 'ms-especie': pl.nombre, 'ms-img': img, 'ms-ca': pl.ca ?? '', 'ms-pvMax': pl.pv ?? '', 'ms-velocidad': pl.velocidad || '', 'ms-ini': pl.ini || '', 'ms-ataques': listaATexto('ataques', pl.ataques), 'ms-notas': (pl.rasgos || []).map((r) => `${r.nombre}: ${r.texto}`).join('\n') }); if (!b['ms-nombre']) b['ms-nombre'] = pl.nombre; render(); },
   'sn-mejora'(t) { if (!ui.sn) return; ui.sn.mejora[t.dataset.c] = t.value; if (ui.sn.mejora.a1 === ui.sn.mejora.a2) ui.sn.mejora.a2 = ''; guardarSn(); render(); },
   'cr-bono'(t) { if (!ui.cr) return; ui.cr[t.dataset.b] = t.value; if (ui.cr.bono1 === ui.cr.bono2) ui.cr.bono1 = ''; guardarCr(); render(); },
   async 'cr-retrato'(t) { const f = t.files && t.files[0]; t.value = ''; if (!f || !ui.cr) return; if (!/^image\//.test(f.type)) { aviso('Tiene que ser una imagen'); return; } try { ui.cr.retratoSrc = await comprimir(f, 'retrato'); guardarCr(); render(); aviso('Retrato listo'); } catch (e) { aviso('No se pudo leer la imagen'); } },
@@ -4033,5 +4267,8 @@ function vistaNoExiste() {
   try { localStorage.setItem('mesa-ultima-campana', PARTIDA_ID); } catch (e) { /* nada */ }
   sync.on((estado) => { E = estado; render(); });
   E = sync.estado;
+  syncG = await crearSyncGlobal(sync.modo);
+  G = syncG.estado;
+  syncG.on((g) => { G = g; render(); });
   irA();
 })();

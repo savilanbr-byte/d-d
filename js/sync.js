@@ -1,8 +1,8 @@
 // Sincronización del estado compartido.
 // Modo demostración: localStorage + BroadcastChannel (pestañas del mismo dispositivo).
 // Modo en vivo: Firebase Realtime Database (todos los dispositivos).
-import { ESTADO_VACIO, VERSION } from './datos.js?v=20261205d';
-import { FIREBASE_CONFIG, PARTIDA_ID, CAMPANAS_INICIALES, idCampanaValido } from '../config.js?v=20261205d';
+import { ESTADO_VACIO, VERSION } from './datos.js?v=20261205e';
+import { FIREBASE_CONFIG, PARTIDA_ID, CAMPANAS_INICIALES, idCampanaValido } from '../config.js?v=20261205e';
 
 const CLAVE = 'mesa-estado-' + PARTIDA_ID;
 const VERSION_FB = '10.12.2';
@@ -190,4 +190,52 @@ export async function crearCampana(nombre, modo = 'vivo') {
   await db.set(db.ref(base, 'partidas/' + id), estado);
   await db.set(db.ref(base, `${LISTA}/${id}`), { creada: Date.now() });
   return id;
+}
+
+/* ================= BANCOS GENÉRICOS (todas las campañas) ================= */
+// partidas/_global = { banco: { g_<id>: plantilla PNJ }, objetos: { g_<id>: objeto } }
+// No es una campaña: «Borrar toda la campaña» no lo toca.
+const CLAVE_GLOBAL = 'mesa-global';
+const completarGlobal = (g) => ({ banco: { ...((g || {}).banco || {}) }, objetos: { ...((g || {}).objetos || {}) } });
+
+class GlobalLocal extends Base {
+  constructor() {
+    super();
+    this.estado = completarGlobal();
+    try { const g = localStorage.getItem(CLAVE_GLOBAL); if (g) this.estado = completarGlobal(JSON.parse(g)); } catch (e) { /* nada */ }
+    try { this.canal = new BroadcastChannel(CLAVE_GLOBAL); this.canal.onmessage = (e) => { this.estado = completarGlobal(e.data); this.emitir(); }; } catch (e) { /* nada */ }
+  }
+  async iniciar() { this.emitir(); }
+  async escribir(updates) {
+    aplicarRutas(this.estado, updates);
+    try { localStorage.setItem(CLAVE_GLOBAL, JSON.stringify(this.estado)); } catch (e) { /* sin espacio */ }
+    try { this.canal && this.canal.postMessage(this.estado); } catch (e) { /* nada */ }
+    this.emitir();
+  }
+}
+
+class GlobalFirebase extends Base {
+  constructor() { super(); this.estado = completarGlobal(); }
+  async iniciar() {
+    const { db, base } = await conectar();
+    this.db = db;
+    this.raiz = db.ref(base, 'partidas/_global');
+    await new Promise((listo, fallo) => {
+      db.onValue(this.raiz, (s) => { this.estado = completarGlobal(s.val()); this.emitir(); listo(); }, fallo);
+    });
+  }
+  async escribir(updates) {
+    aplicarRutas(this.estado, clonar(updates));
+    this.emitir();
+    await this.db.update(this.raiz, updates);
+  }
+}
+
+// modo: el de la campaña abierta ('vivo' usa Firebase; 'demo', este navegador)
+export async function crearSyncGlobal(modo) {
+  if (modo === 'vivo' && FIREBASE_CONFIG) {
+    const g = new GlobalFirebase();
+    try { await g.iniciar(); return g; } catch (e) { console.error('No se pudieron leer los bancos genéricos', e); }
+  }
+  const l = new GlobalLocal(); await l.iniciar(); return l;
 }
