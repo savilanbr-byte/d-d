@@ -1,8 +1,8 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261203c';
-import { crearSync, claveSegura } from './sync.js?v=20261203c';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261203c';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261203c';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261203c';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261205a';
+import { crearSync, claveSegura } from './sync.js?v=20261205a';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261205a';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261205a';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261205a';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -12,6 +12,15 @@ const ls = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* nada */ } },
 };
+// Descripción larga recortada, con «Leer todo» para verla completa dentro de la misma casilla.
+// El estado abierto vive en ui.abiertos para que no se cierre cuando la app vuelve a dibujar.
+function textoMas(txt, max, clave, clase = '') {
+  const t = String(txt || '');
+  if (t.length <= max) return `<small${clase ? ` class="${clase}"` : ''}>${esc(t)}</small>`;
+  const ab = ui.abiertos.has(clave);
+  const corto = t.slice(0, max).replace(/\s+\S*$/, '') + '…';
+  return `<small class="${clase}${ab ? ' txt-completo' : ''}">${esc(ab ? t : corto)}</small><span class="leer-mas" role="button" tabindex="0" data-accion="leer-mas" data-enter="leer-mas" data-k="${esc(clave)}" aria-expanded="${ab}">${ab ? 'Ver menos ▴' : 'Leer todo ▾'}</span>`;
+}
 const nuevoId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const lineas = (t) => String(t || '').split('\n').map((s) => s.trim()).filter(Boolean);
 const mod = (v) => { const m = Math.floor((v - 10) / 2); return (m >= 0 ? '+' : '') + m; };
@@ -539,7 +548,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261203c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261205a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -641,7 +650,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261203c').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261205a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -834,7 +843,7 @@ function pasoEspecie() {
   <div class="cr-cartas">${lista.map((x) => tarjetaOpcion('e', x, ui.cr.especie === x.nombre, 'cr-especie', `<small class="tenue">${esc([x.tamano ? x.tamano.split('(')[0].trim() : '', x.velocidad].filter(Boolean).join(' · '))}</small>`)).join('')}</div>
   ${e ? `<section class="cr-detalle">${ilustracion(claveOp('e', e), e.nombre, 'cr-ilu grande')}<div><h3>${esc(e.nombre)}</h3><p class="tenue" style="margin:0 0 6px">${esc([e.tipo, e.tamano, e.velocidad && 'Velocidad ' + e.velocidad].filter(Boolean).join(' · '))}</p>
     ${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}${(e.rasgos || []).map((r) => `<div class="rasgo"><b>${esc(r.nombre)}</b><p>${esc(r.texto)}</p></div>`).join('')}
-    ${(e.opciones || []).length ? `<p class="sub">${esc(e.tituloOpciones || 'Elige uno')}</p><div class="cr-opciones">${e.opciones.map((o) => `<button type="button" class="cr-op${ui.cr.opcionEspecie === o.nombre ? ' elegida' : ''}" data-accion="cr-opesp" data-n="${esc(o.nombre)}" aria-pressed="${ui.cr.opcionEspecie === o.nombre}"><b>${esc(o.nombre)}</b>${o.texto ? `<small>${esc(o.texto.length > 220 ? o.texto.slice(0, 220) + '…' : o.texto)}</small>` : ''}</button>`).join('')}</div>` : ''}</div></section>` : ''}`;
+    ${(e.opciones || []).length ? `<p class="sub">${esc(e.tituloOpciones || 'Elige uno')}</p><div class="cr-opciones">${e.opciones.map((o) => `<button type="button" class="cr-op${ui.cr.opcionEspecie === o.nombre ? ' elegida' : ''}" data-accion="cr-opesp" data-n="${esc(o.nombre)}" aria-pressed="${ui.cr.opcionEspecie === o.nombre}"><b>${esc(o.nombre)}</b>${o.texto ? textoMas(o.texto, 220, `esp:${e.nombre}:${o.nombre}`) : ''}</button>`).join('')}</div>` : ''}</div></section>` : ''}`;
 }
 function pasoClase() {
   const c = crCla();
@@ -885,7 +894,7 @@ function pasoConjuros() {
   const cr = ui.cr; const l = lanzadorCr(); if (!catalogoConj) { cargarCatalogoConj(); return '<p class="tenue">Cargando los conjuros…</p>'; }
   const cla = norm(cr.clase);
   const deClase = catalogoConj.filter((x) => (x.clases || []).some((k) => norm(k) === cla));
-  const lista = (nivel, sel, max, accion) => `<div class="cr-conjs">${deClase.filter((x) => x.nivel === nivel).map((x) => { const m = sel.includes(x.nombre); return `<label class="cr-conj${m ? ' marcada' : ''}"><input type="checkbox"${m ? ' checked' : ''}${!m && sel.length >= max ? ' disabled' : ''} data-accion="${accion}" data-n="${esc(x.nombre)}"> <span><b>${esc(x.nombre)}</b>${x.conc ? ' <span class="chip conc">◈</span>' : ''}<small>${esc([x.escuela, x.tiempo, x.alcance, x.dano ? `${x.dano} ${x.tipo}` : x.cura ? `cura ${x.cura}` : ''].filter(Boolean).join(' · '))}</small><small class="tenue">${esc(x.texto.length > 160 ? x.texto.slice(0, 160) + '…' : x.texto)}</small></span></label>`; }).join('')}</div>`;
+  const lista = (nivel, sel, max, accion) => `<div class="cr-conjs">${deClase.filter((x) => x.nivel === nivel).map((x) => { const m = sel.includes(x.nombre); return `<label class="cr-conj${m ? ' marcada' : ''}"><input type="checkbox"${m ? ' checked' : ''}${!m && sel.length >= max ? ' disabled' : ''} data-accion="${accion}" data-n="${esc(x.nombre)}"> <span><b>${esc(x.nombre)}</b>${x.conc ? ' <span class="chip conc">◈</span>' : ''}<small>${esc([x.escuela, x.tiempo, x.alcance, x.dano ? `${x.dano} ${x.tipo}` : x.cura ? `cura ${x.cura}` : ''].filter(Boolean).join(' · '))}</small>${textoMas(x.texto, 160, `conj:${x.nombre}`, 'tenue')}</span></label>`; }).join('')}</div>`;
   return `<p class="cr-guia">Elige tu magia inicial. Tu aptitud mágica es <b>${NOMBRE_ATRIBUTO[l.aptitud] || ''}</b>. Más adelante el DM te irá dando conjuros nuevos.</p>
   ${l.trucos ? `<p class="sub">Trucos <span class="tenue">(${cr.trucos.length} de ${l.trucos}, se lanzan sin gastar espacios)</span></p>${lista(0, cr.trucos, l.trucos, 'cr-truco')}` : ''}
   <p class="sub">Conjuros de nivel 1 <span class="tenue">(${cr.conjuros.length} de ${nConjuros1()}${cr.clase === 'Mago' ? ', los de tu libro' : ''})</span></p>${lista(1, cr.conjuros, nConjuros1(), 'cr-conj')}`;
@@ -1142,13 +1151,13 @@ function vistaSubida() {
       <div class="cr-opciones">${[['2', '+2 a un atributo'], ['11', '+1 a dos atributos'], ['dote', epico ? 'Un don épico' : 'Una dote']].map(([kk, t]) => `<button type="button" class="cr-op${m.modo === kk ? ' elegida' : ''}" data-accion="sn-modo" data-m="${kk}" aria-pressed="${m.modo === kk}"><b>${t}</b></button>`).join('')}</div>
       ${m.modo === '2' ? `<div style="margin-top:10px"><label class="etq">Atributo que sube +2</label>${selAtr('a1')}</div>` : ''}
       ${m.modo === '11' ? `<div class="form-grid dos" style="margin-top:10px"><div><label class="etq">+1 a</label>${selAtr('a1')}</div><div><label class="etq">+1 a</label>${selAtr('a2', m.a1)}</div></div>` : ''}
-      ${m.modo === 'dote' ? `<div class="cr-opciones" style="margin-top:10px">${dotes.map((d) => `<button type="button" class="cr-op${m.dote === d.nombre ? ' elegida' : ''}" data-accion="sn-dote" data-n="${esc(d.nombre)}" aria-pressed="${m.dote === d.nombre}"><b>${esc(d.nombre)}</b><small>${esc(d.cabecera)}</small><small>${esc(d.texto.length > 240 ? d.texto.slice(0, 240) + '…' : d.texto)}</small></button>`).join('')}</div><p class="tenue" style="font-size:14px;margin:6px 0 0">Revisa los requisitos de la dote; tu DM lo confirma al aprobar.</p>` : ''}`;
+      ${m.modo === 'dote' ? `<div class="cr-opciones" style="margin-top:10px">${dotes.map((d) => `<button type="button" class="cr-op${m.dote === d.nombre ? ' elegida' : ''}" data-accion="sn-dote" data-n="${esc(d.nombre)}" aria-pressed="${m.dote === d.nombre}"><b>${esc(d.nombre)}</b><small>${esc(d.cabecera)}</small>${textoMas(d.texto, 240, `dote:${d.nombre}`)}</button>`).join('')}</div><p class="tenue" style="font-size:14px;margin:6px 0 0">Revisa los requisitos de la dote; tu DM lo confirma al aprobar.</p>` : ''}`;
   } else if (k === 'magia') {
     if (!catalogoConj) cargarCatalogoConj();
     const t = nuevosTrucos(c, fila, ant); const cj = nuevosConjuros(c, fila, ant); const maxN = nivelMaxConjuro(fila);
     const tiene = new Set(libroDe(sn.id).map(([, x]) => norm(x.nombre)));
     const deClase = (catalogoConj || []).filter((x) => (x.clases || []).some((kk) => norm(kk) === norm(c.nombre)) && !tiene.has(norm(x.nombre)));
-    const lista = (filtro, sel, max, accion) => `<div class="cr-conjs">${deClase.filter(filtro).map((x) => { const mm = sel.some((y) => y.nombre === x.nombre); return `<label class="cr-conj${mm ? ' marcada' : ''}"><input type="checkbox"${mm ? ' checked' : ''}${!mm && sel.length >= max ? ' disabled' : ''} data-accion="${accion}" data-n="${esc(x.nombre)}"> <span><b>${esc(x.nombre)}</b> <small class="tenue">${x.nivel ? `Nivel ${x.nivel}` : 'Truco'}</small>${x.conc ? ' <span class="chip conc">◈</span>' : ''}<small>${esc([x.escuela, x.tiempo, x.alcance, x.dano ? `${x.dano} ${x.tipo}` : x.cura ? `cura ${x.cura}` : ''].filter(Boolean).join(' · '))}</small><small class="tenue">${esc(x.texto.length > 150 ? x.texto.slice(0, 150) + '…' : x.texto)}</small></span></label>`; }).join('')}</div>`;
+    const lista = (filtro, sel, max, accion) => `<div class="cr-conjs">${deClase.filter(filtro).map((x) => { const mm = sel.some((y) => y.nombre === x.nombre); return `<label class="cr-conj${mm ? ' marcada' : ''}"><input type="checkbox"${mm ? ' checked' : ''}${!mm && sel.length >= max ? ' disabled' : ''} data-accion="${accion}" data-n="${esc(x.nombre)}"> <span><b>${esc(x.nombre)}</b> <small class="tenue">${x.nivel ? `Nivel ${x.nivel}` : 'Truco'}</small>${x.conc ? ' <span class="chip conc">◈</span>' : ''}<small>${esc([x.escuela, x.tiempo, x.alcance, x.dano ? `${x.dano} ${x.tipo}` : x.cura ? `cura ${x.cura}` : ''].filter(Boolean).join(' · '))}</small>${textoMas(x.texto, 150, `conj:${x.nombre}`, 'tenue')}</span></label>`; }).join('')}</div>`;
     const esp = espaciosDeFila(fila); const espAnt = espaciosDeFila(ant);
     cuerpo = `<p class="cr-guia">Tu magia crece. Espacios de conjuro: ${Object.entries(esp).map(([kk, v]) => `nivel ${kk.slice(1)}: <b>${espAnt[kk] && espAnt[kk] !== v ? `${espAnt[kk]} → ${v}` : v}</b>`).join(', ') || '—'}. ${cj ? `Puedes aprender conjuros de hasta nivel <b>${maxN}</b>.` : ''} El DM revisa lo que elijas.</p>
       ${t ? `<p class="sub">Trucos nuevos <span class="tenue">(${sn.trucos.length} de ${t})</span></p>${lista((x) => x.nivel === 0, sn.trucos, t, 'sn-truco')}` : ''}
@@ -3433,6 +3442,7 @@ if (!esDM()) return;
   },
   'cr-sin-retrato'() { ui.cr.retratoSrc = ''; guardarCr(); },
   'cr-color'(d) { ui.cr.id.color = d.c; guardarCr(); },
+  'leer-mas'(d) { if (ui.abiertos.has(d.k)) ui.abiertos.delete(d.k); else ui.abiertos.add(d.k); },
   'cr-paso'(d) {
     const pasos = pasosCr(); const i = Math.min(ui.cr.paso, pasos.length - 1);
     if (+d.d > 0) { const f = faltaEnPaso(pasos[i][0]); if (f) { aviso(f); return; } }

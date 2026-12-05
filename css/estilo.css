@@ -736,6 +736,9 @@ body.tv .registro li { font-size: 19px; }
 .cr-op { display: grid; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linea); background: var(--losa-2); color: var(--texto); cursor: pointer; }
 .cr-op b { color: var(--oro-claro); }
 .cr-op small { font-size: 13px; color: var(--tenue); line-height: 1.35; }
+.leer-mas { justify-self: start; align-self: flex-start; display: inline-block; margin-top: 2px; padding: 3px 0; font-family: var(--f-etiqueta); font-size: 13px; color: var(--oro); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--linea); cursor: pointer; }
+.leer-mas:hover, .leer-mas:focus-visible { color: var(--oro-claro); }
+.txt-completo { white-space: pre-line; }
 .cr-op.elegida { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro); background: rgba(201, 162, 74, .12); }
 .cr-eq-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .cr-puntos { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
