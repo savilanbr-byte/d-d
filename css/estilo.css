@@ -1024,3 +1024,8 @@ body.cerrada .barra-inf, body.cerrada .nav-sup { display: none !important; }
 
 .gen-enlace { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 6px 0 4px; padding: 8px 10px; border: 1px solid var(--oro); border-radius: 8px; background: rgba(212, 175, 55, .08); font-size: 14px; }
 .gen-modos { margin-bottom: 4px; }
+
+.campana-borrar { flex-basis: 100%; margin-top: 10px; padding: 12px; border: 1px solid #b04a3a; border-radius: 8px; background: rgba(176, 74, 58, .1); display: flex; flex-direction: column; gap: 8px; }
+.campana-borrar p { margin: 0; font-size: 15px; }
+.campana-borrar .campo { max-width: 260px; }
+.campana-borrar[hidden] { display: none; }
