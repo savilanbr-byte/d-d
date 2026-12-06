@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206f';
-import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206f';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206f';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261206f';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206f';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206f';
-import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206f';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206h';
+import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206h';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206h';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261206h';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206h';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206h';
+import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206h';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -790,7 +790,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261206f').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261206h').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -892,7 +892,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261206f').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261206h').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -2916,10 +2916,10 @@ function dmAjustes() {
 const genLienzo = document.createElement('canvas');
 genLienzo.width = ANCHO_MAPA; genLienzo.height = ALTO_MAPA; genLienzo.className = 'gen-img';
 genLienzo.setAttribute('aria-label', 'Mapa generado');
-const GEN_DEF = { seed: 'Mesa del DM', tipo: 'azar', amb: 'fantasia', forma: 'interior', agua: 42, mont: 55, clima: 0, lluvia: 0, rios: 50, pueblos: 11, km: 0.15 };
+const GEN_DEF = { seed: 'Mesa del DM', tipo: 'azar', amb: 'fantasia', forma: 'interior', agua: 42, mont: 55, clima: 0, lluvia: 0, rios: 50, pueblos: 11, km: 0.045 };
 const GEN_PAL1 = ['Bruma', 'Ceniza', 'Cuervo', 'Plata', 'Roble', 'Marea', 'Hierro', 'Niebla', 'Lobo', 'Espino', 'Ámbar', 'Sal', 'Escarcha', 'Brasa', 'Sauce', 'Grajo'];
 const GEN_PAL2 = ['del Norte', 'Hundida', 'Rota', 'Antigua', 'Perdida', 'Dormida', 'de los Reyes', 'Salvaje', 'Eterna', 'Olvidada', 'del Alba', 'Gris'];
-const GEN_PISTA = { lugar: 'Escena de encuentro a tamaño real, con cuadrícula de 1,5 m. Para que las fichas ocupen una casilla, usa unos 100–150 m de ancho.', comarca: 'Aldeas y granjas casa por casa, campos, un camino real y puentes.', region: 'Ciudades, pueblos y aldeas, caminos, bosques y montañas.', pais: 'Varios reinos con fronteras y capitales, grandes ríos y cordilleras.' };
+const GEN_PISTA = { combate: 'Mapa para pelear, con casillas de 1,5 m grandes en el TV. Es un acercamiento del paraje de 100 m con la misma semilla, centrado en su lugar principal (el puente, la plaza, la entrada…).', lugar: 'Escena para explorar, a tamaño real y con cuadrícula de 1,5 m. Aquí las fichas quedan pequeñas en el TV: para pelear, pasa a Combate.', comarca: 'Aldeas y granjas casa por casa, campos, un camino real y puentes.', region: 'Ciudades, pueblos y aldeas, caminos, bosques y montañas.', pais: 'Varios reinos con fronteras y capitales, grandes ríos y cordilleras.' };
 const GEN_AMB_PISTA = { fantasia: 'Fantasía medieval clásica.', nordico: 'Frío, taiga y fiordos; casas largas con techo de turba, drakkares, piedras rúnicas y nombres del norte.', apocaliptico: 'Tierra arrasada: colores de ceniza, árboles muertos, cráteres, casas en ruinas y aguas turbias.', steampunk: 'Era del vapor: vías de tren, puentes de hierro, fábricas con chimeneas, faroles de gas, barcos de vapor, minas y dirigibles.' };
 const GEN_TXT = {
   agua: (v) => v + '%',
@@ -2928,8 +2928,11 @@ const GEN_TXT = {
   lluvia: (v) => (v < -50 ? 'Árido' : v < -15 ? 'Seco' : v < 20 ? 'Normal' : v < 55 ? 'Húmedo' : 'Diluvial'),
   rios: (v) => (v < 25 ? 'Pocos y estrechos' : v < 65 ? 'Normales' : 'Muchos y anchos'),
 };
+// Botones de escala: [clave, nombre, rango, ancho al que saltan]
+const GEN_ESCALAS = [['combate', 'Combate', '30–100 m', 0.045], ['lugar', 'Paraje', '0,1–1 km', 0.15], ['comarca', 'Comarca', '1–40 km', 8], ['region', 'Región', '40–350 km', 200], ['pais', 'País', '> 350 km', 1200]];
+const genSalidaKm = (km) => { const cols = Math.round(km * 1000 / 1.5); return `${fmtKm(km)} · ${nombreEscala(km)}${escalaDe(km) === 'lugar' ? ` · ${cols} × ${Math.round(cols * 9 / 16)} casillas` : ''}`; };
 function genSalida(k, v) {
-  if (k === 'km') { const km = vToKm(v); return `${fmtKm(km)} · ${ESCALAS[escalaDe(km)]}`; }
+  if (k === 'km') return genSalidaKm(vToKm(v));
   if (k === 'pueblos') { const e = escalaDe(ui.gen ? ui.gen.P.km : 1); return e === 'lugar' ? `${Math.round(Math.max(0, Math.min(1, (v - 3) / 21)) * 14)} edificios` : e === 'pais' ? `${Math.round(v * 1.8)} ciudades` : e === 'comarca' ? `${Math.max(2, Math.round(v * 0.7))} aldeas y granjas` : `${v} asentamientos`; }
   const amb = ui.gen ? ui.gen.P.amb : 'fantasia', extra = k === 'clima' && amb === 'nordico' ? ' para el norte' : k === 'lluvia' && amb === 'apocaliptico' ? ' para el yermo' : '';
   return GEN_TXT[k] ? GEN_TXT[k](v) + extra : String(v);
@@ -2956,8 +2959,8 @@ function genRedibujar() {
   genGuardarLocal(); render();
 }
 function dmGenerador() {
-  const g = genEstado(), P = g.P, e = escalaDe(P.km), m = g.mundo;
-  const rango = (k, etq, min, max, paso) => `<div class="gen-fld"><label class="etq" for="gen-${k}">${etq}</label><output id="gen-o-${k}">${esc(genSalida(k, k === 'km' ? kmToV(P.km) : P[k]))}</output><input type="range" id="gen-${k}" min="${min}" max="${max}" step="${paso}" value="${k === 'km' ? kmToV(P.km) : P[k]}" data-cambio="gen" data-gen="${k}"></div>`;
+  const g = genEstado(), P = g.P, e = escalaDe(P.km), eUi = e === 'lugar' && P.km < KM_BASE_ESCENA ? 'combate' : e, m = g.mundo;
+  const rango = (k, etq, min, max, paso) => `<div class="gen-fld"><label class="etq" for="gen-${k}">${etq}</label><output id="gen-o-${k}">${esc(k === 'km' ? genSalidaKm(P.km) : genSalida(k, P[k]))}</output><input type="range" id="gen-${k}" min="${min}" max="${max}" step="${paso}" value="${k === 'km' ? kmToV(P.km) : P[k]}" data-cambio="gen" data-gen="${k}"></div>`;
   const capa = (k, t) => `<label class="check"><input type="checkbox" id="gen-c-${k}" data-cambio="gen" data-gen="${k}"${g.capas[k] ? ' checked' : ''}> ${t}</label>`;
   const filas = m ? genLugares(m) : [];
   const guardado = g.guardado && imgs()[g.guardado];
@@ -2984,9 +2987,9 @@ function dmGenerador() {
       <div class="seg gen-ambs" role="group" aria-label="Ambientación del mapa">${Object.entries(NOMBRES_AMBIENTE).map(([k, n]) => `<button type="button" data-accion="gen-amb" data-a="${k}" aria-pressed="${(P.amb || 'fantasia') === k}">${n}</button>`).join('')}</div>
       <p class="ayuda" style="margin:4px 0 8px">${GEN_AMB_PISTA[P.amb] || GEN_AMB_PISTA.fantasia}</p>
       <h2 class="panel-titulo">Escala</h2>
-      ${rango('km', 'Ancho del mapa', 0, 100, 1)}
-      <div class="gen-escalas">${Object.entries({ lugar: 'Paraje < 1 km', comarca: 'Comarca 1–40 km', region: 'Región 40–350 km', pais: 'País > 350 km' }).map(([k, t]) => `<span class="${k === e ? 'activa' : ''}">${t}</span>`).join('')}</div>
-      <p class="ayuda" style="margin:4px 0 8px">${GEN_PISTA[e]}</p>
+      ${rango('km', 'Ancho del mapa', 0, 100, 0.25)}
+      <div class="gen-escalas" role="group" aria-label="Saltar a una escala">${GEN_ESCALAS.map(([k, t, r]) => `<button type="button" data-accion="gen-escala" data-k="${k}" aria-pressed="${k === eUi}">${t}<small>${r}</small></button>`).join('')}</div>
+      <p class="ayuda" style="margin:4px 0 8px">${GEN_PISTA[eUi]}</p>
       ${e === 'lugar' ? `<div class="gen-fld"><label class="etq" for="gen-tipo">Tipo de escena</label><select class="campo" id="gen-tipo" data-cambio="gen" data-gen="tipo"><option value="azar">Al azar (según la semilla)</option>${Object.entries(TIPOS_ESCENA).map(([k, t]) => `<option value="${k}"${P.tipo === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
       <h2 class="panel-titulo">Terreno</h2>
       <div class="gen-fld"><label class="etq" for="gen-forma">Forma</label><select class="campo" id="gen-forma" data-cambio="gen" data-gen="forma">${[['isla', 'Isla'], ['costa', 'Costa'], ['interior', 'Tierra adentro'], ['archi', 'Archipiélago']].map(([k, t]) => `<option value="${k}"${P.forma === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
@@ -3592,6 +3595,10 @@ const ACCIONES = {
 
   /* DM: generador de mapas */
   'gen-estilo'(d) { genEstado().estilo = d.e; genRedibujar(); },
+  'gen-escala'(d) {
+    const g = genEstado(), km = g.P.km, actual = escalaDe(km) === 'lugar' && km < KM_BASE_ESCENA ? 'combate' : escalaDe(km), x = GEN_ESCALAS.find((s) => s[0] === d.k);
+    if (!x || actual === d.k) return; g.P.km = x[3]; genGenerar();
+  },
   'gen-amb'(d) { const g = genEstado(); if (g.P.amb === d.a) return; g.P.amb = d.a; genGenerar(); },
   'gen-usar'() { const g = genEstado(), s = (($('#gen-seed') || {}).value || '').trim(); if (s) g.P.seed = s; genGenerar(); },
   'gen-nuevo'() { const g = genEstado(), r = (l) => l[Math.floor(Math.random() * l.length)]; g.P.seed = `${r(GEN_PAL1)} ${r(GEN_PAL2)} ${100 + Math.floor(Math.random() * 900)}`; g.nombreEditado = false; genGenerar(); },
