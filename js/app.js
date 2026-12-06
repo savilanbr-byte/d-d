@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206n';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261206n';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206n';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261206n';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206n';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206n';
-import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206n';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206o';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261206o';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206o';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261206o';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206o';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206o';
+import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206o';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -852,7 +852,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261206n').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261206o').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -954,7 +954,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261206n').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261206o').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1021,12 +1021,13 @@ const claveOp = (tipo, x) => `${tipo}:${x.propio ? 'p-' + x.propio : x.nombre}`;
 
 function nuevoCreador(dm) {
   return { dm: !!dm, paso: 0, especie: '', opcionEspecie: '', clase: '', trasfondo: '', base: { FUE: 8, DES: 8, CON: 8, INT: 8, SAB: 8, CAR: 8 }, bonoModo: '21', bono2: '', bono1: '', habilidades: [], habEspecie: '', equipoClase: 'A', equipoTrasfondo: 'A', trucos: [], conjuros: [],
-    ap: { sexo: '', edad: '', altura: '', complexion: '', piel: '', pelo: '', ojos: '', rasgos: '', ropa: '', expresion: '', estilo: 'Pintura de fantasía' }, id: { nombre: '', epiteto: '', alineamiento: '', personalidad: '', objetivo: '', historia: '', cita: '', pin: '', color: '' }, retratoSrc: '', solicitud: null };
+    ap: { sexo: '', edad: '', altura: '', complexion: '', piel: '', pelo: '', ojos: '', rasgos: '', ropa: '', expresion: '', estilo: 'Pintura de fantasía' }, id: { nombre: '', epiteto: '', alineamiento: '', personalidad: '', objetivo: '', historia: '', cita: '', pin: '', color: '' }, pa: { ...PASADO_VACIO }, retratoSrc: '', solicitud: null };
 }
 function guardarCr() { try { ls.set('mesa-creador', JSON.stringify(ui.cr)); } catch (e) { /* sin espacio */ } }
 function abrirCreador(dm) {
   let previo = null; try { previo = JSON.parse(ls.get('mesa-creador') || 'null'); } catch (e) { /* nada */ }
   ui.cr = previo && !!previo.dm === !!dm ? { ...nuevoCreador(dm), ...previo } : nuevoCreador(dm);
+  ui.cr.pa = { ...PASADO_VACIO, ...(ui.cr.pa || {}) };
   cargarCreador(); guardarCr();
 }
 
@@ -1049,7 +1050,7 @@ const nConjuros1 = () => { const l = lanzadorCr(); if (!l) return 0; return ui.c
 function pasosCr() {
   const p = [['especie', 'Especie'], ['clase', 'Clase'], ['trasfondo', 'Trasfondo'], ['atributos', 'Atributos'], ['habilidades', 'Habilidades'], ['equipo', 'Equipo']];
   if (lanzadorCr()) p.push(['conjuros', 'Conjuros']);
-  p.push(['apariencia', 'Apariencia'], ['identidad', 'Identidad'], ['resumen', 'Resumen']);
+  p.push(['apariencia', 'Apariencia'], ['identidad', 'Identidad'], ['pasado', 'Tu pasado'], ['resumen', 'Resumen']);
   return p;
 }
 // Qué falta para pasar de cada paso
@@ -1229,10 +1230,74 @@ function pasoIdentidad() {
     ${campo('nombre', 'Nombre *', 'Ej. Laila')}${campo('epiteto', 'Epíteto', 'Ej. La sombra de Karath')}
     <div><label class="etq" for="cri-alineamiento">Alineamiento</label><select class="campo" style="width:100%" id="cri-alineamiento" data-cr="id.alineamiento"><option value="">Sin definir</option>${ALINEAMIENTOS.map((x) => `<option${d.alineamiento === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
     ${campo('pin', 'PIN de 4 números * (solo tú lo sabes)', '1234', 'inputmode="numeric" maxlength="4" autocomplete="off"')}
-    ${area('personalidad', 'Personalidad', '¿Cómo se comporta? ¿Qué le gusta y qué detesta?')}${campo('objetivo', 'Objetivo', '¿Qué busca?')}${campo('cita', 'Frase', 'Una frase que lo defina')}
+    ${area('personalidad', 'Personalidad', '¿Cómo se comporta? ¿Qué le gusta y qué detesta?')}${campo('cita', 'Frase', 'Una frase que lo defina')}
     ${area('historia', 'Historia', 'De dónde viene y qué lo trajo hasta aquí')}
   </div>
   <div style="margin-top:10px"><span class="etq">Color en la mesa</span><div class="colores" role="radiogroup">${COLORES.map((c) => `<button type="button" class="color${d.color === c ? ' activo' : ''}" style="--c:${c}" role="radio" aria-checked="${d.color === c}" aria-label="Color ${c}" data-accion="cr-color" data-c="${c}"></button>`).join('')}</div></div>`;
+}
+/* Tu pasado: preguntas privadas (solo las ve el DM). Las personas, el hogar y el objeto llegan a la Historia sin revelar. */
+const PASADO_VACIO = { hogar: '', hogarTxt: '', quiere: '', quiereTxt: '', busca: '', buscaTxt: '', objeto: '', objetoTxt: '', secreto: '', sacrificio: '', disfruta: '', noVer: '' };
+const hayPasado = (pa) => !!pa && Object.values(pa).some((v) => String(v || '').trim());
+function pasoPasado() {
+  const a = ui.cr.pa; const d = ui.cr.id;
+  const campo = (k, etq, ph, g = 'pa', v = a[k]) => `<div><label class="etq" for="crp-${k}">${etq}</label><input class="campo" style="width:100%" id="crp-${k}" data-cr="${g}.${k}" placeholder="${esc(ph)}" value="${esc(v || '')}"></div>`;
+  const area = (k, etq, ph) => `<div><label class="etq" for="crp-${k}">${etq}</label><textarea class="campo" id="crp-${k}" data-cr="pa.${k}" placeholder="${esc(ph)}" style="min-height:64px">${esc(a[k] || '')}</textarea></div>`;
+  const preg = (n, t, cuerpo) => `<div class="s0-preg"><p class="sub" style="margin:0 0 6px"><span class="num">${n}.</span> ${t}</p>${cuerpo}</div>`;
+  return `<p class="cr-guia">Estas respuestas <b>solo las ve el DM</b>: con ellas teje tu historia en la campaña. Deja en blanco lo que todavía no sepas.</p>
+  <div class="columna" style="gap:14px">
+    ${preg(1, 'Tu hogar: ¿de dónde vienes y por qué te fuiste?', `<div class="form-grid dos">${campo('hogar', 'El lugar', 'Ej. Puerto Salobre')}${area('hogarTxt', 'Cómo es y por qué te fuiste', 'Huele a brea; me fui porque me buscaba la guardia')}</div>`)}
+    ${preg(2, 'Alguien a quien quieres o le debes algo', `<div class="form-grid dos">${campo('quiere', 'Quién', 'Ej. Maela, mi hermana mayor')}${area('quiereTxt', 'Qué los une', 'Me crió; le debo la vida')}</div>`)}
+    ${preg(3, 'Alguien que te está buscando', `<div class="form-grid dos">${campo('busca', 'Quién', 'Ej. El capitán Orvel')}${area('buscaTxt', 'Por qué', 'Le robé el sello del puerto')}</div>`)}
+    ${preg(4, 'Un objeto que no venderías por nada', `<div class="form-grid dos">${campo('objeto', 'El objeto', 'Ej. Una brújula que no apunta al norte')}${area('objetoTxt', 'De dónde salió', 'Era de mi padre; apunta a algo, no sé a qué')}</div>`)}
+    ${preg(5, 'Un secreto que nadie del grupo sabe', area('secreto', 'Tu secreto', 'Ej. No soy quien digo ser'))}
+    ${preg(6, '¿Qué quieres lograr, y qué estarías dispuesto a sacrificar?', `<div class="form-grid dos">${campo('objetivo', 'Lo que quieres lograr (sale en tu ficha)', 'Ej. Limpiar el nombre de mi familia', 'id', d.objetivo)}${area('sacrificio', 'Lo que sacrificarías', 'Ej. Mi propia libertad')}</div>`)}
+    ${preg(7, 'En la mesa', `<div class="form-grid dos">${area('disfruta', 'Lo que más disfrutas', 'Pelear, explorar, hablar e intrigar, resolver misterios…')}${area('noVer', 'Lo que no quieres ver en la partida', 'Temas que prefieres evitar')}</div>`)}
+  </div>`;
+}
+// Texto para los secretos del DM (no lo ve el jugador)
+function secretosDePasado(pa, objetivo) {
+  if (!hayPasado(pa) && !objetivo) return '';
+  const t = (x) => String(x || '').trim();
+  const l = [];
+  if (t(pa.secreto)) l.push(`Secreto: ${t(pa.secreto)}`);
+  if (t(objetivo) || t(pa.sacrificio)) l.push(`Quiere: ${t(objetivo) || '—'}${t(pa.sacrificio) ? ` · Sacrificaría: ${t(pa.sacrificio)}` : ''}`);
+  if (t(pa.hogar) || t(pa.hogarTxt)) l.push(`Hogar: ${[t(pa.hogar), t(pa.hogarTxt)].filter(Boolean).join(' — ')}`);
+  if (t(pa.quiere)) l.push(`Quiere o le debe a: ${[t(pa.quiere), t(pa.quiereTxt)].filter(Boolean).join(' — ')}`);
+  if (t(pa.busca)) l.push(`Lo busca: ${[t(pa.busca), t(pa.buscaTxt)].filter(Boolean).join(' — ')}`);
+  if (t(pa.objeto)) l.push(`Objeto: ${[t(pa.objeto), t(pa.objetoTxt)].filter(Boolean).join(' — ')}`);
+  if (t(pa.disfruta)) l.push(`En la mesa disfruta: ${t(pa.disfruta)}`);
+  if (t(pa.noVer)) l.push(`No quiere ver: ${t(pa.noVer)}`);
+  return l.join('\n');
+}
+// Hogar, personas y objeto → entradas de la Historia sin revelar, en el grupo «Pasado de <nombre>»
+function entradasDePasado(u, pa, nombre) {
+  if (!hayPasado(pa)) return 0;
+  const t = (x) => String(x || '').trim();
+  const lista = [];
+  if (t(pa.hogar)) lista.push(['lugares', t(pa.hogar), `Hogar de ${nombre}`, t(pa.hogarTxt)]);
+  if (t(pa.quiere)) lista.push(['pnj', t(pa.quiere), `Alguien importante para ${nombre}`, t(pa.quiereTxt)]);
+  if (t(pa.busca)) lista.push(['pnj', t(pa.busca), `Busca a ${nombre}`, t(pa.buscaTxt)]);
+  if (t(pa.objeto)) lista.push(['objetos', t(pa.objeto), `De ${nombre}`, t(pa.objetoTxt)]);
+  if (!lista.length) return 0;
+  const nombreG = `Pasado de ${nombre}`;
+  let grupo = (listaGrupos().find(([, x]) => norm(x.nombre) === norm(nombreG)) || [])[0];
+  if (!grupo) { grupo = nuevoId('gr'); u[`grupos/${grupo}`] = { nombre: nombreG, orden: Math.max(0, ...listaGrupos().map(([, x]) => x.orden || 0)) + 1 }; }
+  const t0 = Date.now();
+  let n = 0;
+  lista.forEach(([cat, titulo, sub, texto], i) => {
+    // Si ya existe (p. ej. el hogar es el lugar de la Sesión 0), no se duplica: se suma a las notas del DM
+    const existe = Object.entries((E.enciclopedia || {})[cat] || {}).find(([, y]) => norm(y.titulo) === norm(titulo));
+    if (existe) { const [id, prev] = existe; const k = `enciclopedia/${cat}/${id}/notasDM`; u[k] = [u[k] ?? prev.notasDM, `${sub}${texto ? ': ' + texto : ''}.`].filter(Boolean).join('\n'); return; }
+    u[`enciclopedia/${cat}/${nuevoId(cat.slice(0, 2))}`] = { titulo, sub, texto, visto: [], dicho: [], misterio: '', img: '', grupo, oculto: true, orden: t0 + i, notasDM: `Del pasado de ${nombre} (creador de personajes).` };
+    n++;
+  });
+  if (!n && !listaGrupos().some(([k]) => k === grupo)) delete u[`grupos/${grupo}`];
+  return n;
+}
+function htmlPasado(pa, objetivo, titulo) {
+  const txt = secretosDePasado(pa || {}, objetivo);
+  if (!txt) return '';
+  return `<div class="cr-pasado"><p class="sub">${titulo}</p><p class="pre" style="margin:0">${esc(txt)}</p></div>`;
 }
 function htmlResumenPersonaje(ficha, estado, retratoSrc) {
   const f = ficha; const objs = Object.values(estado.objetos || {}); const lib = Object.values(estado.libro || {});
@@ -1258,13 +1323,14 @@ function pasoResumen() {
   return `<p class="cr-guia">${ui.cr.dm ? 'Revisa y crea el personaje.' : 'Revisa todo. Al enviarlo, el DM lo revisa y lo aprueba; después lo abres con tu PIN.'}</p>
   ${faltas.length ? `<div class="aviso-ilu" style="margin-bottom:10px"><span>Falta: ${faltas.map(([t, f]) => `<b>${esc(t)}</b> (${esc(f)})`).join(', ')}</span></div>` : ''}
   ${htmlResumenPersonaje(ficha, estado, ui.cr.retratoSrc)}
+  ${htmlPasado(ui.cr.pa, ui.cr.id.objetivo, ui.cr.dm ? 'Pasado (irá a sus secretos y a la Historia sin revelar)' : 'Tu pasado (solo lo verá el DM)')}
   <div class="fila" style="margin-top:14px"><button type="button" class="btn btn-oro" data-accion="cr-enviar" ${faltas.length ? 'disabled' : ''}>${ui.cr.dm ? 'Crear personaje' : ui.cr.solicitud ? 'Volver a enviar al DM' : 'Enviar al DM'}</button></div>`;
 }
 
 function vistaCreador() {
   if (!datosCreador) { cargarCreador(); return '<section class="panel"><p class="tenue" style="margin:0">Preparando el creador…</p></section>'; }
   const pasos = pasosCr(); const i = Math.min(ui.cr.paso, pasos.length - 1); const [k, titulo] = pasos[i];
-  const cuerpo = { especie: pasoEspecie, clase: pasoClase, trasfondo: pasoTrasfondo, atributos: pasoAtributos, habilidades: pasoHabilidades, equipo: pasoEquipo, conjuros: pasoConjuros, apariencia: pasoApariencia, identidad: pasoIdentidad, resumen: pasoResumen }[k]();
+  const cuerpo = { especie: pasoEspecie, clase: pasoClase, trasfondo: pasoTrasfondo, atributos: pasoAtributos, habilidades: pasoHabilidades, equipo: pasoEquipo, conjuros: pasoConjuros, apariencia: pasoApariencia, identidad: pasoIdentidad, pasado: pasoPasado, resumen: pasoResumen }[k]();
   const falta = faltaEnPaso(k);
   return `<section class="panel creador">
     <div class="fila-sep"><h2 class="panel-titulo" style="margin:0">Crear personaje</h2><button type="button" class="btn btn-peq" data-accion="cr-salir">Salir</button></div>
@@ -1282,6 +1348,7 @@ function htmlSolicitudes() {
   return `<section class="panel solicitudes"><h2 class="panel-titulo">Personajes por aprobar <span class="extra">${l.length}</span></h2>
     ${l.map(([k, s]) => `<details class="pl-perfil solicitud" data-abrir="sol:${esc(k)}" open><summary><b>${esc(s.ficha.nombre)}</b> <span class="tenue">· ${esc([s.ficha.raza, s.ficha.clase, s.ficha.origen].filter(Boolean).join(' · '))}${s.rechazo ? ' · esperando cambios del jugador' : ''}</span></summary>
       ${htmlResumenPersonaje(s.ficha, s.estado || {}, s.retratoSrc)}
+      ${htmlPasado(s.pasado, s.ficha.objetivo, 'Su pasado (solo tú lo ves)')}
       ${s.rechazo ? `<p class="tenue" style="margin:8px 0 0">Le pediste: «${esc(s.rechazo)}»</p>` : ''}
       <div class="fila" style="margin-top:10px"><button type="button" class="btn btn-oro btn-peq" data-accion="sol-aprobar" data-k="${esc(k)}">Aprobar</button>
         <label class="sr" for="sol-motivo-${esc(k)}">Qué cambiar</label><input class="campo" id="sol-motivo-${esc(k)}" data-borrador placeholder="Qué debe cambiar" value="${val('sol-motivo-' + k)}" style="flex:1;min-width:160px"><button type="button" class="btn btn-peq" data-accion="sol-cambios" data-k="${esc(k)}">Pedir cambios</button>
@@ -1889,6 +1956,70 @@ function botonConfirmar(clave, etiqueta, accion, datos, clase = 'btn') {
 const val = (id, def) => esc(ui.borradores[id] ?? def ?? '');
 const opcionesImg = (sel, filtro = (i) => i.tipo !== 'mapa', vacio = 'Sin imagen') => `<option value="">${vacio}</option>${Object.entries(imgs()).filter(([, i]) => filtro(i)).map(([k, i]) => `<option value="${esc(k)}"${sel === k ? ' selected' : ''}>${esc(i.nombre)} (${TIPOS_IMG[i.tipo]})</option>`).join('')}`;
 
+/* ---------- Sesión 0: el mundo entre todos (DM) ---------- */
+// Seis preguntas que el grupo responde en voz alta; las respuestas pasan a la Historia ya reveladas (grupo «Sesión 0»).
+const S0_TONOS = ['Heroica', 'Oscura', 'De misterio', 'Con humor', 'Épica', 'De supervivencia'];
+const S0_PILARES = ['Combate', 'Exploración', 'Rol e intriga', 'Misterios'];
+const S0_VERDAD = { '': 'Sin decidir', si: 'Es verdad', no: 'Es mentira', medias: 'Es verdad a medias' };
+const sesion0Pendiente = () => {
+  const c = E.campana || {};
+  if (c.sesion0) return false;
+  const hayHistoria = Object.values(E.enciclopedia || {}).some((x) => Object.keys(x || {}).length);
+  return !hayHistoria && !listaPj().length; // solo en campañas recién creadas
+};
+function htmlSesion0(plegable) {
+  const c = E.campana || {}; const hecha = c.sesion0 && c.sesion0.ts;
+  const chk = (id, t) => `<label class="check s0-chip"><input type="checkbox" id="${id}" data-borrador-check${ui.borradores[id] ?? ((c.sesion0 || {})[id.startsWith('s0-tono') ? 'tono' : 'pilares'] || []).includes(t) ? ' checked' : ''}> ${esc(t)}</label>`;
+  const campo = (id, etq, ph) => `<div><label class="etq" for="${id}">${etq}</label><input class="campo" style="width:100%" id="${id}" data-borrador placeholder="${esc(ph)}" value="${val(id)}"></div>`;
+  const area = (id, etq, ph) => `<div><label class="etq" for="${id}">${etq}</label><textarea class="campo" id="${id}" data-borrador placeholder="${esc(ph)}" style="min-height:64px">${val(id)}</textarea></div>`;
+  const pregunta = (n, titulo, ayuda, cuerpo) => `<div class="s0-preg"><p class="sub" style="margin:0 0 2px"><span class="num">${n}.</span> ${titulo}</p><p class="tenue" style="margin:0 0 8px;font-size:14px">${ayuda}</p>${cuerpo}</div>`;
+  const cuerpo = `
+    <p style="margin:0 0 6px">Seis preguntas para construir el mundo con el grupo. Las responden todos en voz alta; si dos ideas chocan, júntalas con un «sí, y…». Tú escribes lo que acuerden.</p>
+    <p class="tenue" style="margin:0 0 12px;font-size:14px">Al pasarlas a la Historia quedan reveladas en el grupo «Sesión 0» (lo inventaron los jugadores). La verdad del rumor queda solo en tus notas. Cada personaje responde su parte privada en el creador, en el paso «Tu pasado».</p>
+    ${hecha ? `<div class="aviso-ilu" style="margin-bottom:10px"><span>Ya pasaste una Sesión 0 a la Historia${(c.sesion0.tono || []).length ? ` · Tono: ${esc(c.sesion0.tono.join(', '))}` : ''}${(c.sesion0.pilares || []).length ? ` · Más: ${esc(c.sesion0.pilares.join(', '))}` : ''}. Lo que pases de nuevo se suma.</span></div>` : ''}
+    <div class="columna s0" style="gap:14px">
+      ${pregunta(1, '¿Qué tipo de historia queremos?', 'Marquen el tono y lo que más quieren hacer en la mesa.', `<div class="fila s0-chips">${S0_TONOS.map((t, i) => chk('s0-tono-' + i, t)).join('')}</div><div class="fila s0-chips" style="margin-top:6px">${S0_PILARES.map((t, i) => chk('s0-pilar-' + i, t)).join('')}</div>${area('s0-historia', 'En sus palabras (opcional)', 'Ej. Una compañía de mercenarios que termina salvando el reino que despreciaba')}`)}
+      ${pregunta(2, 'Una verdad del mundo', 'Algo que todo el mundo sabe que es cierto aquí.', `<div class="form-grid dos">${campo('s0-verdad', 'La verdad', 'Ej. Hace tres inviernos que no sale el sol en el norte')}${area('s0-verdad-txt', 'Detalles (opcional)', '¿Desde cuándo? ¿Qué cambió?')}</div>`)}
+      ${pregunta(3, 'El lugar donde empieza todo', '¿Cómo se llama, cómo se ve y qué tiene de raro?', `<div class="form-grid dos">${campo('s0-lugar', 'Nombre', 'Ej. Puerto Salobre')}${area('s0-lugar-txt', 'Cómo es', 'Huele a brea, las campanas suenan solas al anochecer…')}</div><label class="check" style="margin-top:6px"><input type="checkbox" id="s0-lugar-escena" data-borrador-check${ui.borradores['s0-lugar-escena'] ?? true ? ' checked' : ''}> Ponerlo también como el lugar de la escena en la mesa</label>`)}
+      ${pregunta(4, 'Un peligro', '¿A qué le tiene miedo todo el mundo? Una criatura, una facción, un lugar, una enfermedad…', `<div class="form-grid dos">${campo('s0-peligro', 'El peligro', 'Ej. Los Hombres de Ceniza')}${area('s0-peligro-txt', 'Qué se sabe', 'Ej. Bajan de las montañas cuando no hay luna')}</div>`)}
+      ${pregunta(5, 'Un rumor de taberna', 'Algo que la gente dice. Puede ser mentira: tú decides en secreto.', `<div class="form-grid dos">${campo('s0-rumor', 'El rumor', 'Ej. El alcalde hizo un trato con los Hombres de Ceniza')}<div><label class="etq" for="s0-rumor-v">¿Es verdad? (solo tú lo ves)</label><select class="campo" style="width:100%" id="s0-rumor-v" data-borrador>${Object.entries(S0_VERDAD).map(([k, t]) => `<option value="${k}"${(ui.borradores['s0-rumor-v'] || '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div></div>${area('s0-rumor-dm', 'Tu nota secreta (opcional)', 'Lo que de verdad pasó')}`)}
+      ${pregunta(6, 'Una pregunta sin respuesta', 'El misterio que nadie ha resuelto. Puede ser el hilo de la campaña.', campo('s0-misterio', 'El misterio', 'Ej. ¿Quién apagó el sol?'))}
+      <div class="fila"><button type="button" class="btn btn-oro" data-accion="s0-pasar">Pasar a la Historia</button>${!plegable && !hecha ? '<button type="button" class="btn" data-accion="s0-omitir">Ahora no</button>' : ''}</div>
+    </div>`;
+  if (plegable) return `<details class="panel plegable" data-abrir="sesion0"${ui.abiertos.has('sesion0') ? ' open' : ''}><summary><h2 class="panel-titulo">Sesión 0: el mundo entre todos</h2></summary>${cuerpo}</details>`;
+  return `<section class="panel s0-panel"><h2 class="panel-titulo">Sesión 0: el mundo entre todos</h2>${cuerpo}</section>`;
+}
+async function pasarSesion0() {
+  const b = ui.borradores; const g = (k) => String(b[k] ?? '').trim();
+  const tono = S0_TONOS.filter((_, i) => b['s0-tono-' + i]); const pilares = S0_PILARES.filter((_, i) => b['s0-pilar-' + i]);
+  const entradas = [];
+  if (g('s0-verdad')) entradas.push(['mundo', { titulo: g('s0-verdad'), sub: 'Una verdad del mundo', texto: g('s0-verdad-txt'), tipo: 'hecho' }]);
+  if (g('s0-lugar')) entradas.push(['lugares', { titulo: g('s0-lugar'), sub: 'Donde empieza todo', texto: g('s0-lugar-txt') }]);
+  if (g('s0-peligro')) entradas.push(['mundo', { titulo: g('s0-peligro'), sub: 'Un peligro que todos temen', texto: g('s0-peligro-txt'), tipo: 'hecho' }]);
+  if (g('s0-rumor')) {
+    const v = g('s0-rumor-v'); const nota = [v ? S0_VERDAD[v] + '.' : 'Sin decidir si es verdad.', g('s0-rumor-dm')].filter(Boolean).join(' ');
+    entradas.push(['mundo', { titulo: g('s0-rumor'), sub: 'Un rumor de taberna', texto: '', tipo: 'dicho', notasDM: nota }]);
+  }
+  if (g('s0-misterio')) entradas.push(['misterios', { titulo: g('s0-misterio'), resuelto: false }]);
+  const historia = g('s0-historia');
+  if (!entradas.length && !tono.length && !pilares.length && !historia) { aviso('Escribe al menos una respuesta'); return; }
+  const u = {};
+  let grupo = (listaGrupos().find(([, x]) => norm(x.nombre) === norm('Sesión 0')) || [])[0];
+  if (!grupo && entradas.length) { grupo = nuevoId('gr'); u[`grupos/${grupo}`] = { nombre: 'Sesión 0', orden: Math.max(0, ...listaGrupos().map(([, x]) => x.orden || 0)) + 1 }; }
+  const t0 = Date.now();
+  entradas.forEach(([cat, ent], i) => {
+    const base = cat === 'misterios' ? {} : { visto: [], dicho: [], misterio: '', img: '' };
+    u[`enciclopedia/${cat}/${nuevoId(cat.slice(0, 2))}`] = { ...base, ...ent, grupo, oculto: false, orden: t0 + i };
+  });
+  const prev = (E.campana || {}).sesion0 || {};
+  u['campana/sesion0'] = { ts: t0, tono: [...new Set([...(prev.tono || []), ...tono])], pilares: [...new Set([...(prev.pilares || []), ...pilares])], historia: [prev.historia, historia].filter(Boolean).join('\n') };
+  if (g('s0-lugar') && b['s0-lugar-escena'] !== false && !(E.escena || {}).lugar) u['escena/lugar'] = g('s0-lugar');
+  await sync.escribir(u);
+  limpiar('s0-');
+  aviso(entradas.length ? `${entradas.length} entrada${entradas.length === 1 ? '' : 's'} en la Historia (grupo «Sesión 0»)` : 'Sesión 0 guardada');
+  render();
+}
+
 function vistaConfigDM() {
   return `<section class="panel" style="max-width:520px;margin:0 auto">
     <h2 class="panel-titulo">Configura tu campaña</h2>
@@ -1898,6 +2029,7 @@ function vistaConfigDM() {
       <div><label class="etq" for="cfg-pin">PIN del DM (4 dígitos)</label><input class="campo" style="width:100%" id="cfg-pin" data-borrador inputmode="numeric" maxlength="4" autocomplete="off" value="${val('cfg-pin')}"></div>
       <div><label class="etq" for="cfg-pin2">Repite el PIN</label><input class="campo" style="width:100%" id="cfg-pin2" data-borrador inputmode="numeric" maxlength="4" autocomplete="off" value="${val('cfg-pin2')}"></div>
       <div><label class="etq" for="cfg-pc">PIN de la campaña (opcional, 4 dígitos)</label><input class="campo" style="width:100%" id="cfg-pc" data-borrador inputmode="numeric" maxlength="4" autocomplete="off" value="${val('cfg-pc')}"><small class="tenue">Si lo pones, los jugadores y la TV lo escriben una vez para entrar. Lo puedes poner o cambiar luego en DM → Ajustes.</small></div>
+      <p class="tenue" style="margin:0;font-size:14px">Después te espera la <b>Sesión 0</b> en DM → Mesa: seis preguntas para construir el mundo con el grupo, que pasan directo a la Historia.</p>
       <div class="fila"><button type="button" class="btn btn-oro" data-accion="cfg-guardar">Empezar la campaña</button></div>
     </div>
   </section>`;
@@ -2025,7 +2157,7 @@ function dmMesa() {
   const clave = mapaActual();
   const ilu = e.ilustracion && imgs()[e.ilustracion];
   const pistas = porOrden(E.pistas, (p) => p.ts || 0);
-  return `<div class="narrador">
+  return `${sesion0Pendiente() ? htmlSesion0(false) : ''}<div class="narrador">
     <div class="columna">
       ${dmCombate()}
       <section class="panel">
@@ -2912,6 +3044,7 @@ function dmBiblioteca() {
     </div>
 
     <div class="columna">
+      ${htmlSesion0(true)}
       ${formEntrada()}
       <section class="panel">
         <h2 class="panel-titulo">Entradas de la Historia</h2>
@@ -3553,6 +3686,8 @@ const ACCIONES = {
     est.q = est.qPrevia; est.qPrevia = ''; est.sec = null;
   },
   'dm-tab'(d) { ui.dmTab = d.tab; ui.confirmar = null; ui.editandoPj = null; render(); },
+  's0-pasar'() { if (esDM()) return pasarSesion0(); },
+  's0-omitir'() { if (!esDM()) return; sync.escribir({ 'campana/sesion0': { omitida: Date.now() } }); aviso('La Sesión 0 queda en DM → Biblioteca para cuando la quieras'); },
   'cfg-guardar'() {
     const nombre = (ui.borradores['cfg-nombre'] ?? ($('#cfg-nombre') || {}).value ?? '').trim() || 'Mi campaña'; // si no se tocó, el nombre que ya trae
     const p1 = (ui.borradores['cfg-pin'] || '').trim(); const p2 = (ui.borradores['cfg-pin2'] || '').trim();
@@ -4379,12 +4514,13 @@ if (!esDM()) return;
       if (!esDM()) return;
       const id = nuevoId('pj'); const u = {};
       if (cr.retratoSrc) { u[`imagenes/rt${id}`] = { nombre: `Retrato de ${ficha.nombre}`, tipo: 'retrato', src: cr.retratoSrc, visible: false }; ficha.retrato = 'rt' + id; }
-      u[`personajes/${id}`] = { ficha, estado, dm: { secretos: '' } };
+      u[`personajes/${id}`] = { ficha, estado, dm: { secretos: secretosDePasado(cr.pa, ficha.objetivo) } };
+      const nHist = entradasDePasado(u, cr.pa, ficha.nombre);
       await sync.escribir(u); avisarEspacio();
-      ls.set('mesa-creador', ''); ui.cr = null; aviso(`${ficha.nombre} está en la mesa`);
+      ls.set('mesa-creador', ''); ui.cr = null; aviso(`${ficha.nombre} está en la mesa${nHist ? ` · ${nHist} entrada${nHist === 1 ? '' : 's'} de su pasado en la Historia (sin revelar)` : ''}`);
     } else {
       const id = cr.solicitud || nuevoId('pj');
-      await sync.escribir({ [`solicitudes/${id}`]: { ts: Date.now(), ficha, estado, retratoSrc: cr.retratoSrc || '', rechazo: '' } }); avisarEspacio();
+      await sync.escribir({ [`solicitudes/${id}`]: { ts: Date.now(), ficha, estado, retratoSrc: cr.retratoSrc || '', rechazo: '', pasado: hayPasado(cr.pa) ? cr.pa : null } }); avisarEspacio();
       ui.desbloqueos[id] = ficha.pin; guardarDesbloqueos(); ls.set('mesa-solicitud', id);
       cr.solicitud = id; guardarCr(); ui.cr = null;
       aviso('Enviado al DM. Te avisamos aquí cuando lo apruebe.');
@@ -4400,8 +4536,9 @@ if (!esDM()) return;
     const u = { [`solicitudes/${d.k}`]: null };
     const ficha = { ...s.ficha, pin, retrato: '' };
     if (s.retratoSrc) { u[`imagenes/rt${d.k}`] = { nombre: `Retrato de ${ficha.nombre}`, tipo: 'retrato', src: s.retratoSrc, visible: false }; ficha.retrato = 'rt' + d.k; }
-    u[`personajes/${d.k}`] = { ficha, estado: s.estado || { pv: ficha.pvMax }, dm: { secretos: '' } };
-    sync.escribir(u); aviso(`${ficha.nombre} ya está en la mesa.${nota}`);
+    u[`personajes/${d.k}`] = { ficha, estado: s.estado || { pv: ficha.pvMax }, dm: { secretos: secretosDePasado(s.pasado || {}, ficha.objetivo) } };
+    const nHist = entradasDePasado(u, s.pasado, ficha.nombre);
+    sync.escribir(u); aviso(`${ficha.nombre} ya está en la mesa.${nHist ? ` ${nHist} entrada${nHist === 1 ? '' : 's'} de su pasado en la Historia (sin revelar).` : ''}${nota}`);
   },
   'sol-cambios'(d) { if (!esDM()) return; const m = (($('#sol-motivo-' + d.k) || {}).value || '').trim() || 'Revisa tu personaje'; delete ui.borradores['sol-motivo-' + d.k]; sync.escribir({ [`solicitudes/${d.k}/rechazo`]: m }); aviso('Se lo pediste al jugador'); },
   'sol-borrar'(d) { if (!esDM()) return; ui.confirmar = null; sync.escribir({ [`solicitudes/${d.k}`]: null }); },
