@@ -1112,7 +1112,7 @@ function dibujarEscena(w,estilo,capas){
   for(const b of w.edif){if(b.tipo==='poste')continue;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.ang);ctx.fillStyle=sombra;ctx.fillRect(-b.w/2+sdx*1.4,-b.d/2+sdy*1.4,b.w,b.d);ctx.restore()}
   for(const b of w.edif){
     if(b.tipo==='poste'){const R=Math.max(3,mt(.2)),L2=Math.max(12,mt(1.2));ctx.strokeStyle=css(tone([110,78,48]));ctx.lineWidth=Math.max(3,mt(.25));for(const a of[b.ang,b.ang+2.2,b.ang-1.9]){ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+Math.cos(a)*L2,b.y+Math.sin(a)*L2);ctx.stroke()}ctx.beginPath();ctx.arc(b.x,b.y,R*1.3,0,Math.PI*2);ctx.fillStyle=css(tone([86,58,36]));ctx.fill();continue}
-    if(noche&&b.tipo!=='tienda'){const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.R*2);g.addColorStop(0,'rgba(255,210,140,.28)');g.addColorStop(1,'rgba(255,190,110,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,b.R*2,0,Math.PI*2);ctx.fill()}
+    if(noche&&b.tipo!=='tienda'&&b.ruina){const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.R*2);g.addColorStop(0,'rgba(255,210,140,.28)');g.addColorStop(1,'rgba(255,190,110,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,b.R*2,0,Math.PI*2);ctx.fill()}
     ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.ang);
     if(b.ruina&&b.tipo!=='tienda'){const g=Math.max(3,mt(.45)),rr=mulberry(Math.floor(b.x*13+b.y));ctx.fillStyle=css(tone(b.quemada?[70,62,56]:[150,138,118]));ctx.fillRect(-b.w/2,-b.d/2,b.w,b.d);
       for(let k=0;k<Math.round(b.w*b.d/Math.max(60,mt(1)*mt(1)*3));k++){const x=(rr()-.5)*b.w*.85,y=(rr()-.5)*b.d*.85,R=Math.max(2,mt(.25+rr()*.3));ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.fillStyle=css(tone(b.quemada?[40,36,34]:[176,168,154]));ctx.fill()}
@@ -1181,6 +1181,22 @@ function dibujarEscena(w,estilo,capas){
       if(b.chim){pluma(b.x+c*b.chim.u-s2*b.chim.v,b.y+s2*b.chim.u+c*b.chim.v,b.chim.R*1.1,9,.75);continue}
       if((b.tipo==='casa'||b.tipo==='posada')&&((Math.floor(b.x*7+b.y*3))%2===0)){const ch=Math.max(3,mt(.8)),u=b.w*.22+ch/2,v=-b.d*.38+ch/2;pluma(b.x+c*u-s2*v,b.y+s2*u+c*v,Math.max(4,mt(.7)),6,.6)}}
     for(const e of w.extras)if(e.tipo==='barca'&&e.vapor)pluma(e.x+Math.cos(e.ang)*e.largo*.08,e.y+Math.sin(e.ang)*e.largo*.08,Math.max(4,e.largo*.07),8,.7)}
+  // Luces de noche: ventanas encendidas, faroles en la posada, la estación y los puentes, antorchas en la mazmorra y el cementerio
+  if(noche){const luz=(x,y,R,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(255,196,120,${a})`);g.addColorStop(.35,`rgba(255,180,100,${a*.45})`);g.addColorStop(1,'rgba(255,170,90,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.fill()};
+    const faroles=[],ventanas=[],LUZ_EN=['casa','posada','capilla','molino','cabaña','estacion','fabrica','caseta'];
+    for(const b of w.edif){if(b.ruina||!LUZ_EN.includes(b.tipo))continue;const c=Math.cos(b.ang),sn=Math.sin(b.ang),P2=ladoPuerta(b),L=(u,v)=>({x:b.x+u*c-v*sn,y:b.y+u*sn+v*c});
+      if(!(inter&&CON_INTERIOR[b.tipo]))for(const sg of[-1,1])for(const f of[-.28,.28]){if(P2.s==='y'&&sg===P2.sg&&Math.abs(f*b.w-P2.u)<M(2))continue;ventanas.push({b,f,sg,q:L(f*b.w,sg*(b.d/2+M(.7)))})}
+      if(b.tipo==='posada'||b.tipo==='estacion'||b.tipo==='capilla')faroles.push(P2.s==='y'?L(P2.u+M(1.2),P2.sg*(b.d/2+M(.5))):L(P2.sg*(b.w/2+M(.5)),P2.u+M(1.2)))}
+    for(const p of w.pasos){if(p.tipo==='vado'||p.via)continue;const c=Math.cos(p.ang),sn=Math.sin(p.ang);for(const e of[-1,1])faroles.push({x:p.x+c*e*(p.len/2+M(.6))-sn*e*(p.w/2+M(.3)),y:p.y+sn*e*(p.len/2+M(.6))+c*e*(p.w/2+M(.3))})}
+    for(const e of w.extras){if(e.tipo==='entrada'){const nx=-Math.sin(e.ang),ny=Math.cos(e.ang);for(const sg of[-1,1])faroles.push({x:e.x+nx*sg*e.w*.75,y:e.y+ny*sg*e.w*.75,fuego:true})}
+      if(e.tipo==='tapia'&&e.puerta){const tx=-e.ny,ty=e.nx,gate=Math.max(16,mt(2.6));for(const sg of[-1,1])faroles.push({x:e.puerta.x+tx*sg*(gate*.5+e.grosor),y:e.puerta.y+ty*sg*(gate*.5+e.grosor),fuego:true})}}
+    if(w.plaza)faroles.push({x:w.plaza.x+M(1.6),y:w.plaza.y});
+    ctx.save();ctx.globalCompositeOperation='screen';
+    for(const v of ventanas)luz(v.q.x,v.q.y,M(3),.42);
+    for(const f of faroles)luz(f.x,f.y,M(f.fuego?6:7),f.fuego?.6:.5);
+    ctx.restore();
+    for(const v of ventanas){const b=v.b;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.ang);ctx.fillStyle='#ffd98a';ctx.fillRect(v.f*b.w-M(.55),v.sg*b.d/2-Math.max(1.5,mt(.13)),M(1.1),Math.max(3,mt(.26)));ctx.restore()}
+    for(const f of faroles){const r0=Math.max(2.5,mt(.2));ctx.beginPath();ctx.arc(f.x,f.y,r0*1.6,0,Math.PI*2);ctx.fillStyle='rgba(30,24,20,.9)';ctx.fill();ctx.beginPath();ctx.arc(f.x,f.y,r0,0,Math.PI*2);ctx.fillStyle=f.fuego?'#ff9a3c':'#ffe6a8';ctx.fill()}}
   // cuadrícula de combate
   if(capas.grid){let st=mt(1.5),et5=false;if(st<6){st*=5;et5=true}ctx.strokeStyle=noche?'rgba(220,235,255,.13)':perg?'rgba(58,40,23,.16)':'rgba(20,20,20,.13)';ctx.lineWidth=1;ctx.beginPath();
     for(let x=0;x<=CW;x+=st){ctx.moveTo(Math.round(x)+.5,0);ctx.lineTo(Math.round(x)+.5,CH)}for(let y=0;y<=CH;y+=st){ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(CW,Math.round(y)+.5)}ctx.stroke();w.cuad=et5?'7,5 m':'1,5 m'}
@@ -1205,7 +1221,7 @@ function dibujarEscena(w,estilo,capas){
       if(cx0<60||cy0<60||cx0>CW-60||cy0>CH-60||w.enMar(q.x,q.y))continue;
       ctx.font=`italic ${size}px Alegreya,Georgia,serif`;try{ctx.letterSpacing='3px'}catch(e){}const wd=ctx.measureText(nm).width,hx=Math.abs(Math.cos(ang))*wd/2+8,hy=Math.abs(Math.sin(ang))*wd/2+size*.7;
       const box={x0:cx0-hx,y0:cy0-hy,x1:cx0+hx,y1:cy0+hy};if(!et.libreCaja(box))continue;et.reservar(box.x0,box.y0,box.x1,box.y1);
-      ctx.save();ctx.translate(cx0,cy0);ctx.rotate(ang);ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle=a.w>40?S.haloMar:S.halo;ctx.lineWidth=4;ctx.strokeText(nm,0,0);ctx.fillStyle=a.w>40?S.labMar:S.labRio;ctx.fillText(nm,0,0);ctx.restore();break}break}
+      textoGirado(nm,cx0,cy0,ang,a.w>40?S.labMar:S.labRio,a.w>40?S.haloMar:S.halo,4,'middle');break}break}
   }
   try{ctx.letterSpacing='0px'}catch(e){}ctx.textBaseline='alphabetic';
   return Math.round(performance.now()-t0);
@@ -1389,7 +1405,14 @@ function etiquetador(){
       return null}
   };
 }
+// Nombres aparte: con capas.registro (una lista), los nombres no se pintan en el mapa sino que se anotan ahí
+// (texto, posición en px del lienzo, letra, colores, alineación y giro) para dibujarlos encima en la mesa solo a quien deba verlos.
+let registro=null;
+const anotar=(txt,x,y,color,halo,hw,al,bl,a)=>registro.push({t:txt,x:+x.toFixed(1),y:+y.toFixed(1),f:ctx.font,c:color,h:halo||'',hw:hw||4,al,bl,ls:ctx.letterSpacing||'0px',a:a?+a.toFixed(4):0});
+function textoGirado(txt,x,y,ang,color,halo,hw,base){if(registro){anotar(txt,x,y,color,halo,hw,'center',base||'alphabetic',ang);return}
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.textAlign='center';ctx.textBaseline=base||'alphabetic';ctx.lineJoin='round';ctx.strokeStyle=halo;ctx.lineWidth=hw||4;ctx.strokeText(txt,0,0);ctx.fillStyle=color;ctx.fillText(txt,0,0);ctx.restore()}
 function texto(txt,p,color,halo,hw){ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';
+  if(registro){anotar(txt,p.x,p.y,color,halo,hw,'left','alphabetic',0);return}
   if(halo){ctx.strokeStyle=halo;ctx.lineWidth=hw||4;ctx.strokeText(txt,p.x,p.y)}ctx.fillStyle=color;ctx.fillText(txt,p.x,p.y)}
 function rect(x,y,w,h,ang){ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.beginPath();ctx.rect(-w/2,-h/2,w,h);ctx.restore()}
 
@@ -1516,7 +1539,7 @@ function dibujar(w,estilo,capas){
       ctx.font='italic 18px Alegreya,Georgia,serif';try{ctx.letterSpacing='2px'}catch(e){}const wd=ctx.measureText(r.nombre).width;
       const cx0=px(r.path[k])+Math.sin(ang)*-off*-1,cy0=py(r.path[k])+Math.cos(ang)*off,hx=Math.abs(Math.cos(ang))*wd/2+8,hy=Math.abs(Math.sin(ang))*wd/2+12;
       const box={x0:cx0-hx,y0:cy0-hy,x1:cx0+hx,y1:cy0+hy};if(!et.libreCaja(box))continue;et.reservar(box.x0,box.y0,box.x1,box.y1);
-      ctx.save();ctx.translate(cx0,cy0);ctx.rotate(ang);ctx.textAlign='center';ctx.lineJoin='round';ctx.strokeStyle=S.halo;ctx.lineWidth=4;ctx.strokeText(r.nombre,0,0);ctx.fillStyle=S.labRio;ctx.fillText(r.nombre,0,0);ctx.restore()}
+      textoGirado(r.nombre,cx0,cy0,ang,S.labRio,S.halo,4)}
   }
   try{ctx.letterSpacing='0px'}catch(e){}
   return Math.round(performance.now()-t0);
@@ -1549,7 +1572,7 @@ export const NOMBRES_ESTILO = { atlas: 'Atlas vívido', pergamino: 'Pergamino', 
 export const NOMBRES_AMBIENTE = Object.fromEntries(Object.entries(AMBIENTES).map(([k, a]) => [k, a.n]));
 export const generarMapa = (P) => generar(P);
 // Dibuja el mundo en el lienzo dado (1920×1080) y devuelve los milisegundos que tardó
-export function dibujarMapa(lienzo, mundo, estilo, capas) { cv = lienzo; ctx = lienzo.getContext('2d'); return dibujar(mundo, estilo, capas); }
+export function dibujarMapa(lienzo, mundo, estilo, capas) { cv = lienzo; ctx = lienzo.getContext('2d'); registro = capas && Array.isArray(capas.registro) ? capas.registro : null; try { return dibujar(mundo, estilo, capas); } finally { registro = null; } }
 // Casilla de 1,5 m como fracción del ancho del mapa (solo en parajes)
 export const casillaDe = (mundo) => (mundo && mundo.escena ? (1.5 / mundo.mpp) / CW : null);
 export const codigoMapa = (P, estilo) => ['mdm3', P.forma, P.agua, P.mont, P.clima, P.lluvia, P.rios, P.pueblos, P.km, estilo, P.tipo || 'azar', ambDe(P), P.seed].join(';');
