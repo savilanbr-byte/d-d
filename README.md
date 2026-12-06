@@ -26,6 +26,15 @@ En los dos bancos: el filtro **Todos / Esta campaña / 🌐 Genéricos**, el cam
 
 Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada campaña). Al ponerlas en escena, el retrato se copia una vez a la Biblioteca de esa campaña (sin revelar).
 
+**Fotos de los PNJ** (DM → Banco PNJ):
+
+- **Fotos en lote:** eliges muchas imágenes a la vez y cada una se conecta sola con el PNJ cuyo nombre coincide con el del archivo (sin importar tildes, mayúsculas, guiones, números ni «retrato de»: `retrato_de-capitan-bandido (2).jpg` → «Capitán bandido»). Antes de conectar se ve la lista para corregir o quitar parejas. Si el nombre está en la campaña y en los genéricos, prefiere el que no tiene foto y, a igualdad, el de la campaña.
+- Las fotos conectadas en lote quedan **Por revisar** (marca dorada) hasta que el DM toca **✓ Foto bien**; también se pueden **Quitar** o **Cambiar**.
+- Filtro **Todas / Sin foto / Por revisar**.
+- **Subir foto / Cambiar foto** en cada PNJ y **Subir foto** en el formulario: sube y conecta en un paso.
+- Cada foto se reduce a un retrato cuadrado de 512 px. En las plantillas de la campaña va a la Biblioteca (sin revelar, como «Retrato de …»); en las genéricas, dentro de la plantilla. Lo que ya está en escena desde esa plantilla también cambia de foto.
+- Los bancos genéricos solo los descarga el dispositivo donde está abierto el panel del DM (los jugadores y la TV no los necesitan).
+
 **Monstruos del SRD:** `reglas/monstruos-srd.json` trae los 330 perfiles de monstruos y animales del SRD 5.2.1 en español (CA, PG, iniciativa, velocidad, atributos, salvaciones, sentidos, VD, rasgos, ataques con botones y demás acciones), agrupados como «SRD · Bestia», «SRD · Dragón»… Para cargarlos: Banco PNJ → filtro 🌐 Genéricos → Importar a genéricos → ese archivo. Si se importa de nuevo, actualiza los que tengan el mismo nombre. Lo genera `herramientas/extraer_monstruos.py` desde `reglas/reglas-dm.json`.
 
 **Objetos del SRD:** `reglas/objetos-srd.json` trae 417 objetos del SRD 5.2.1 en español: las 38 armas y 13 armaduras y escudos (con sus datos para calcular ataques y CA), 25 herramientas, 81 piezas de equipo de aventureros (con precio y peso) y 262 objetos mágicos (armas y armaduras mágicas con su arma o armadura base y su bono cuando es fijo; anillos, capas o brazales con su bono a la CA; el resto con su descripción y rareza). Para cargarlos: Objetos → filtro 🌐 Genéricos → Importar a genéricos. Lo genera `herramientas/extraer_objetos.py`.
