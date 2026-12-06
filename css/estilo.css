@@ -1021,3 +1021,6 @@ body.cerrada .barra-inf, body.cerrada .nav-sup { display: none !important; }
 .lote-archivo { font-size: 14px; word-break: break-all; }
 .lote-nota { font-size: 13px; color: var(--tenue); margin-top: 2px; }
 .lote-antes { opacity: .7; }
+
+.gen-enlace { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 6px 0 4px; padding: 8px 10px; border: 1px solid var(--oro); border-radius: 8px; background: rgba(212, 175, 55, .08); font-size: 14px; }
+.gen-modos { margin-bottom: 4px; }
