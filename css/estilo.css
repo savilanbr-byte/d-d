@@ -977,3 +977,11 @@ body.cerrada .barra-inf, body.cerrada .nav-sup { display: none !important; }
 .gen-tabla td.num { text-align: right; white-space: nowrap; }
 .mapa-rejilla { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, var(--rej) 1px, transparent 1px), linear-gradient(to bottom, var(--rej) 1px, transparent 1px); background-size: var(--cel) calc(var(--cel) * 16 / 9); }
 .mapa.con-casillas .ficha-mapa { width: clamp(16px, var(--tok), 58px); border-width: 2px; font-size: clamp(8px, 1vw, 15px); }
+
+/* ===== Niebla de guerra ===== */
+.mapa-niebla { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mapa-niebla.dm { opacity: .5; }
+.mapa.pintando { cursor: crosshair; touch-action: none; outline: 2px dashed var(--oro); outline-offset: -2px; }
+.niebla-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.niebla-barra .seg { margin-bottom: 0; }
+.niebla-barra .check { margin: 0; }

@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206a';
-import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206a';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261206a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206a';
-import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA } from './generador.js?v=20261206a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206b';
+import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206b';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206b';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261206b';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206b';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206b';
+import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA } from './generador.js?v=20261206b';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -69,6 +69,8 @@ const ui = {
   ultimoTurno: 'inicio',
   ocupado: false,
   gen: null, // generador de mapas del DM (solo en este dispositivo)
+  pintando: false, // el DM está pintando la niebla de guerra
+  niebla: { modo: 'r', tam: 'm' }, // pincel de la niebla: revelar o tapar, y tamaño
   reglas: { jugador: { q: '', sec: null, qPrevia: '' }, dm: { q: '', sec: null, qPrevia: '' } },
   editandoPl: null, // id de la plantilla del banco en edición, o 'nuevo'
   editandoIb: null, // id del objeto del banco en edición, o 'nuevo'
@@ -175,8 +177,10 @@ function htmlMapa(editable) {
     const f = F(id); const src = srcDe(f.retrato);
     fichas.push(`<div class="ficha-mapa" data-ficha="${esc(id)}" style="left:${p.x}%;top:${p.y}%;--c:${f.color}${src ? `;background-image:url(${src})` : ''}" role="img" aria-label="${esc(f.nombre)}">${src ? '' : esc((f.nombre || '?')[0].toUpperCase())}<span class="etq">${esc(f.nombre)}</span></div>`);
   });
+  const nb = nieblaDe(clave), verTodo = vistaDMNiebla();
   presenciasVisibles().forEach(([k, pr], i) => {
     const p = pos[k] || { x: 92, y: 10 + i * 9 };
+    if (nb && !verTodo && nieblaCubre(nb, p.x, p.y)) return; // lo que está en la niebla no se ve en la TV ni en los celulares
     const src = srcDe(pr.img);
     const letra = esc((pr.nombre || '?').slice(0, 2).replace(/^./, (c) => c.toUpperCase()));
     fichas.push(`<div class="ficha-mapa presencia ${esc(pr.tipo || 'enemigo')}${pr.derrotado ? ' caido' : ''}${pr.oculto ? ' oculta' : ''}" data-ficha="${esc(k)}" style="left:${p.x}%;top:${p.y}%${src ? `;background-image:url(${src})` : ''}" role="img" aria-label="${esc(pr.nombre)}">${src ? '' : letra}<span class="etq">${esc(pr.nombre)}</span></div>`);
@@ -186,11 +190,84 @@ function htmlMapa(editable) {
   const rej = cas && (E.escena || {}).rejilla !== false;
   const cel = cas * ANCHO_MAPA < 6 ? cas * 5 : cas;
   const vars = cas ? ` style="--tok:${(cas * 100).toFixed(3)}%;--cel:${(cel * 100).toFixed(3)}%;--rej:${gen.estilo === 'noche' ? 'rgba(230,240,255,.2)' : 'rgba(20,16,10,.26)'}"` : '';
-  return `<div class="mapa${editable ? ' editable' : ''}${cas ? ' con-casillas' : ''}" id="mapa" data-mapa="${esc(clave)}"${vars}><img src="${mapa.src}" alt="Mapa: ${esc(mapa.nombre)}" draggable="false">${rej ? '<div class="mapa-rejilla" aria-hidden="true"></div>' : ''}${fichas.join('')}</div>`;
+  const pinta = ui.pintando && verTodo && !editable;
+  const capaNiebla = nb ? `<canvas class="mapa-niebla${verTodo ? ' dm' : ''}" data-niebla="${esc(clave)}" aria-hidden="true"></canvas>` : '';
+  return `<div class="mapa${editable ? ' editable' : ''}${pinta ? ' pintando' : ''}${cas ? ' con-casillas' : ''}" id="mapa" data-mapa="${esc(clave)}"${vars}><img src="${mapa.src}" alt="Mapa: ${esc(mapa.nombre)}" draggable="false">${rej ? '<div class="mapa-rejilla" aria-hidden="true"></div>' : ''}${capaNiebla}${fichas.join('')}</div>`;
 }
 
 const casillaMapa = () => { const k = mapaActual(); const g = k && imgs()[k] && imgs()[k].generado; return g && +g.casilla > 0 ? +g.casilla : 0; };
 const botonRejilla = () => casillaMapa() ? `<button type="button" class="btn btn-peq${(E.escena || {}).rejilla !== false ? ' btn-oro' : ''}" data-accion="rejilla" aria-pressed="${(E.escena || {}).rejilla !== false}">Cuadrícula</button>` : '';
+
+/* ---------- Niebla de guerra ---------- */
+// nieblas/<mapa> = { activa, auto, aspecto (alto/ancho), trazos: { id: { m: 'r'|'c', r: radio en % del ancho, p: 'x,y x,y …' en % } } }
+const NIEBLA_TAM = { s: 2.5, m: 5, l: 10 };
+const nieblaDe = (clave) => { const n = (E.nieblas || {})[clave]; return n && n.activa ? n : null; };
+const vistaDMNiebla = () => esDM() && !ui.tv && (ui.ruta === 'dm' || ui.ruta === 'combate');
+const puntosTrazo = (t) => String(t.p || '').split(' ').map((q) => q.split(',').map(Number)).filter((q) => q.length === 2 && q.every(Number.isFinite));
+const trazosOrden = (n) => Object.entries(n.trazos || {}).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([, t]) => t);
+// ¿El punto (x, y en %) queda tapado? Manda el último trazo que lo toca.
+function nieblaCubre(n, x, y) {
+  const asp = +n.aspecto || 0.5625; let tapado = true;
+  for (const t of trazosOrden(n)) {
+    const pts = puntosTrazo(t), r = +t.r || 5;
+    let toca = false;
+    for (let i = 0; i < pts.length && !toca; i++) {
+      const a = pts[i], b = pts[Math.min(pts.length - 1, i + 1)];
+      const ax = a[0], ay = a[1] * asp, bx = b[0], by = b[1] * asp, px = x, py = y * asp, dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+      let u = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0; u = Math.max(0, Math.min(1, u));
+      if (Math.hypot(ax + dx * u - px, ay + dy * u - py) < r) toca = true;
+    }
+    if (toca) tapado = t.m === 'c';
+  }
+  return tapado;
+}
+let texturaNiebla = null;
+function patronNiebla(ctx) {
+  if (!texturaNiebla) {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), im = g.createImageData(256, 256);
+    let s = 1234567; const azar = () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 1013904223 | 0) >>> 0) / 4294967296;
+    const N = 16, v = Array.from({ length: N * N }, azar);
+    const val = (x, y) => { const X = Math.floor(x), Y = Math.floor(y), fx = x - X, fy = y - Y, a = v[(Y % N) * N + (X % N)], b = v[(Y % N) * N + ((X + 1) % N)], c2 = v[((Y + 1) % N) * N + (X % N)], d = v[((Y + 1) % N) * N + ((X + 1) % N)], u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy); return a + (b - a) * u + (c2 - a) * w + (a - b - c2 + d) * u * w; };
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const n = (val(x / 16, y / 16) * 0.6 + val(x / 8, y / 8) * 0.3 + val(x / 4, y / 4) * 0.1), o = (y * 256 + x) * 4, k = 26 + n * 46; im.data[o] = k; im.data[o + 1] = k - 4; im.data[o + 2] = k + 10; im.data[o + 3] = 255; }
+    g.putImageData(im, 0, 0); texturaNiebla = c;
+  }
+  return ctx.createPattern(texturaNiebla, 'repeat');
+}
+function pintarTrazo(ctx, t, W, H) {
+  const pts = puntosTrazo(t), r = (+t.r || 5) / 100 * W; if (!pts.length) return;
+  ctx.save();
+  ctx.globalCompositeOperation = t.m === 'c' ? 'source-over' : 'destination-out';
+  if (t.m === 'c') ctx.strokeStyle = ctx.fillStyle = patronNiebla(ctx); else ctx.strokeStyle = ctx.fillStyle = '#000';
+  try { ctx.filter = `blur(${Math.max(2, r * 0.18)}px)`; } catch (e) { /* sin filtros */ }
+  ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = r * 2;
+  ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x / 100 * W, y / 100 * H) : ctx.moveTo(x / 100 * W, y / 100 * H)));
+  if (pts.length === 1) { ctx.arc(pts[0][0] / 100 * W, pts[0][1] / 100 * H, r, 0, Math.PI * 2); ctx.fill(); } else ctx.stroke();
+  ctx.restore();
+}
+function pintarNieblas() {
+  document.querySelectorAll('canvas.mapa-niebla').forEach((c) => {
+    const n = nieblaDe(c.dataset.niebla); if (!n) return;
+    const W = 1280, H = Math.round(W * (+n.aspecto || 0.5625));
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const ctx = c.getContext('2d');
+    ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.fillStyle = patronNiebla(ctx); ctx.fillRect(0, 0, W, H);
+    for (const t of trazosOrden(n)) pintarTrazo(ctx, t, W, H);
+  });
+}
+function htmlControlesNiebla(clave) {
+  const n = nieblaDe(clave);
+  if (!n) return `<div class="niebla-barra"><button type="button" class="btn btn-peq" data-accion="niebla-activar">Cubrir con niebla de guerra</button><span class="tenue" style="font-size:14px">Tapa el mapa en la TV y en los celulares; tú lo vas revelando.</span></div>`;
+  const nTr = Object.keys(n.trazos || {}).length;
+  return `<div class="niebla-barra">
+    <button type="button" class="btn btn-peq${ui.pintando ? ' btn-oro' : ''}" data-accion="niebla-pintar" aria-pressed="${ui.pintando}">${ui.pintando ? 'Listo' : 'Pintar niebla'}</button>
+    <span class="seg seg-peq" role="group" aria-label="Pincel">${[['r', 'Revelar'], ['c', 'Tapar']].map(([k, t]) => `<button type="button" data-accion="niebla-modo" data-m="${k}" aria-pressed="${ui.niebla.modo === k}">${t}</button>`).join('')}</span>
+    <span class="seg seg-peq" role="group" aria-label="Tamaño del pincel">${[['s', 'Fino'], ['m', 'Medio'], ['l', 'Grueso']].map(([k, t]) => `<button type="button" data-accion="niebla-tam" data-t="${k}" aria-pressed="${ui.niebla.tam === k}">${t}</button>`).join('')}</span>
+    <button type="button" class="btn btn-peq" data-accion="niebla-deshacer" ${nTr ? '' : 'disabled'}>Deshacer</button>
+    <button type="button" class="btn btn-peq" data-accion="niebla-tapar" ${nTr ? '' : 'disabled'}>Tapar todo</button>
+    ${botonConfirmar('niebla-quitar-' + clave, 'Quitar la niebla', 'niebla-quitar', '', 'btn btn-peq')}
+    <label class="check" style="font-size:14px"><input type="checkbox" data-cambio="niebla-auto"${n.auto ? ' checked' : ''}> Las fichas de los jugadores despejan a su alrededor al moverlas</label>
+  </div>`;
+}
 
 function htmlEscenaVisual() {
   const ilu = (E.escena || {}).ilustracion;
@@ -677,7 +754,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261206a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261206b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -779,7 +856,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261206a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261206b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1889,8 +1966,10 @@ function dmMesa() {
           <div class="fila">${mapas().map(([k, m]) => `<button type="button" class="btn btn-peq${k === clave ? ' btn-oro' : ''}" data-accion="mapa" data-k="${esc(k)}" aria-pressed="${k === clave}">${esc(m.nombre)}</button>`).join('')}</div>
           <span class="fila">${botonRejilla()}<button type="button" class="btn btn-peq${ui.moverFichas ? ' btn-oro' : ''}" data-accion="mover" aria-pressed="${ui.moverFichas}">${ui.moverFichas ? 'Listo' : 'Mover fichas'}</button></span>
         </div>` : ''}
+        ${mapas().length && !ilu ? htmlControlesNiebla(clave) : ''}
         ${htmlMapa(ui.moverFichas)}
         ${ui.moverFichas ? '<p class="tenue" style="font-size:14px;margin:8px 0 0">Arrastra las fichas. Se mueven en todas las pantallas al soltarlas.</p>' : ''}
+        ${ui.pintando ? `<p class="tenue" style="font-size:14px;margin:8px 0 0">Pinta sobre el mapa para ${ui.niebla.modo === 'r' ? 'revelar' : 'tapar'}. Tú ves la niebla transparente; la TV y los jugadores la ven opaca.</p>` : ''}
       </section>
 
       <section class="panel">
@@ -2866,6 +2945,8 @@ function render() {
   $('.sync-texto', s).textContent = sync.modo === 'demo' ? 'Demostración' : sync.conectado ? 'En vivo' : 'Sin conexión';
   s.title = sync.modo === 'demo' ? (sync.error || 'Modo de demostración: sincroniza solo las pestañas de este dispositivo.') : 'Conectado a la campaña compartida.';
   montarMapa();
+  pintarNieblas();
+  montarPincelNiebla();
   const t = turnoDe();
   const clave = t ? `${C().ronda}:${C().turno}` : null;
   // Aviso al DM cuando llega un ataque nuevo de un jugador
@@ -2920,12 +3001,49 @@ function montarMapa() {
       f.removeEventListener('pointerup', soltar);
       f.removeEventListener('pointercancel', soltar);
       ui.arrastrando = false;
-      if (f.dataset.x) sync.escribir({ [`fichas/${m.dataset.mapa}/${f.dataset.ficha}`]: { x: +f.dataset.x, y: +f.dataset.y } });
+      if (f.dataset.x) {
+        const u = { [`fichas/${m.dataset.mapa}/${f.dataset.ficha}`]: { x: +f.dataset.x, y: +f.dataset.y } };
+        const n = nieblaDe(m.dataset.mapa);
+        if (n && n.auto && !f.classList.contains('presencia')) { const cas = casillaMapa(); u[`nieblas/${m.dataset.mapa}/trazos/${nuevoId('t')}`] = { m: 'r', r: cas ? +(cas * 100 * 6).toFixed(2) : 6, p: `${f.dataset.x},${f.dataset.y}` }; }
+        sync.escribir(u);
+      }
       else render();
     };
     f.addEventListener('pointermove', mover);
     f.addEventListener('pointerup', soltar);
     f.addEventListener('pointercancel', soltar);
+  });
+}
+
+// Pincel de la niebla: cada trazo se guarda al soltar
+function montarPincelNiebla() {
+  const m = $('#mapa.pintando'); if (!m) return;
+  const c = m.querySelector('canvas.mapa-niebla'); if (!c) return;
+  m.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    ui.arrastrando = true;
+    try { m.setPointerCapture(ev.pointerId); } catch (e) { /* nada */ }
+    const caja = m.getBoundingClientRect(), r = NIEBLA_TAM[ui.niebla.tam] || 5, modo = ui.niebla.modo;
+    const pts = []; const ctx = c.getContext('2d');
+    const punto = (e) => {
+      const x = Math.max(0, Math.min(100, ((e.clientX - caja.left) / caja.width) * 100)), y = Math.max(0, Math.min(100, ((e.clientY - caja.top) / caja.height) * 100));
+      const ult = pts[pts.length - 1];
+      if (ult && Math.hypot(x - ult[0], (y - ult[1]) * (caja.height / caja.width)) < r * 0.3) return;
+      pts.push([x, y]);
+      pintarTrazo(ctx, { m: modo, r, p: pts.slice(-2).map((q) => q.join(',')).join(' ') }, c.width, c.height);
+    };
+    punto(ev);
+    const mover = (e) => punto(e);
+    const soltar = () => {
+      m.removeEventListener('pointermove', mover); m.removeEventListener('pointerup', soltar); m.removeEventListener('pointercancel', soltar);
+      ui.arrastrando = false;
+      if (!pts.length) { render(); return; }
+      const asp = (() => { const im = m.querySelector('img'); return im && im.naturalWidth ? im.naturalHeight / im.naturalWidth : null; })();
+      const u = { [`nieblas/${m.dataset.mapa}/trazos/${nuevoId('t')}`]: { m: modo, r, p: pts.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ') } };
+      if (asp) u[`nieblas/${m.dataset.mapa}/aspecto`] = +asp.toFixed(4);
+      sync.escribir(u);
+    };
+    m.addEventListener('pointermove', mover); m.addEventListener('pointerup', soltar); m.addEventListener('pointercancel', soltar);
   });
 }
 
@@ -3255,8 +3373,21 @@ const ACCIONES = {
     sync.escribir(u);
     aviso(!d.id ? 'La mesa vuelve al mapa' : ent ? `Se muestra en la mesa con el texto de «${ent[2].titulo}»` : 'Se muestra en la mesa y queda revelada en la Galería');
   },
-  mover() { ui.moverFichas = !ui.moverFichas; render(); },
+  mover() { ui.moverFichas = !ui.moverFichas; if (ui.moverFichas) ui.pintando = false; render(); },
   rejilla() { sync.escribir({ 'escena/rejilla': (E.escena || {}).rejilla === false }); },
+  'niebla-activar'() {
+    const k = mapaActual(); if (!k) return;
+    const im = $('#mapa img'), asp = im && im.naturalWidth ? +(im.naturalHeight / im.naturalWidth).toFixed(4) : 0.5625;
+    sync.escribir({ [`nieblas/${k}`]: { activa: true, auto: false, aspecto: asp } });
+    ui.pintando = true; ui.moverFichas = false; ui.niebla.modo = 'r';
+    aviso('El mapa quedó tapado en la TV y en los celulares. Pinta para revelar.');
+  },
+  'niebla-pintar'() { ui.pintando = !ui.pintando; if (ui.pintando) ui.moverFichas = false; render(); },
+  'niebla-modo'(d) { ui.niebla.modo = d.m; ui.pintando = true; ui.moverFichas = false; render(); },
+  'niebla-tam'(d) { ui.niebla.tam = d.t; render(); },
+  'niebla-deshacer'() { const k = mapaActual(), n = k && nieblaDe(k); if (!n) return; const ids = Object.keys(n.trazos || {}).sort(); if (ids.length) sync.escribir({ [`nieblas/${k}/trazos/${ids[ids.length - 1]}`]: null }); },
+  'niebla-tapar'() { const k = mapaActual(); if (k) sync.escribir({ [`nieblas/${k}/trazos`]: null }); aviso('Todo el mapa vuelve a estar tapado'); },
+  'niebla-quitar'() { const k = mapaActual(); if (!k) return; sync.escribir({ [`nieblas/${k}`]: null }); ui.pintando = false; ui.confirmar = null; aviso('Sin niebla: todos ven el mapa completo'); },
 
   /* DM: generador de mapas */
   'gen-estilo'(d) { genEstado().estilo = d.e; genRedibujar(); },
@@ -3330,6 +3461,7 @@ const ACCIONES = {
     const u = { [`imagenes/${d.id}`]: null };
     if ((E.escena || {}).ilustracion === d.id) u['escena/ilustracion'] = '';
     if ((E.escena || {}).mapa === d.id) { u['escena/mapa'] = ''; u[`fichas/${d.id}`] = null; }
+    u[`nieblas/${d.id}`] = null;
     for (const [id, p] of Object.entries(E.personajes || {})) if ((p.ficha || {}).retrato === d.id) u[`personajes/${id}/ficha/retrato`] = '';
     for (const [k, p] of Object.entries(E.presencias || {})) if (p.img === d.id) u[`presencias/${k}/img`] = '';
     for (const [k, t] of Object.entries(E.banco || {})) if (t && t.img === d.id) u[`banco/${k}/img`] = '';
@@ -4318,6 +4450,7 @@ async function importarObjetos(file) {
 const CAMBIOS = {
   'ent-cat'() { render(); },
   redibujar() { render(); },
+  'niebla-auto'(t) { const k = mapaActual(); if (k && nieblaDe(k)) sync.escribir({ [`nieblas/${k}/auto`]: t.checked }); },
   gen(t) {
     const g = genEstado(), k = t.dataset.gen;
     if (t.type === 'checkbox') { g.capas[k] = t.checked; genRedibujar(); return; }
