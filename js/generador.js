@@ -60,7 +60,10 @@ const AMBIENTES={
   fantasia:{n:'Fantasía',dCl:0,dLl:0,lenguas:null},
   nordico:{n:'Nórdico',dCl:-.72,dLl:.08,lenguas:['nortena','islena','enana']},
   apocaliptico:{n:'Apocalíptico',dCl:.12,dLl:-.42,lenguas:null},
-  steampunk:{n:'Steampunk',dCl:-.06,dLl:.14,lenguas:null}
+  steampunk:{n:'Steampunk',dCl:-.06,dLl:.14,lenguas:null},
+  // solo para el generador de ciudad
+  moderno:{n:'Moderno',dCl:0,dLl:0,lenguas:null,soloCiudad:true},
+  cyberpunk:{n:'Cyberpunk',dCl:.04,dLl:.2,lenguas:null,soloCiudad:true}
 };
 const ambDe=P=>AMBIENTES[P.amb]?P.amb:'fantasia';
 const TIPO_STEAM={Capital:'Metrópolis',Ciudad:'Ciudad fabril',Pueblo:'Pueblo fabril',Aldea:'Aldea',Caserío:'Caserío',Granja:'Granja'};
@@ -85,7 +88,7 @@ function crearNombrador(r){
 }
 
 /* ---------- escala y biomas ---------- */
-const ESCALAS={pais:'país',region:'región',comarca:'comarca',lugar:'paraje'};
+const ESCALAS={pais:'país',region:'región',comarca:'comarca',lugar:'paraje',ciudad:'ciudad'};
 const escalaDe=km=>km>=350?'pais':km>=40?'region':km>=1?'comarca':'lugar';
 const vToKm=v=>{const k=.1*Math.pow(20000,v/100);return k<1?Math.round(k*100)/100:k<10?Math.round(k*10)/10:k<100?Math.round(k):Math.round(k/10)*10};
 const kmToV=km=>Math.round(clamp(Math.log(km/.1)/Math.log(20000)*100,0,100));
@@ -103,6 +106,7 @@ function bioma(t,m,e,ea){
 
 /* ---------- generación del mundo ---------- */
 function generar(P){
+  if(P.tipo==='ciudad')return generarCiudad(P);
   if(escalaDe(P.km)==='lugar')return generarEscena(P);
   const t0=performance.now(),esc=escalaDe(P.km),local=esc==='comarca'||esc==='lugar';
   const amb=ambDe(P),AMB=AMBIENTES[amb],nord=amb==='nordico',apoc=amb==='apocaliptico',steam=amb==='steampunk';
@@ -1080,6 +1084,357 @@ function dibujarEscena(w,estilo,capas){
   return Math.round(performance.now()-t0);
 }
 
+/* ---------- ciudad entera (0,8–6 km): distritos, calles, manzanas, parcelas y edificios ---------- */
+// Polígonos convexos: recortes por semiplanos (Sutherland–Hodgman). Conserva nx*x+ny*y >= k
+function cortar(P,nx,ny,k){const out=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],da=nx*a.x+ny*a.y-k,db=nx*b.x+ny*b.y-k;
+  if(da>=0)out.push(a);if((da>=0)!==(db>=0)){const t=da/(da-db);out.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t})}}return out}
+const areaPol=P=>{let s=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];s+=a.x*b.y-b.x*a.y}return Math.abs(s/2)};
+const centroPol=P=>{let x=0,y=0;for(const p of P){x+=p.x;y+=p.y}return{x:x/P.length,y:y/P.length}};
+// recorta P con el polígono convexo Q (desplazado d px hacia dentro)
+function dentroDe(P,Q,d=0){const c=centroPol(Q);let R=P;for(let i=0;i<Q.length&&R.length>=3;i++){const a=Q[i],b=Q[(i+1)%Q.length];let nx=-(b.y-a.y),ny=b.x-a.x;const L=Math.hypot(nx,ny);if(L<1e-6)continue;nx/=L;ny/=L;
+  if(nx*(c.x-a.x)+ny*(c.y-a.y)<0){nx=-nx;ny=-ny}R=cortar(R,nx,ny,nx*a.x+ny*a.y+d)}return R.length>=3?R:[]}
+const encoger=(P,d)=>P.length<3?[]:dentroDe(P,P,d);
+function voronoi(sem,caja,vec=18){return sem.map((s,i)=>{const o=[];for(let j=0;j<sem.length;j++)if(j!==i)o.push([j,(sem[j].x-s.x)**2+(sem[j].y-s.y)**2]);o.sort((a,b)=>a[1]-b[1]);
+  let P=caja;for(let k=0;k<Math.min(vec,o.length)&&P.length>=3;k++){const q=sem[o[k][0]],nx=s.x-q.x,ny=s.y-q.y;P=cortar(P,nx,ny,nx*(s.x+q.x)/2+ny*(s.y+q.y)/2)}return P.length>=3?P:[]})}
+// parcelas: corta perpendicular al lado más largo hasta que cada trozo es menor que amin
+function parcelar(P,amin,r,lotes,prof=0){const A=areaPol(P);if(A<amin||prof>11||P.length<3){if(A>amin*.12)lotes.push(P);return}
+  let bi=0,bl=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],l=Math.hypot(b.x-a.x,b.y-a.y);if(l>bl){bl=l;bi=i}}
+  const a=P[bi],b=P[(bi+1)%P.length],t=.4+r()*.2,mx=a.x+(b.x-a.x)*t,my=a.y+(b.y-a.y)*t,ux=(b.x-a.x)/bl,uy=(b.y-a.y)/bl,k=ux*mx+uy*my;
+  const A1=cortar(P,ux,uy,k),A2=cortar(P,-ux,-uy,-k);if(A1.length<3||A2.length<3){lotes.push(P);return}
+  parcelar(A1,amin,r,lotes,prof+1);parcelar(A2,amin,r,lotes,prof+1)}
+const tocaBorde=(lote,borde,eps)=>lote.some(p=>distPoly(borde,p.x,p.y)<eps);
+function segmentoEn(Q,p,u){ // recta p+t*u recortada por el polígono convexo Q
+  let t0=-1e9,t1=1e9;const c=centroPol(Q);for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];let nx=-(b.y-a.y),ny=b.x-a.x;if(nx*(c.x-a.x)+ny*(c.y-a.y)<0){nx=-nx;ny=-ny}
+    const den=nx*u.x+ny*u.y,num=nx*(a.x-p.x)+ny*(a.y-p.y);if(Math.abs(den)<1e-9){if(num>0)return null;continue}const t=num/den;if(den>0)t0=Math.max(t0,t);else t1=Math.min(t1,t)}
+  return t1>t0?[{x:p.x+u.x*t0,y:p.y+u.y*t0},{x:p.x+u.x*t1,y:p.y+u.y*t1}]:null}
+const AMB_CIUDAD={
+  fantasia:{tipo:'Ciudad amurallada',pobK:1,barrios:['Barrio del Mercado','Barrio de los Curtidores','Barrio de los Herreros','Barrio Alto','Barrio de los Tintoreros','Barrio Viejo','Barrio de los Gremios','Barrio de las Monjas'],
+    techos:[[176,88,58],[160,78,52],[188,104,66],[146,94,70],[170,120,84]]},
+  nordico:{tipo:'Ciudad del norte',pobK:.7,barrios:['Barrio del Puerto','Barrio de los Pescadores','Barrio de los Herreros','Barrio Alto','Barrio de los Carpinteros','Barrio Viejo','Barrio del Jarl'],
+    techos:[[104,122,70],[96,112,64],[120,104,78],[112,128,78],[92,84,70]]},
+  steampunk:{tipo:'Metrópolis',pobK:2.5,barrios:['Centro','Barrio Obrero','Ensanche','Barrio de la Estación','Muelles','Barrio de los Relojeros','Barrio Alto','Distrito del Gas'],
+    techos:[[96,98,108],[118,62,48],[86,88,96],[132,74,56],[104,106,114]]},
+  moderno:{tipo:'Ciudad',pobK:4,barrios:['Centro','Distrito Financiero','Ensanche','Barrio Universitario','Barrio del Puerto','Barrio Norte','Barrio Sur','Las Colinas'],
+    techos:[[188,186,180],[170,168,164],[200,196,186],[150,150,152],[186,176,160]]},
+  cyberpunk:{tipo:'Megaciudad',pobK:8,barrios:['Sector Cero','Distrito Neón','Barrios Bajos','Ciudadela Corporativa','Sector 7','Mercado Negro','La Colmena'],
+    techos:[[58,62,76],[48,52,64],[70,72,86],[44,48,58],[64,58,74]]},
+  apocaliptico:{tipo:'Ciudad en ruinas',pobK:.15,barrios:['Zona Cero','Ruinas del Centro','Tierra de Nadie','El Bastión','Barrio Quemado','Las Afueras','Los Desguaces'],
+    techos:[[150,146,138],[134,128,120],[160,152,140],[120,116,110],[142,132,118]]}
+};
+const CORPS=['Kurogane','Helix Dynamics','Aurora Sintética','Nakamura-Vex','Orbis','Sintek','Lumen Corp','Vantablack','Ishikawa-Rho','Tessera'];
+function generarCiudad(P){
+  const t0=performance.now(),km=clamp(P.km,.5,8),mpp=km*1000/CW,mt=v=>v/mpp;
+  const r=rngOf(P.seed,'ciudad'),rN=rngOf(P.seed,'nombres'),nom=crearNombrador(rN),nz=perlin(r),nz2=perlin(r),nz3=perlin(r);
+  const amb=AMB_CIUDAD[P.amb]?P.amb:'fantasia',A=AMB_CIUDAD[amb],AMB=AMBIENTES[amb]||AMBIENTES.fantasia,med=amb==='fantasia'||amb==='nordico',steam=amb==='steampunk',mod=amb==='moderno',cyber=amb==='cyberpunk',apoc=amb==='apocaliptico';
+  const cl=clamp(P.clima/100+(AMB.dCl||0),-1.2,1.2),ll=clamp(P.lluvia/100+(AMB.dLl||0),-1.2,1.2),ag=P.agua/100,m=P.mont/100,dens=clamp((P.pueblos-3)/21,0,1);
+  const L=LG(pick((AMB.lenguas||Object.keys(LENGUAS)).filter(k=>(cl>.35||k!=='desertica')&&(m>.45||k!=='enana')),rN));
+  const caja=[{x:-60,y:-60},{x:CW+60,y:-60},{x:CW+60,y:CH+60},{x:-60,y:CH+60}];
+  // agua: mar en un lado (costa, archipiélago) o alrededor (isla), y un río que cruza
+  let mar=null;
+  if(P.forma==='costa'||P.forma==='archi'){const lado=pick(['der','izq','abajo','arriba'],r),f=.86-.3*ag,borde=s=>f+.05*fbm(nz3,s*3.1,1.3,3),pts=[];
+    for(let k=-2;k<=102;k++){const s=k/100;if(lado==='der')pts.push({x:CW*borde(s),y:s*CH});else if(lado==='izq')pts.push({x:CW*(1-borde(s)),y:s*CH});else if(lado==='abajo')pts.push({x:s*CW,y:CH*borde(s)});else pts.push({x:s*CW,y:CH*(1-borde(s))})}
+    const e=300;if(lado==='der')pts.push({x:CW+e,y:CH+e},{x:CW+e,y:-e});else if(lado==='izq')pts.push({x:-e,y:CH+e},{x:-e,y:-e});else if(lado==='abajo')pts.push({x:CW+e,y:CH+e},{x:-e,y:CH+e});else pts.push({x:CW+e,y:-e},{x:-e,y:-e});
+    mar={tipo:'borde',pts,lado}}
+  else if(P.forma==='isla'){const rx=CW/2*(.94-.2*ag),ry=CH/2*(.92-.22*ag),loop=[];for(let k=0;k<180;k++){const a=k/180*Math.PI*2,c=Math.cos(a),s=Math.sin(a);const rho=1/Math.pow(Math.pow(Math.abs(c)/rx,4)+Math.pow(Math.abs(s)/ry,4),.25)*(1+.08*fbm(nz3,c*1.4+3,s*1.4+3,3));loop.push({x:CW/2+c*rho,y:CH/2+s*rho})}mar={tipo:'isla',pts:loop}}
+  const enMar=(x,y)=>!!mar&&(mar.tipo==='borde'?enPoligono(mar.pts,x,y):!enPoligono(mar.pts,x,y));
+  let rio=null;
+  if(P.forma!=='isla'&&P.rios>=18&&r()<.5+.6*P.rios/100){const horiz=r()<.6,inv=r()<.5,c=[];for(let k=0;k<6;k++){const a=-.15+k/5*1.3,b=.5+(r()-.5)*(k===0||k===5?.5:.32);c.push(horiz?{x:(inv?1-a:a)*CW,y:b*CH}:{x:b*CW,y:(inv?1-a:a)*CH})}
+    rio={L:catmull(c,40),w:clamp(mt(22+230*Math.pow(P.rios/100,1.6)),8,CH*.16)}}
+  const enAgua=(x,y,mg=0)=>enMar(x,y)||(!!rio&&distPoly(rio.L,x,y)<rio.w/2+mg);
+  // centro de la ciudad: en tierra, cerca del medio y del agua
+  let C={x:CW/2,y:CH/2},best=-1e9;
+  for(let t=0;t<60;t++){const p={x:CW*(.3+.4*r()),y:CH*(.3+.4*r())};if(enAgua(p.x,p.y,mt(70)))continue;let sc=-Math.hypot(p.x-CW/2,p.y-CH/2)/CW;
+    if(rio){const d=distPoly(rio.L,p.x,p.y)-rio.w/2;sc+=d<mt(500)?.25:0}if(mar){let dm=1e9;for(let k=0;k<mar.pts.length;k+=3){const q=mar.pts[k];dm=Math.min(dm,Math.hypot(q.x-p.x,q.y-p.y))}sc+=dm<mt(700)?.3:0}
+    if(sc>best){best=sc;C=p}}
+  const nombre=(cyber?'Neo ':'')+nom(L),manzanas=[],lotes=[],especiales=[],extras=[],vias=[],avenidas=[],campos=[],plazas=[],parques=[],etiquetas=[];
+  let muralla=null,puertas=[],castillo=null,Rciudad;const w0={};
+  const rioN=rio?'Río '+nom(L):null;
+  const sacar=(x,y,R)=>{for(const v of vias)if(v.tipo!=='maglev'&&distPoly(v.L,x,y)<v.w/2+R)return true;return false};
+  const lotesDe=(blq,amin,tipo,o={})=>{const ls=[];parcelar(blq.P,amin,r,ls);const borde=[...blq.P,blq.P[0]];
+    for(const lp of ls){const c=centroPol(lp),R=Math.sqrt(areaPol(lp))*.5;if(enAgua(c.x,c.y,R*.3)||lp.some(p=>enAgua(p.x,p.y)))continue;if(sacar(c.x,c.y,R*.7)||(o.no&&o.no(c)))continue;
+      const borde0=tocaBorde(lp,borde,Math.max(1,mt(.8)));if(o.soloBorde&&!borde0){blq.patio=true;continue}if(o.huertos&&!borde0&&r()<o.huertos){(blq.huertos||(blq.huertos=[])).push(lp);continue}lotes.push({P:lp,tipo,c,R,blq,borde:borde0,...(o.extra?o.extra(lp):{})})}};
+  if(med){
+    // ---- ciudad medieval: muralla, barrios irregulares, plaza, catedral, castillo y arrabales ----
+    const Rw=Math.min(mt(240+560*dens),CH*.44,CW*.4);Rciudad=Rw;
+    const nV=11+Math.floor(r()*6),wall=[];for(let k=0;k<nV;k++){const a=k/nV*Math.PI*2+(r()-.5)*.25,R=Rw*(.93+.12*r());wall.push({x:C.x+Math.cos(a)*R,y:C.y+Math.sin(a)*R*.86})}
+    muralla={P:wall,g:Math.max(5,mt(3.2))};
+    const enMuralla=(x,y,mg=0)=>enPoligono(wall,x,y)&&distPoly([...wall,wall[0]],x,y)>mg;
+    const s=Math.max(26,mt(52+26*(1-dens))),sem=[];
+    for(let t=0;t<9000&&sem.length<700;t++){const x=C.x+(r()-.5)*Rw*2.2,y=C.y+(r()-.5)*Rw*2.2;if(!enMuralla(x,y,s*.3)||enAgua(x,y,-s*.2))continue;const d=Math.hypot(x-C.x,y-C.y)/Rw,sl=s*(.75+.5*d);if(sem.some(q=>Math.hypot(q.x-x,q.y-y)<sl))continue;sem.push({x,y,dentro:true})}
+    // puertas y caminos principales hacia el borde del mapa
+    const nP=3+Math.floor(r()*3),a0=r()*Math.PI*2;
+    for(let k=0;k<nP;k++){const a=a0+k/nP*Math.PI*2+(r()-.5)*.5;let q={x:C.x,y:C.y};for(let i=0;i<3000&&enPoligono(wall,q.x,q.y);i++)q={x:q.x+Math.cos(a)*2,y:q.y+Math.sin(a)*2};
+      if(enAgua(q.x,q.y,mt(6)))continue;const lejos=Math.hypot(CW,CH),pts=[{x:C.x,y:C.y},{x:(C.x+q.x)/2+(r()-.5)*Rw*.12,y:(C.y+q.y)/2+(r()-.5)*Rw*.12},q];
+      for(let j=1;j<=3;j++){const b=a+(r()-.5)*.5;pts.push({x:q.x+Math.cos(b)*lejos*j/3,y:q.y+Math.sin(b)*lejos*j/3})}
+      const Lc=catmull(pts,26);vias.push({L:Lc,w:Math.max(6,mt(8)),tipo:'camino'});puertas.push({x:q.x,y:q.y,ang:a,nombre:'Puerta de '+nom(L)})}
+    // arrabales a lo largo de los caminos, fuera de la muralla
+    for(const v of vias){const Lt=v.L;for(let k=0;k<Lt.length;k+=2){const p=Lt[k],d=Math.hypot(p.x-C.x,p.y-C.y);if(d<Rw*1.08||d>Rw*(1.5+.6*dens))continue;
+      for(const sg of[-1,1]){const k2=Math.min(Lt.length-1,k+1),an=Math.atan2(Lt[k2].y-p.y,Lt[k2].x-p.x),off=mt(26+r()*30),x=p.x-Math.sin(an)*off*sg,y=p.y+Math.cos(an)*off*sg;
+        if(enAgua(x,y,mt(15))||enPoligono(wall,x,y)||distPoly([...wall,wall[0]],x,y)<mt(30)||sem.some(q=>Math.hypot(q.x-x,q.y-y)<s*1.2))continue;sem.push({x,y,dentro:false})}}}
+    const celdas=voronoi(sem,caja,20),calle=Math.max(3,mt(4.5));
+    const iPlaza=sem.reduce((b,q,i)=>q.dentro&&Math.hypot(q.x-C.x,q.y-C.y)<Math.hypot(sem[b].x-C.x,sem[b].y-C.y)?i:b,0);
+    let iCat=-1,dc=1e9;sem.forEach((q,i)=>{if(i===iPlaza||!q.dentro)return;const d=Math.hypot(q.x-sem[iPlaza].x,q.y-sem[iPlaza].y);if(d<dc){dc=d;iCat=i}});
+    let iCas=-1,hc=-1e9;sem.forEach((q,i)=>{if(!q.dentro||i===iPlaza||i===iCat)return;const d=Math.hypot(q.x-C.x,q.y-C.y)/Rw+.5*fbm(nz3,q.x/CW*3,q.y/CH*3,2);if(d>hc){hc=d;iCas=i}});
+    celdas.forEach((Pc,i)=>{if(!Pc.length)return;const q=sem[i];let Pq=q.dentro?dentroDe(Pc,wall,muralla.g/2+calle):dentroDe(Pc,[{x:q.x-s*.9,y:q.y-s*.9},{x:q.x+s*.9,y:q.y-s*.9},{x:q.x+s*.9,y:q.y+s*.9},{x:q.x-s*.9,y:q.y+s*.9}]);
+      if(!Pq.length)return;const calleP=Pq;Pq=encoger(Pq,calle/2);if(!Pq.length)return;const cc=centroPol(Pq);if(enAgua(cc.x,cc.y))return;
+      const blq={P:Pq,calle:calleP,dentro:q.dentro,i};manzanas.push(blq);
+      if(i===iPlaza){blq.tipo='plaza';plazas.push(blq);return}
+      if(i===iCat){blq.tipo='catedral';return}
+      if(i===iCas){blq.tipo='castillo';castillo=blq;return}
+      if(!q.dentro&&r()<.25){blq.tipo='huerto';return}
+      blq.tipo='barrio';lotesDe(blq,mt(q.dentro?10:13)*mt(q.dentro?9:11),'casa',{huertos:q.dentro?.45:.75,no:q.dentro?null:(c)=>enPoligono(wall,c.x,c.y)||distPoly([...wall,wall[0]],c.x,c.y)<muralla.g*2})});
+    // nombres de barrios dentro de la muralla y del arrabal
+    {const nb=[...A.barrios].sort(()=>r()-.5),cand=manzanas.filter(b=>b.dentro&&b.tipo==='barrio').map(b=>({b,c:centroPol(b.P)})).filter(o=>Math.hypot(o.c.x-C.x,o.c.y-C.y)>Rw*.35).sort((a,b)=>Math.atan2(a.c.y-C.y,a.c.x-C.x)-Math.atan2(b.c.y-C.y,b.c.x-C.x));
+      const nE=Math.min(nb.length,3+Math.round(dens*3));for(let k=0;k<nE&&cand.length;k++){const o=cand[Math.floor(k*cand.length/nE)];etiquetas.push({txt:nb[k],x:o.c.x,y:o.c.y});especiales.push({tipo:'Barrio',nombre:nb[k],x:o.c.x,y:o.c.y,rasgos:'barrio dentro de la muralla'})}
+      const fuera=manzanas.filter(b=>!b.dentro&&b.tipo==='barrio');if(fuera.length>4){const o=fuera[Math.floor(fuera.length/2)],c=centroPol(o.P),n='Arrabal de '+nom(L);etiquetas.push({txt:n,x:c.x,y:c.y});especiales.push({tipo:'Barrio',nombre:n,x:c.x,y:c.y,rasgos:'casas fuera de la muralla, a lo largo del camino'})}}
+    // catedral, castillo y puestos del mercado
+    const cat=manzanas.find(b=>b.tipo==='catedral');if(cat){const c=centroPol(cat.P);let bi=0,bl=0;for(let i=0;i<cat.P.length;i++){const a=cat.P[i],b=cat.P[(i+1)%cat.P.length],l=Math.hypot(b.x-a.x,b.y-a.y);if(l>bl){bl=l;bi=i}}
+      const a=cat.P[bi],b=cat.P[(bi+1)%cat.P.length];const lc=Math.min(bl*.8,Math.max(36,mt(78)));extras.push({tipo:'catedral',x:c.x,y:c.y,ang:Math.atan2(b.y-a.y,b.x-a.x),L:lc,A:lc*.36});
+      especiales.push({tipo:amb==='nordico'?'Gran hof':'Catedral',nombre:(amb==='nordico'?'Gran Hof de ':'Catedral de ')+nombre,x:c.x,y:c.y,rasgos:'junto a la plaza del mercado'})}
+    if(plazas[0]){const p=plazas[0],c=centroPol(p.P),R=Math.sqrt(areaPol(p.P))*.32;for(let k=0;k<14;k++){const a=r()*Math.PI*2,d=R*Math.sqrt(r());extras.push({tipo:'puesto',x:c.x+Math.cos(a)*d,y:c.y+Math.sin(a)*d,ang:r()*Math.PI,l:Math.max(4,mt(3)),col:Math.floor(r()*4)})}
+      extras.push({tipo:'fuente',x:c.x,y:c.y,R:Math.max(5,mt(4))});especiales.push({tipo:'Plaza',nombre:'Plaza del Mercado',x:c.x,y:c.y,rasgos:'puestos y una fuente en el centro'})}
+    if(castillo){const c=centroPol(castillo.P);castillo.interior=encoger(castillo.P,Math.max(4,mt(5)));especiales.push({tipo:amb==='nordico'?'Salón del jarl':'Castillo',nombre:(amb==='nordico'?'Salón del Jarl de ':'Castillo de ')+nombre,x:c.x,y:c.y,rasgos:'fortaleza dentro de la muralla'});
+      if(castillo.interior.length)lotesDe({P:encoger(castillo.interior,Math.max(4,mt(6)))},mt(14)*mt(12),'casa',{soloBorde:true})}
+    for(const p of puertas)especiales.push({tipo:'Puerta',nombre:p.nombre,x:p.x,y:p.y,rasgos:'puerta de la muralla'});
+    // campos fuera
+    for(let t=0;t<900&&campos.length<140;t++){const x=r()*CW,y=r()*CH,d=Math.hypot(x-C.x,y-C.y);if(d<Rw*1.15||enAgua(x,y,mt(10)))continue;if(sem.some(q=>!q.dentro&&Math.hypot(q.x-x,q.y-y)<s*1.3))continue;
+      let an=r()*Math.PI,dv=1e9;for(const v of vias){const dd=distPoly(v.L,x,y);if(dd<dv){dv=dd;const k=v.L.reduce((bk,q,j)=>Math.hypot(q.x-x,q.y-y)<Math.hypot(v.L[bk].x-x,v.L[bk].y-y)?j:bk,0),k2=Math.min(v.L.length-1,k+1);an=Math.atan2(v.L[k2].y-v.L[Math.max(0,k2-1)].y,v.L[k2].x-v.L[Math.max(0,k2-1)].x)}}
+      const w2=Math.max(20,mt(90+r()*140)),h2=Math.max(14,mt(50+r()*90)),R=Math.max(w2,h2)*.55;if(dv<R+mt(8)||campos.some(f=>Math.hypot(f.x-x,f.y-y)<(R+f.R)*.8))continue;
+      const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>({x:x+Math.cos(an)*u*w2/2-Math.sin(an)*v*h2/2,y:y+Math.sin(an)*u*w2/2+Math.cos(an)*v*h2/2}));if(pts.some(q=>enAgua(q.x,q.y)))continue;
+      campos.push({x,y,R,P:pts,ang:an,col:Math.floor(r()*4)})}
+  }else{
+    // ---- ciudad en cuadrícula: distritos con su propia orientación, avenidas y manzanas ----
+    Rciudad=mt(cyber?(1500+1200*dens):steam?(900+1500*dens):(1300+2600*dens));
+    const nD=5+Math.floor(r()*4)+(km>3?2:0),sd=[{x:C.x,y:C.y}];
+    for(let t=0;t<600&&sd.length<nD;t++){const x=r()*CW,y=r()*CH;if(sd.some(q=>Math.hypot(q.x-x,q.y-y)<CW*.2))continue;sd.push({x,y})}
+    const dist=voronoi(sd,caja,12),th0=r()*Math.PI/2,av=Math.max(6,mt(steam?20:26)),calle=Math.max(3,mt(steam?10:cyber?9:13));
+    let iInd=-1;{let bs=-1e9;sd.forEach((q,i)=>{if(!i)return;const sc=(rio?-distPoly(rio.L,q.x,q.y)/CW:0)+(mar?.2:0)+r()*.3+Math.hypot(q.x-C.x,q.y-C.y)/CW*.6;if(sc>bs){bs=sc;iInd=i}})}
+    const distritos=[];
+    dist.forEach((Dp,di)=>{if(!Dp.length)return;const q=sd[di],rr=Math.hypot(q.x-C.x,q.y-C.y)/Rciudad,ind=di===iInd&&!cyber;
+      const th=th0+(di?(r()-.5)*(steam?.6:.4)+(r()<.18?Math.PI/4:0):0),cu=Math.cos(th),su=Math.sin(th);
+      const bx=Math.max(14,mt(ind?150:cyber&&rr<.4?110:rr<.3?85:steam?72:70)),by=Math.max(14,mt(ind?120:cyber&&rr<.4?110:rr<.3?85:steam?105:125));
+      const Din=encoger(Dp,av/2);if(!Din.length)return;const D={P:Dp,ind,rr,i:di};distritos.push(D);
+      let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const p of Din){const u=p.x*cu+p.y*su,v=-p.x*su+p.y*cu;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
+      const pu=bx+calle,pv=by+calle,ru=(r()*pu),rv=(r()*pv),xy=(u,v)=>({x:u*cu-v*su,y:u*su+v*cu});
+      for(let i=Math.floor((u0-ru)/pu)-1;i<=Math.ceil((u1-ru)/pu);i++){const ua=ru+i*pu;
+        if(i%4===0){const sg=segmentoEn(Din,xy(ua-calle/2,0),{x:-su,y:cu});if(sg)avenidas.push({a:sg[0],b:sg[1],w:av})}
+        for(let j=Math.floor((v0-rv)/pv)-1;j<=Math.ceil((v1-rv)/pv);j++){const va=rv+j*pv;
+          if(i===Math.floor((u0-ru)/pu)-1&&j%4===0){const sg=segmentoEn(Din,xy(0,va-calle/2),{x:cu,y:su});if(sg)avenidas.push({a:sg[0],b:sg[1],w:av})}
+          const e0=i%4===0?av/2:calle/2,e1=(i+1)%4===0?av/2:calle/2,f0=j%4===0?av/2:calle/2,f1=(j+1)%4===0?av/2:calle/2;
+          const Rb=[xy(ua-calle/2+e0,va-calle/2+f0),xy(ua+pu-calle/2-e1,va-calle/2+f0),xy(ua+pu-calle/2-e1,va+pv-calle/2-f1),xy(ua-calle/2+e0,va+pv-calle/2-f1)];
+          const Pb=dentroDe(Rb,Din);if(!Pb.length||areaPol(Pb)<bx*by*.12)continue;const c=centroPol(Pb);if(enAgua(c.x,c.y))continue;
+          const dC=Math.hypot(c.x-C.x,c.y-C.y)/Rciudad+.22*fbm(nz,c.x/CW*3,c.y/CH*3,3);manzanas.push({P:Pb,calle:Pb,D,dC,ind})}}
+      for(let k=0;k<Dp.length;k++){const a=Dp[k],b=Dp[(k+1)%Dp.length];avenidas.push({a,b,w:av,borde:true})}});
+    // autopista (moderno, cyberpunk, apocalíptico) y ferrocarril (steampunk, moderno)
+    if(mod||cyber||apoc){const Rr=Rciudad*(cyber?.42:.58),pts=[];if(Rr<Math.min(CW,CH)*.42){const n=10;for(let k=0;k<=n;k++){const a=k/n*Math.PI*2,f=1+.12*fbm(nz2,Math.cos(a)+4,Math.sin(a)+4,2);pts.push({x:C.x+Math.cos(a)*Rr*f,y:C.y+Math.sin(a)*Rr*f*.9})}}
+      else{const a=r()*Math.PI;for(const t of[-1.3,-.6,0,.6,1.3])pts.push({x:C.x+Math.cos(a)*t*CW*.6+(r()-.5)*mt(300)+Math.sin(a)*Rciudad*.25,y:C.y+Math.sin(a)*t*CW*.6+(r()-.5)*mt(300)-Math.cos(a)*Rciudad*.25})}
+      vias.push({L:catmull(pts,30),w:Math.max(10,mt(34)),tipo:'autopista'})}
+    if(steam||mod){const a=r()*Math.PI,o=mt(120+r()*200)*(r()<.5?1:-1),p={x:C.x-Math.sin(a)*o,y:C.y+Math.cos(a)*o},pts=[];for(const t of[-1.4,-.7,0,.7,1.4])pts.push({x:p.x+Math.cos(a)*t*CW*.6+(r()-.5)*mt(120),y:p.y+Math.sin(a)*t*CW*.6+(r()-.5)*mt(120)});
+      const Lf=catmull(pts,40);vias.push({L:Lf,w:Math.max(6,mt(14)),tipo:'tren'});let bk=0;Lf.forEach((q,k)=>{if(Math.hypot(q.x-C.x,q.y-C.y)<Math.hypot(Lf[bk].x-C.x,Lf[bk].y-C.y))bk=k});
+      const k2=Math.min(Lf.length-1,bk+1),an=Math.atan2(Lf[k2].y-Lf[bk].y,Lf[k2].x-Lf[bk].x),sg=r()<.5?1:-1,off=mt(14)/2+Math.max(10,mt(28)),ex={x:Lf[bk].x-Math.sin(an)*off*sg,y:Lf[bk].y+Math.cos(an)*off*sg};
+      if(!enAgua(ex.x,ex.y,mt(30))){extras.push({tipo:'estacion',x:ex.x,y:ex.y,ang:an,L:Math.max(30,mt(steam?140:120)),A:Math.max(14,mt(40))});especiales.push({tipo:'Estación',nombre:(steam?'Estación Central de ':'Estación de ')+nombre,x:ex.x,y:ex.y,rasgos:'junto a la vía del tren'})}}
+    if(cyber){const a=r()*Math.PI,pts=[];for(const t of[-1.4,-.7,0,.7,1.4])pts.push({x:C.x+Math.cos(a+.3*t)*t*CW*.6,y:C.y+Math.sin(a+.3*t)*t*CW*.6});vias.push({L:catmull(pts,40),w:Math.max(5,mt(10)),tipo:'maglev',elevada:true})}
+    // tipo de cada manzana
+    const nPar=[];let cen=null;
+    for(const b of manzanas){const c=centroPol(b.P),d=b.dC,ca=Math.hypot(c.x-C.x,c.y-C.y);if(!cen||ca<Math.hypot(centroPol(cen.P).x-C.x,centroPol(cen.P).y-C.y))cen=b;
+      if(sacar(c.x,c.y,-Math.sqrt(areaPol(b.P))*.2)){b.tipo='nada';continue}
+      if(d>1.35&&!cyber){b.tipo=fbm(nz2,c.x/CW*4,c.y/CH*4,3)>.05?'bosque':'campo';continue}
+      if(d>1&&!cyber){b.tipo=r()<.6?'casas':r()<.5?'campo':'parque';continue}
+      if(b.ind){b.tipo=steam?'fabrica':'nave';continue}
+      const q=r();
+      if(q<(cyber?.02:.07)){b.tipo='parque';nPar.push(b);continue}
+      if(mod&&q<.1&&d<.6){b.tipo='aparcamiento';continue}
+      b.tipo=cyber?(d<.42?'mega':'colmena'):steam?(d<.3?'centro':(rio&&distPoly(rio.L,c.x,c.y)<mt(260)&&r()<.5)?'fabrica':'hileras'):(d<.24?'torres':d<.62?'bloques':'casas')}
+    if(cen){cen.tipo=cyber?'arcologia':steam?'ayuntamiento':mod?'parque':'bastion';if(mod){nPar.push(cen);cen.central=true}}
+    if(mod){const out=manzanas.filter(b=>b.tipo==='casas'||b.tipo==='bloques').sort((a,b)=>Math.abs(a.dC-.75)-Math.abs(b.dC-.75));const est=out.find(b=>areaPol(b.P)>mt(110)*mt(110)*.8);if(est){est.tipo='estadio';const c=centroPol(est.P);especiales.push({tipo:'Estadio',nombre:'Estadio '+nom(L),x:c.x,y:c.y,rasgos:'gradas alrededor de un campo de juego'})}
+      const uni=manzanas.find(b=>b.tipo==='bloques'&&b.dC>.35&&b.dC<.6&&areaPol(b.P)>mt(80)*mt(80));if(uni){uni.tipo='campus';const c=centroPol(uni.P);especiales.push({tipo:'Universidad',nombre:'Universidad de '+nombre,x:c.x,y:c.y,rasgos:'campus con jardines'})}}
+    if(steam){const tm=manzanas.filter(b=>b.tipo==='hileras'&&b.dC<.5)[0];if(tm){tm.tipo='plaza';const c=centroPol(tm.P);extras.push({tipo:'torreamarre',x:c.x,y:c.y,R:Math.max(6,mt(8))});especiales.push({tipo:'Torre de amarre',nombre:'Torre de amarre de '+nombre,x:c.x,y:c.y,rasgos:'mástil para dirigibles en una plaza'})}}
+    if(apoc){const cr=manzanas.filter(b=>b.dC<.5);for(let k=0;k<3+Math.floor(r()*4);k++){const b=cr[Math.floor(r()*cr.length)];if(!b)break;const c=centroPol(b.P);extras.push({tipo:'crater',x:c.x+(r()-.5)*mt(40),y:c.y+(r()-.5)*mt(40),R:Math.max(14,mt(30+r()*60))})}}
+    // parcelas y edificios
+    for(const b of manzanas){const t=b.tipo,s2=v=>mt(v)*mt(v);
+      if(t==='torres')lotesDe(b,s2(48),'torre');else if(t==='bloques')lotesDe(b,s2(20),'bloque',{soloBorde:true});else if(t==='casas')lotesDe(b,s2(22),'chalet');
+      else if(t==='hileras')lotesDe(b,s2(11),'hilera',{soloBorde:true});else if(t==='centro')lotesDe(b,s2(18),'bloque',{soloBorde:true});
+      else if(t==='fabrica'||t==='nave')lotesDe(b,s2(55),t);else if(t==='mega')lotesDe(b,s2(62),'mega');else if(t==='colmena')lotesDe(b,s2(17),'colmena');
+      else if(t==='bastion')lotesDe(b,s2(20),'bloque',{soloBorde:true});else if(t==='ayuntamiento'||t==='campus')lotesDe(b,s2(30),'bloque',{soloBorde:true})}
+    if(apoc){const bas=manzanas.filter(m2=>m2.tipo==='bastion'||(m2.dC<.3&&m2.tipo!=='nada'));for(const l of lotes){l.ruina=!bas.includes(l.blq)&&r()<.62;l.quemada=r()<.3}
+      const c=cen?centroPol(cen.P):C;especiales.push({tipo:'Bastión',nombre:'El Bastión',x:c.x,y:c.y,rasgos:'refugio amurallado con contenedores en el centro de las ruinas'})}
+    if(cyber){if(cen){const c=centroPol(cen.P),R=Math.min(CH*.16,Math.max(40,mt(150)));w0.arco={x:c.x,y:c.y,R};for(let i=lotes.length-1;i>=0;i--)if(Math.hypot(lotes[i].c.x-c.x,lotes[i].c.y-c.y)<R*1.15)lotes.splice(i,1)}
+      const corps=[...CORPS].sort(()=>rN()-.5),tor=lotes.filter(l=>l.tipo==='mega').sort((a,b)=>areaPol(b.P)-areaPol(a.P)).slice(0,4);tor.forEach((l,k)=>{l.corp=corps[k];especiales.push({tipo:'Torre corporativa',nombre:'Torre '+l.corp,x:l.c.x,y:l.c.y,rasgos:'rascacielos de una corporación'})})
+      if(cen){const c=centroPol(cen.P);especiales.unshift({tipo:'Arcología',nombre:'Arcología de '+nombre,x:c.x,y:c.y,rasgos:'megaestructura escalonada en el centro'})}
+      const mk=manzanas.find(b=>b.tipo==='colmena'&&b.dC>.5);if(mk){mk.tipo='mercado';const c=centroPol(mk.P);especiales.push({tipo:'Mercado nocturno',nombre:'Mercado Nocturno',x:c.x,y:c.y,rasgos:'puestos bajo carteles de neón'});for(let k=0;k<30;k++){const a=r()*Math.PI*2,d=Math.sqrt(areaPol(mk.P))*.3*Math.sqrt(r());extras.push({tipo:'puesto',x:c.x+Math.cos(a)*d,y:c.y+Math.sin(a)*d,ang:r()*Math.PI,l:Math.max(4,mt(3)),col:Math.floor(r()*4),neon:true})}}
+      vias.filter(v=>v.tipo==='maglev').forEach(()=>especiales.push({tipo:'Maglev',nombre:'Línea Maglev 1',x:C.x,y:C.y,rasgos:'tren elevado que cruza la ciudad'}))}
+    if(steam){const fs=lotes.filter(l=>l.tipo==='fabrica');fs.forEach((l,k)=>{l.chim=r()<.8;if(k<3)especiales.push({tipo:'Fábrica',nombre:'Fábrica '+pick(['de Calderas ','de Hilaturas ','de Engranajes ','Metalúrgica '],rN)+nom(L),x:l.c.x,y:l.c.y,rasgos:'naves con chimeneas humeantes'})});
+      if(cen){const c=centroPol(cen.P);especiales.unshift({tipo:'Ayuntamiento',nombre:'Ayuntamiento de '+nombre,x:c.x,y:c.y,rasgos:'edificio con torre del reloj'})}}
+    if(mod&&cen){const c=centroPol(cen.P);especiales.unshift({tipo:'Parque',nombre:'Parque Central',x:c.x,y:c.y,rasgos:'el gran parque del centro'})}
+    // nombres de distritos
+    const nb=[...A.barrios],usados=new Set();distritos.sort((a,b)=>a.rr-b.rr).forEach((D,k)=>{const c=centroPol(D.P);if(c.x<80||c.y<80||c.x>CW-80||c.y>CH-80||enAgua(c.x,c.y)||D.rr>1.25&&!cyber)return;
+      let n=D.ind?(steam?'Distrito Fabril':cyber?'Puerto Franco':mod?'Polígono Industrial':'Los Escombros'):k===0?nb[0]:nb[1+((k*3)%(nb.length-1))];if(usados.has(n))n=nb.find(x=>!usados.has(x))||(D.ind?n:'Barrio de '+nom(L));usados.add(n);etiquetas.push({txt:n,x:c.x,y:c.y});especiales.push({tipo:'Barrio',nombre:n,x:c.x,y:c.y,rasgos:D.ind?'naves y almacenes':'barrio de '+nombre})});
+    if(mar&&!apoc){const pz=[];for(let k=0;k<mar.pts.length;k+=2){const q=mar.pts[k];if(q.x<0||q.y<0||q.x>CW||q.y>CH)continue;if(Math.hypot(q.x-C.x,q.y-C.y)<Rciudad*1.05)pz.push(q)}
+      for(let k=0;k<pz.length;k+=Math.max(1,Math.round(mt(90)/(CW/50)))){const q=pz[k],q2=pz[Math.min(pz.length-1,k+1)];if(!q2||q2===q)continue;const an=Math.atan2(q2.y-q.y,q2.x-q.x),nx=-Math.sin(an),ny=Math.cos(an),s0=enMar(q.x+nx*20,q.y+ny*20)?1:-1;
+        extras.push({tipo:'muelle',x:q.x,y:q.y,ang:Math.atan2(ny*s0,nx*s0),largo:Math.max(20,mt(75)),w:Math.max(5,mt(10))})}
+      if(pz.length)especiales.push({tipo:'Puerto',nombre:'Puerto de '+nombre,x:pz[pz.length>>1].x,y:pz[pz.length>>1].y,rasgos:steam?'muelles con barcos de vapor':cyber?'puerto franco con cargueros':'muelles con grúas y cargueros'})}
+  }
+  // muelles medievales junto al agua
+  if(med&&(mar||rio)){const L0=mar?mar.pts:rio.L;let n=0;for(let k=0;k<L0.length&&n<10;k+=3){const q=L0[k];const d=Math.hypot(q.x-C.x,q.y-C.y);if(d>Rciudad*1.25||d<Rciudad*.5)continue;const q2=L0[Math.min(L0.length-1,k+1)],an=Math.atan2(q2.y-q.y,q2.x-q.x);
+    if(mar){const nx=-Math.sin(an),ny=Math.cos(an),s0=enMar(q.x+nx*20,q.y+ny*20)?1:-1;extras.push({tipo:'muelle',x:q.x,y:q.y,ang:Math.atan2(ny*s0,nx*s0),largo:Math.max(18,mt(50)),w:Math.max(5,mt(7))});n++}}
+    if(n)especiales.push({tipo:'Puerto',nombre:'Puerto de '+nombre,x:C.x,y:C.y,rasgos:'muelles de madera con barcos'})}
+  // árboles en parques, huertos y bosques
+  const arboles=[];const plantar=(Pp,dd,R)=>{const bb=Pp.reduce((o,p)=>({x0:Math.min(o.x0,p.x),y0:Math.min(o.y0,p.y),x1:Math.max(o.x1,p.x),y1:Math.max(o.y1,p.y)}),{x0:1e9,y0:1e9,x1:-1e9,y1:-1e9});
+    const st=Math.max(4,R*2.2/Math.sqrt(dd));for(let y=bb.y0;y<bb.y1;y+=st)for(let x=bb.x0;x<bb.x1;x+=st){const X=x+(r()-.5)*st,Y=y+(r()-.5)*st;if(enPoligono(Pp,X,Y)&&!enAgua(X,Y,R)&&!sacar(X,Y,R))arboles.push({x:X,y:Y,R:R*(.7+r()*.6),v:r(),muerto:apoc&&r()<.6})}};
+  for(const b of manzanas){if(b.tipo==='parque'||b.tipo==='campus'){const Q=encoger(b.P,Math.max(2,mt(4)));plantar(Q.length?Q:b.P,b.central?.5:.35,Math.max(3,mt(5)))}else if(b.tipo==='bosque')plantar(b.P,.9,Math.max(3,mt(6)));else if(b.tipo==='huerto')plantar(b.P,.4,Math.max(3,mt(4)))}
+  if(med){const R=Math.max(3,mt(6));for(let t=0;t<2600;t++){const x=r()*CW,y=r()*CH;if(fbm(nz2,x/CW*3,y/CH*3,3)<.12+.25*(1-ll*.5))continue;if(Math.hypot(x-C.x,y-C.y)<Rciudad*1.2||enAgua(x,y,R)||sacar(x,y,R)||campos.some(f=>enPoligono(f.P,x,y)))continue;arboles.push({x,y,R:R*(.7+r()*.6),v:r()})}}
+  // población y lista de lugares
+  const nl=lotes.length,pob=Math.round(nl*(amb==='nordico'?5:med?7:steam?14:mod?18:cyber?45:1.2)/10)*10;
+  const towns=[{nombre,tipo:'Ciudad',tipoTxt:A.tipo,pob,rasgos:[nl+' edificios',rio?'a orillas del '+rioN:mar?'junto al mar':'tierra adentro',muralla?'murallas con '+puertas.length+' puertas':'',`lengua ${L.n}`].filter(Boolean)}];
+  const riosN=rio?[{nombre:rioN}]:[],rasgos=[];if(mar)rasgos.push({tipo:'mar',txt:(mar.tipo==='isla'?'Mar de ':'Bahía de ')+nom(L)});
+  const titulo=(cyber?'':apoc?'Ruinas de ':'')+nombre;
+  return{P,amb,esc:'ciudad',ciudad:true,mpp,mt,cl,ll,m,ag,dens,nz,nz2,nz3,mar,rio,rioN,C,Rciudad,manzanas,lotes,muralla,puertas,castillo,vias,avenidas,campos,plazas,extras,arboles,etiquetas,
+    towns,especiales,ruinas:[],rasgos,riosN,estados:null,B:[],titulo,enAgua,...w0,ms:Math.round(performance.now()-t0)}}
+
+function dibujarCiudad(w,estilo,capas){
+  const t0=performance.now(),S=ESTILOS[estilo],{mt,cl,ll,m}=w,amb=w.amb,med=amb==='fantasia'||amb==='nordico',steam=amb==='steampunk',mod=amb==='moderno',cyber=amb==='cyberpunk',apoc=amb==='apocaliptico',nord=amb==='nordico';
+  const perg=estilo==='pergamino',noche=estilo==='noche';
+  const tAmb=c=>apoc?mix(ceniza(c,.5),[140,124,100],.12):steam?mix(ceniza(c,.2),[124,112,98],.1):cyber?mix(ceniza(c,.35),[40,44,70],.18):nord?mix(c,[200,212,222],.06):c;
+  const tone=c=>{c=tAmb(c);return perg?mix([236,224,190],c,.22):noche?mix([22,30,40],c,.32):c};
+  const css=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+  const tinta=perg?'#3a2817':noche?'rgba(205,222,236,.6)':'rgba(38,30,22,.75)',sombra=perg?'rgba(80,60,30,.2)':noche?'rgba(0,0,0,.4)':'rgba(20,24,30,.3)';
+  const sdx=Math.max(1.5,mt(1.2)),sdy=Math.max(1.5,mt(1.2));
+  ctx.setLineDash([]);ctx.lineCap='round';ctx.lineJoin='round';try{ctx.letterSpacing='0px'}catch(e){}
+  const pol=(P2)=>{ctx.beginPath();P2.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath()};
+  const trazar=L=>{ctx.beginPath();L.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y))};
+  // suelo
+  const nieve=clamp((-cl-.45)/.35,0,1),desierto=clamp((cl-.55)/.35,0,1)*clamp(.6-ll,0,1);
+  let base=cl<0?mix([116,160,78],[150,156,128],clamp(-cl/.6,0,1)):mix([116,160,78],[186,170,104],clamp(cl/.7,0,1));base=mix(base,nieve>.3?[230,236,242]:base,nieve);if(ll<0)base=mix(base,[180,166,98],-ll*.5);if(desierto>.3)base=mix(base,[224,198,138],desierto);
+  if(apoc)base=mix(base,[150,138,110],.4);if(cyber)base=mix(base,[70,74,70],.55);
+  const LW=320,LH=180,S4=CW/LW,img=new ImageData(LW,LH),d=img.data,amp=.5+5*m;
+  for(let j=0;j<LH;j++)for(let i=0;i<LW;i++){const x=i/LW,y=j/LH*.5625,n=fbm(w.nz,x*6,y*6,4),h=fbm(w.nz3,x*2.6+7,y*2.6+7,4)*amp,h2=fbm(w.nz3,(x+.004)*2.6+7,(y+.004)*2.6+7,4)*amp;
+    let c=mix(base,mix(base,[214,222,150],.4),sstep(.05,.45,n)*.5);c=mix(c,mix(base,[50,90,46],.42),sstep(-.05,-.45,n)*.45);const s=clamp(1+(h-h2)*30,.75,1.22);c=tone(c);const k=(j*LW+i)*4;d[k]=c[0]*s;d[k+1]=c[1]*s;d[k+2]=c[2]*s;d[k+3]=255}
+  const off=document.createElement('canvas');off.width=LW;off.height=LH;off.getContext('2d').putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,CW,CH);
+  // campos
+  for(const f of w.campos){pol(f.P);const col=[[206,178,96],[132,170,86],[146,112,78],[176,190,100]][f.col];ctx.fillStyle=css(tone(col),.85);ctx.fill();ctx.save();pol(f.P);ctx.clip();ctx.translate(f.x,f.y);ctx.rotate(f.ang);ctx.strokeStyle=css(tone(mix(col,[60,50,30],.25)),.6);ctx.lineWidth=1;const sp=Math.max(3,mt(5));for(let y=-f.R;y<f.R;y+=sp){ctx.beginPath();ctx.moveTo(-f.R*1.5,y);ctx.lineTo(f.R*1.5,y);ctx.stroke()}ctx.restore();pol(f.P);ctx.strokeStyle=css(tone([110,90,60]),.5);ctx.lineWidth=1;ctx.stroke()}
+  for(const b of w.manzanas)if(b.tipo==='campo'){pol(b.P);ctx.fillStyle=css(tone([[206,178,96],[132,170,86],[176,190,100]][Math.floor(Math.abs(b.P[0].x*7))%3]),.7);ctx.fill()}
+  // calles (lo que queda entre manzanas)
+  const asfalto=tone(med?(nord?[150,136,110]:[190,176,150]):steam?[150,140,126]:cyber?[48,50,60]:apoc?[120,116,110]:[118,120,126]);
+  const acera=tone(med?[214,200,172]:steam?[178,170,156]:cyber?[70,72,84]:apoc?[146,140,130]:[196,196,192]);
+  const urb=w.manzanas.filter(b=>!['campo','bosque','nada'].includes(b.tipo));
+  ctx.fillStyle=css(asfalto);ctx.strokeStyle=css(asfalto);for(const b of urb){pol(b.calle);ctx.lineWidth=Math.max(4,mt(med?6:14));ctx.stroke();ctx.fill()}
+  // avenidas (debajo del agua: al cruzar un río llevan puente)
+  const avCol=tone(med?[200,186,156]:steam?[160,150,136]:cyber?[56,58,70]:apoc?[126,120,112]:[104,106,112]);
+  if(!med){ctx.strokeStyle=css(avCol);ctx.lineCap='butt';for(const a of w.avenidas){ctx.lineWidth=a.w;ctx.beginPath();ctx.moveTo(a.a.x,a.a.y);ctx.lineTo(a.b.x,a.b.y);ctx.stroke()}
+    if(!cyber&&!apoc){ctx.strokeStyle=css(tone([236,232,210]),.55);ctx.lineWidth=Math.max(.8,mt(.6));ctx.setLineDash([Math.max(3,mt(4)),Math.max(3,mt(5))]);for(const a of w.avenidas){ctx.beginPath();ctx.moveTo(a.a.x,a.a.y);ctx.lineTo(a.b.x,a.b.y);ctx.stroke()}ctx.setLineDash([])}ctx.lineCap='round'}
+  // agua
+  const agua=tone(apoc?[100,116,76]:cyber?[40,70,90]:steam?[84,120,142]:[72,132,188]),aguaH=tone(apoc?[74,90,56]:cyber?[24,46,64]:steam?[58,90,116]:[48,98,160]),muro=tone(med?[150,140,120]:[150,150,150]);
+  if(w.rio){trazar(w.rio.L);ctx.strokeStyle=css(muro);ctx.lineWidth=w.rio.w+Math.max(4,mt(5));ctx.stroke();trazar(w.rio.L);ctx.strokeStyle=css(agua);ctx.lineWidth=w.rio.w;ctx.stroke();trazar(w.rio.L);ctx.strokeStyle=css(aguaH,.5);ctx.lineWidth=w.rio.w*.45;ctx.stroke()}
+  if(w.mar){const pts=w.mar.pts,isla=w.mar.tipo==='isla',cam=()=>{ctx.beginPath();if(isla)ctx.rect(-400,-400,CW+800,CH+800);pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath()};
+    ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(isla)ctx.closePath();ctx.strokeStyle=css(tone(med?[224,206,160]:[160,156,150]));ctx.lineWidth=Math.max(8,mt(12));ctx.stroke();
+    cam();ctx.fillStyle=css(agua);ctx.fill(isla?'evenodd':'nonzero');ctx.save();cam();ctx.clip(isla?'evenodd':'nonzero');for(let k=4;k>=1;k--){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=css(mix(agua,aguaH,k/5));ctx.lineWidth=k*Math.max(16,mt(40));ctx.stroke()}ctx.restore()}
+  // manzanas: suelo, parques y plazas
+  for(const b of urb){pol(b.P);const t=b.tipo;
+    ctx.fillStyle=css(t==='parque'||t==='campus'?tone(apoc?[120,124,80]:cyber?[54,70,58]:[110,160,84]):t==='plaza'||t==='catedral'?tone(med?[206,190,160]:[196,190,180]):t==='huerto'?tone([120,150,80]):t==='aparcamiento'?tone([132,134,140]):t==='castillo'?tone([176,170,156]):t==='casas'?tone([130,168,96]):t==='estadio'?tone([110,150,84]):b.patio?tone(med||steam?[172,160,132]:cyber?[58,60,72]:apoc?[128,124,104]:[156,172,128]):acera);ctx.fill();
+    if(t==='aparcamiento'){ctx.save();pol(b.P);ctx.clip();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;const c=centroPol(b.P),R=Math.sqrt(areaPol(b.P));for(let x=-R;x<R;x+=Math.max(3,mt(3))){ctx.beginPath();ctx.moveTo(c.x+x,c.y-R);ctx.lineTo(c.x+x,c.y+R);ctx.stroke()}ctx.restore()}
+    if(t==='parque'||t==='campus'){ctx.save();pol(b.P);ctx.clip();const c=centroPol(b.P);ctx.strokeStyle=css(tone([214,200,170]));ctx.lineWidth=Math.max(2,mt(4));ctx.beginPath();b.P.forEach(p=>{ctx.moveTo(c.x,c.y);ctx.lineTo(p.x,p.y)});ctx.stroke();if(b.central){ctx.beginPath();ctx.ellipse(c.x,c.y,Math.sqrt(areaPol(b.P))*.16,Math.sqrt(areaPol(b.P))*.1,.4,0,Math.PI*2);ctx.fillStyle=css(agua);ctx.fill()}ctx.restore()}
+    if(t==='estadio'){const c=centroPol(b.P),R=Math.sqrt(areaPol(b.P))*.36;ctx.beginPath();ctx.ellipse(c.x,c.y,R,R*.72,0,0,Math.PI*2);ctx.fillStyle=css(tone([200,200,206]));ctx.fill();ctx.strokeStyle=tinta;ctx.lineWidth=1;ctx.stroke();ctx.beginPath();ctx.ellipse(c.x,c.y,R*.66,R*.44,0,0,Math.PI*2);ctx.fillStyle=css(tone([86,150,70]));ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.stroke();ctx.beginPath();ctx.moveTo(c.x,c.y-R*.44);ctx.lineTo(c.x,c.y+R*.44);ctx.stroke()}
+    if(t==='bastion'){pol(b.P);ctx.strokeStyle=css(tone([150,84,52]));ctx.lineWidth=Math.max(4,mt(5));ctx.setLineDash([Math.max(6,mt(8)),Math.max(2,mt(1.5))]);ctx.stroke();ctx.setLineDash([])}}
+  for(const b of urb)for(const h of b.huertos||[]){const Q=encoger(h,Math.max(.5,mt(.6)));if(Q.length<3)continue;pol(Q);ctx.fillStyle=css(tone(nord?[110,128,84]:[122,150,86]),.95);ctx.fill();ctx.strokeStyle=css(tone([96,82,60]),.6);ctx.lineWidth=Math.max(.6,mt(.4));ctx.stroke()}
+  // el agua otra vez encima del suelo de las manzanas
+  if(w.rio){trazar(w.rio.L);ctx.strokeStyle=css(muro);ctx.lineWidth=w.rio.w+Math.max(4,mt(5));ctx.stroke();trazar(w.rio.L);ctx.strokeStyle=css(agua);ctx.lineWidth=w.rio.w;ctx.stroke();trazar(w.rio.L);ctx.strokeStyle=css(aguaH,.5);ctx.lineWidth=w.rio.w*.45;ctx.stroke()}
+  for(const p of w.plazas){pol(p.P);ctx.fillStyle=css(tone(med?[214,200,170]:[200,194,182]));ctx.fill();ctx.save();pol(p.P);ctx.clip();ctx.strokeStyle=css(tone([180,166,138]),.5);ctx.lineWidth=1;const c=centroPol(p.P),R=Math.sqrt(areaPol(p.P));for(let x=-R;x<R;x+=Math.max(3,mt(2.5))){ctx.beginPath();ctx.moveTo(c.x+x,c.y-R);ctx.lineTo(c.x+x+R*.2,c.y+R);ctx.stroke()}ctx.restore()}
+  if(w.castillo){const P2=w.castillo.P;pol(P2);ctx.fillStyle=css(tone([150,144,132]));ctx.fill();if(w.castillo.interior.length){pol(w.castillo.interior);ctx.fillStyle=css(tone([190,180,160]));ctx.fill()}
+    pol(P2);ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(4,mt(3.4))+2;ctx.stroke();ctx.strokeStyle=css(tone([176,170,158]));ctx.lineWidth=Math.max(4,mt(3.4));ctx.stroke();
+    for(const p of P2){ctx.beginPath();ctx.arc(p.x,p.y,Math.max(4,mt(5)),0,Math.PI*2);ctx.fillStyle=css(tone([170,164,150]));ctx.fill();ctx.strokeStyle=tinta;ctx.lineWidth=1.2;ctx.stroke()}
+    const c=centroPol(P2),k=Math.max(8,mt(16));ctx.fillStyle=sombra;ctx.fillRect(c.x-k/2+sdx*3,c.y-k/2+sdy*3,k,k);ctx.fillStyle=css(tone([160,154,142]));ctx.fillRect(c.x-k/2,c.y-k/2,k,k);ctx.strokeStyle=tinta;ctx.lineWidth=1.5;ctx.strokeRect(c.x-k/2,c.y-k/2,k,k)}
+  // edificios
+  const T=AMB_CIUDAD[amb].techos;const alto=l=>l.tipo==='torre'?mt(60+180*(1-Math.min(1,l.blq.dC||0)/.3)):l.tipo==='mega'?mt(220):l.tipo==='colmena'?mt(25+((Math.abs(l.c.x)*13)%40)):l.tipo==='bloque'?mt(16):l.tipo==='nave'||l.tipo==='fabrica'?mt(10):mt(7);
+  const edif=[];for(const l of w.lotes){const gap=l.tipo==='chalet'?Math.max(1.5,Math.sqrt(areaPol(l.P))*.28):l.tipo==='torre'||l.tipo==='mega'?Math.max(2,mt(5)):l.tipo==='nave'||l.tipo==='fabrica'?Math.max(1.5,mt(5)):Math.max(.6,mt(.7));
+    const B=encoger(l.P,gap);if(B.length<3||areaPol(B)<4)continue;edif.push({l,B,h:alto(l),col:T[Math.floor(Math.abs(l.c.x*7+l.c.y*3))%T.length]})}
+  {const sc=document.createElement('canvas');sc.width=CW;sc.height=CH;const g2=sc.getContext('2d');g2.fillStyle='#000';
+    for(const e of edif){if(e.l.ruina)continue;const k=Math.min(e.h*.35,mt(80)),n=e.h<mt(20)?1:Math.max(1,Math.min(10,Math.round(k/2)));for(let q=1;q<=n;q++){const dx=sdx*.6+k*q/n,dy=sdy*.6+k*q/n;g2.beginPath();e.B.forEach((p,i)=>i?g2.lineTo(p.x+dx,p.y+dy):g2.moveTo(p.x+dx,p.y+dy));g2.closePath();g2.fill()}}
+    ctx.save();ctx.globalAlpha=perg?.16:noche?.4:.26;ctx.drawImage(sc,0,0);ctx.restore()}
+  const ladrillo=tone([150,72,54]);
+  for(const e of edif){const {l,B}=e,c=centroPol(B);let col=tone(e.col);
+    if(l.ruina){pol(B);ctx.fillStyle=css(tone(l.quemada?[70,62,56]:[150,140,124]));ctx.fill();const rr=mulberry(Math.floor(c.x*13+c.y));for(let k=0;k<Math.min(12,Math.round(areaPol(B)/40));k++){const R=Math.max(1,Math.sqrt(areaPol(B))*.12*rr());ctx.beginPath();ctx.arc(c.x+(rr()-.5)*Math.sqrt(areaPol(B))*.7,c.y+(rr()-.5)*Math.sqrt(areaPol(B))*.7,R,0,Math.PI*2);ctx.fillStyle=css(tone([176,168,154]));ctx.fill()}pol(B);ctx.strokeStyle=tinta;ctx.lineWidth=.8;ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([]);continue}
+    if(l.tipo==='fabrica'){col=ladrillo}
+    if(l.tipo==='torre'||l.tipo==='mega'||l.tipo==='colmena'||l.tipo==='bloque'&&!med&&!steam||l.tipo==='nave'){
+      pol(B);ctx.fillStyle=css(col);ctx.fill();const I=encoger(B,Math.max(1,Math.sqrt(areaPol(B))*.08));if(I.length){pol(I);ctx.fillStyle=css(mix(col,[255,255,255],.12));ctx.fill()}
+      if((l.tipo==='torre'||l.tipo==='mega')&&I.length){const rr=mulberry(Math.floor(c.x+c.y*7));for(let k=0;k<3;k++){const s2=Math.max(2,mt(4));ctx.fillStyle=css(mix(col,[60,60,60],.3));ctx.fillRect(c.x+(rr()-.5)*Math.sqrt(areaPol(I))*.5-s2/2,c.y+(rr()-.5)*Math.sqrt(areaPol(I))*.5-s2/2,s2,s2)}}
+      if(cyber&&(l.tipo!=='colmena'||Math.floor(Math.abs(c.x*7+c.y*13))%6===0)){pol(B);ctx.strokeStyle=['rgba(255,60,200,.85)','rgba(40,230,255,.85)','rgba(255,200,40,.8)'][Math.floor(Math.abs(c.x*3+c.y))%3];ctx.lineWidth=Math.max(1,mt(l.tipo==='mega'?1.8:.8));ctx.stroke()}
+      else{pol(B);ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(.6,mt(.4));ctx.stroke()}continue}
+    // tejado a dos aguas: mitad clara y mitad oscura según el lado largo
+    let bi=0,bl=0;for(let i=0;i<B.length;i++){const a=B[i],b=B[(i+1)%B.length],L2=Math.hypot(b.x-a.x,b.y-a.y);if(L2>bl){bl=L2;bi=i}}
+    const a=B[bi],b2=B[(bi+1)%B.length],ux=(b2.x-a.x)/bl,uy=(b2.y-a.y)/bl,nx=-uy,ny=ux,k0=nx*c.x+ny*c.y;
+    const h1=cortar(B,nx,ny,k0),h2=cortar(B,-nx,-ny,-k0);if(h1.length>=3){pol(h1);ctx.fillStyle=css(mix(col,[255,255,255],.12));ctx.fill()}if(h2.length>=3){pol(h2);ctx.fillStyle=css(mix(col,[0,0,0],.16));ctx.fill()}
+    if(l.tipo==='fabrica'){ctx.save();pol(B);ctx.clip();ctx.strokeStyle=css(tone([210,224,232]),.7);ctx.lineWidth=Math.max(1,mt(2));for(let s=-bl;s<bl;s+=Math.max(4,mt(9))){ctx.beginPath();ctx.moveTo(c.x+ux*s-nx*bl,c.y+uy*s-ny*bl);ctx.lineTo(c.x+ux*s+nx*bl,c.y+uy*s+ny*bl);ctx.stroke()}ctx.restore()}
+    pol(B);ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(.5,mt(.35));ctx.stroke()}
+  // arcología (cyberpunk), encima de todo lo que la rodea
+  if(w.arco){const c=w.arco,R=w.arco.R;for(let k=0;k<5;k++){const rr=R*(1-k*.18);ctx.beginPath();for(let q=0;q<6;q++){const a=q/6*Math.PI*2+.3;q?ctx.lineTo(c.x+Math.cos(a)*rr,c.y+Math.sin(a)*rr):ctx.moveTo(c.x+Math.cos(a)*rr,c.y+Math.sin(a)*rr)}ctx.closePath();
+      if(!k){ctx.save();ctx.translate(sdx*8,sdy*8);ctx.fillStyle=sombra;ctx.fill();ctx.restore()}ctx.fillStyle=css(tone(mix([50,56,72],[120,128,150],k/5)));ctx.fill();ctx.strokeStyle=k%2?'rgba(255,60,200,.75)':'rgba(40,230,255,.75)';ctx.lineWidth=Math.max(1.5,mt(1.6));ctx.stroke()}}
+  // muralla, puertas
+  if(w.muralla){const P2=w.muralla.P,g=w.muralla.g,piedra=tone(nord?[132,104,70]:[178,170,154]),tramos=[];let tr=[];
+    for(let i=0;i<=P2.length;i++){const a=P2[i%P2.length],b=P2[(i+1)%P2.length],n=Math.max(2,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/6));if(i===P2.length)break;
+      for(let k=0;k<n;k++){const x=a.x+(b.x-a.x)*k/n,y=a.y+(b.y-a.y)*k/n;if(w.enAgua(x,y,g)){if(tr.length>1)tramos.push(tr);tr=[]}else tr.push({x,y})}}
+    if(tr.length>1){if(tramos.length&&!w.enAgua(P2[0].x,P2[0].y,g))tramos[0]=[...tr,...tramos[0]];else tramos.push(tr)}
+    for(const t of tramos){trazar(t);ctx.strokeStyle=sombra;ctx.lineWidth=g+4;ctx.save();ctx.translate(sdx,sdy);ctx.stroke();ctx.restore()}
+    for(const t of tramos){trazar(t);ctx.strokeStyle=tinta;ctx.lineWidth=g+2.4;ctx.stroke();ctx.strokeStyle=css(piedra);ctx.lineWidth=g;ctx.stroke()}
+    for(let i=0;i<P2.length;i++){const a=P2[i],b=P2[(i+1)%P2.length];for(const t of[0,.5]){const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;if(w.enAgua(x,y,g))continue;ctx.beginPath();if(nord){ctx.arc(x,y,g*.9,0,Math.PI*2)}else ctx.arc(x,y,g*1.15,0,Math.PI*2);ctx.fillStyle=css(piedra);ctx.fill();ctx.strokeStyle=tinta;ctx.lineWidth=1.2;ctx.stroke()}}}
+  // vías: caminos, autopista, tren, maglev; avenidas
+  const puentes=[];ctx.save();if(w.mar){ctx.beginPath();if(w.mar.tipo!=='isla')ctx.rect(-400,-400,CW+800,CH+800);w.mar.pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.clip('evenodd')}
+  for(const v of w.vias){if(v.tipo==='camino'){trazar(v.L);ctx.strokeStyle=css(tone([150,126,92]),.6);ctx.lineWidth=v.w+2;ctx.stroke();trazar(v.L);ctx.strokeStyle=css(tone(med?[206,186,146]:[180,170,150]));ctx.lineWidth=v.w;ctx.stroke()}
+    else if(v.tipo==='autopista'){trazar(v.L);ctx.strokeStyle=css(tone([70,72,78]));ctx.lineWidth=v.w+3;ctx.stroke();trazar(v.L);ctx.strokeStyle=css(tone(cyber?[44,46,56]:[96,98,104]));ctx.lineWidth=v.w;ctx.stroke();ctx.strokeStyle=css(tone([236,226,180]),.7);ctx.lineWidth=Math.max(.8,mt(.6));ctx.setLineDash([Math.max(4,mt(6)),Math.max(4,mt(8))]);for(const f of[-.25,.25]){trazar(offsetDe(v.L,normalesDe(v.L),f*v.w));ctx.stroke()}ctx.setLineDash([]);trazar(v.L);ctx.strokeStyle=css(tone([200,200,190]));ctx.lineWidth=Math.max(1,mt(1));ctx.stroke()}
+    else if(v.tipo==='tren'){trazar(v.L);ctx.strokeStyle=css(tone([140,134,124]));ctx.lineWidth=v.w;ctx.stroke();ctx.strokeStyle=css(tone([90,66,44]));ctx.lineCap='butt';ctx.lineWidth=v.w*.7;ctx.setLineDash([Math.max(1,mt(.5)),Math.max(2,mt(1.5))]);trazar(v.L);ctx.stroke();ctx.setLineDash([]);ctx.lineCap='round';
+      for(const f of[-.18,.18]){trazar(offsetDe(v.L,normalesDe(v.L),f*v.w));ctx.strokeStyle=css(tone([60,62,68]));ctx.lineWidth=Math.max(.8,mt(.35));ctx.stroke()}}
+    if(w.rio&&v.tipo!=='maglev')for(const q of cruces(v.L,w.rio.L))puentes.push({x:q.x,y:q.y,ang:q.ang,len:w.rio.w+Math.max(10,mt(14)),w:v.w+Math.max(3,mt(3)),tipo:v.tipo})}
+  ctx.restore();
+  if(w.rio&&!med)for(const a of w.avenidas){if(a.borde)continue;for(const q of cruces([a.a,a.b],w.rio.L))puentes.push({x:q.x,y:q.y,ang:q.ang,len:w.rio.w+Math.max(10,mt(14)),w:a.w+Math.max(2,mt(2)),tipo:'avenida'})}
+  for(const p of puentes){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang);ctx.fillStyle='rgba(10,20,30,.35)';ctx.fillRect(-p.len/2+sdx,-p.w/2+sdy*1.5,p.len,p.w);
+    ctx.fillStyle=css(tone(med?[180,172,156]:steam?[96,98,106]:[170,170,172]));ctx.fillRect(-p.len/2,-p.w/2,p.len,p.w);ctx.fillStyle=css(tone(p.tipo==='tren'?[120,110,96]:med?[200,186,156]:avCol));ctx.fillRect(-p.len/2,-p.w/2+Math.max(1,mt(1.5)),p.len,p.w-2*Math.max(1,mt(1.5)));
+    ctx.strokeStyle=tinta;ctx.lineWidth=1.2;ctx.strokeRect(-p.len/2,-p.w/2,p.len,p.w);ctx.restore()}
+  if(w.muralla)for(const p of w.puertas){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang);const g=w.muralla.g;for(const s0 of[-1,1]){ctx.fillStyle=css(tone([170,164,150]));ctx.fillRect(-g,s0*g*1.4-g*.8,g*2,g*1.6);ctx.strokeStyle=tinta;ctx.lineWidth=1.2;ctx.strokeRect(-g,s0*g*1.4-g*.8,g*2,g*1.6)}ctx.restore()}
+  // extras: catedral, estación, puestos, fuente, muelles, torre de amarre, cráteres
+  for(const e of w.extras){
+    if(e.tipo==='catedral'){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.ang);const L2=e.L,A2=e.A,cruz=()=>{ctx.beginPath();ctx.rect(-L2/2,-A2/2,L2,A2);ctx.rect(L2*.12-A2*.45,-A2*1.05,A2*.9,A2*2.1);ctx.arc(L2/2,0,A2/2,-Math.PI/2,Math.PI/2)};
+      ctx.save();ctx.translate(sdx*3,sdy*3);cruz();ctx.fillStyle=sombra;ctx.fill();ctx.restore();cruz();ctx.fillStyle=css(tone(nord?[96,112,64]:[120,124,134]));ctx.fill();ctx.strokeStyle=tinta;ctx.lineWidth=1.4;ctx.stroke();
+      ctx.strokeStyle=css(tone([200,196,186]),.6);ctx.beginPath();ctx.moveTo(-L2/2,0);ctx.lineTo(L2/2,0);ctx.moveTo(L2*.12,-A2*1.05);ctx.lineTo(L2*.12,A2*1.05);ctx.stroke();
+      if(!nord){for(const s0 of[-1,1]){ctx.fillStyle=css(tone([110,114,124]));ctx.fillRect(-L2/2-A2*.15,s0*A2*.32-A2*.2,A2*.4,A2*.4);ctx.strokeRect(-L2/2-A2*.15,s0*A2*.32-A2*.2,A2*.4,A2*.4)}}ctx.restore()}
+    else if(e.tipo==='estacion'){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.ang);ctx.fillStyle=sombra;ctx.fillRect(-e.L/2+sdx*2,-e.A/2+sdy*2,e.L,e.A);ctx.fillStyle=css(tone(steam?[110,116,130]:[196,200,206]));ctx.fillRect(-e.L/2,-e.A/2,e.L,e.A);
+      ctx.strokeStyle=css(tone(steam?[170,190,206]:[150,170,190]),.8);ctx.lineWidth=Math.max(1,mt(2));for(let x=-e.L/2+e.L/8;x<e.L/2;x+=e.L/8){ctx.beginPath();ctx.moveTo(x,-e.A/2);ctx.lineTo(x,e.A/2);ctx.stroke()}ctx.strokeStyle=tinta;ctx.lineWidth=1.3;ctx.strokeRect(-e.L/2,-e.A/2,e.L,e.A);ctx.restore()}
+    else if(e.tipo==='puesto'){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.ang);ctx.fillStyle=e.neon?['#ff3cc8','#28e6ff','#ffc828','#7dff5a'][e.col]:css(tone([[190,70,60],[60,110,170],[210,180,80],[90,150,80]][e.col]));ctx.fillRect(-e.l/2,-e.l/2,e.l,e.l*.8);ctx.strokeStyle=tinta;ctx.lineWidth=.6;ctx.strokeRect(-e.l/2,-e.l/2,e.l,e.l*.8);ctx.restore()}
+    else if(e.tipo==='fuente'){ctx.beginPath();ctx.arc(e.x,e.y,e.R,0,Math.PI*2);ctx.fillStyle=css(tone([176,170,158]));ctx.fill();ctx.strokeStyle=tinta;ctx.lineWidth=1;ctx.stroke();ctx.beginPath();ctx.arc(e.x,e.y,e.R*.65,0,Math.PI*2);ctx.fillStyle=css(agua);ctx.fill()}
+    else if(e.tipo==='muelle'){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.ang);ctx.fillStyle='rgba(10,20,30,.3)';ctx.fillRect(sdx,-e.w/2+sdy,e.largo,e.w);ctx.fillStyle=css(tone(med?[150,110,70]:[170,170,166]));ctx.fillRect(0,-e.w/2,e.largo,e.w);ctx.strokeStyle=tinta;ctx.lineWidth=1;ctx.strokeRect(0,-e.w/2,e.largo,e.w);
+      const bl=e.largo*.55,ba=Math.max(4,e.w*.7),by=e.w/2+ba*.7;ctx.beginPath();ctx.moveTo(e.largo*.2,by-ba/2);ctx.lineTo(e.largo*.2+bl*.85,by-ba/2);ctx.lineTo(e.largo*.2+bl,by);ctx.lineTo(e.largo*.2+bl*.85,by+ba/2);ctx.lineTo(e.largo*.2,by+ba/2);ctx.closePath();
+      ctx.fillStyle=css(tone(med?[120,84,52]:steam?[48,46,48]:cyber?[40,44,56]:[150,60,50]));ctx.fill();ctx.stroke();
+      if(mod||cyber){const rr=mulberry(Math.floor(e.x*3+e.y));for(let k=0;k<5;k++){ctx.fillStyle=['#c0473a','#3a6fb0','#d8a33a','#4a9a5a','#8a5ab0'][Math.floor(rr()*5)];ctx.fillRect(e.largo*.25+k*bl*.13,by-ba*.3,bl*.12,ba*.6)}}
+      else if(med){ctx.beginPath();ctx.arc(e.largo*.2+bl*.5,by,Math.max(1.5,ba*.18),0,Math.PI*2);ctx.fillStyle=tinta;ctx.fill()}ctx.restore()}
+    else if(e.tipo==='torreamarre'){const R=e.R;ctx.beginPath();ctx.arc(e.x,e.y,R,0,Math.PI*2);ctx.fillStyle=css(tone([90,92,100]));ctx.fill();ctx.strokeStyle=tinta;ctx.lineWidth=1.2;ctx.stroke();
+      ctx.save();ctx.translate(e.x+R*2.6,e.y-R*1.2);ctx.rotate(-.35);const L2=R*7;ctx.beginPath();ctx.ellipse(R*1.5,R*2.5,L2/2,L2*.17,0,0,Math.PI*2);ctx.fillStyle='rgba(0,0,0,.2)';ctx.fill();ctx.beginPath();ctx.ellipse(0,0,L2/2,L2*.17,0,0,Math.PI*2);ctx.fillStyle=css(tone([234,220,190]));ctx.fill();ctx.strokeStyle=tinta;ctx.stroke();ctx.restore()}
+    else if(e.tipo==='crater'){const g=ctx.createRadialGradient(e.x,e.y,e.R*.1,e.x,e.y,e.R*1.2);g.addColorStop(0,'rgba(28,24,20,.8)');g.addColorStop(.7,'rgba(70,60,50,.5)');g.addColorStop(1,'rgba(70,60,50,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,e.y,e.R*1.2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(e.x,e.y,e.R,0,Math.PI*2);ctx.strokeStyle='rgba(180,170,150,.5)';ctx.lineWidth=Math.max(2,e.R*.1);ctx.stroke()}}
+  // árboles
+  const hoja=[tone(apoc?[96,100,70]:cyber?[40,70,60]:[46,94,48]),tone(apoc?[120,120,84]:cyber?[60,96,80]:[80,136,66])];
+  for(const t of w.arboles){ctx.beginPath();ctx.arc(t.x+t.R*.35,t.y+t.R*.35,t.R,0,Math.PI*2);ctx.fillStyle=sombra;ctx.fill()}
+  for(const t of w.arboles){if(t.muerto){ctx.strokeStyle=css(tone([104,88,70]));ctx.lineWidth=Math.max(1,t.R*.15);ctx.beginPath();for(let k=0;k<5;k++){const a=k/5*6.28+t.v*6;ctx.moveTo(t.x,t.y);ctx.lineTo(t.x+Math.cos(a)*t.R,t.y+Math.sin(a)*t.R)}ctx.stroke();continue}
+    ctx.beginPath();ctx.arc(t.x,t.y,t.R,0,Math.PI*2);ctx.fillStyle=css(hoja[0]);ctx.fill();ctx.beginPath();ctx.arc(t.x-t.R*.25,t.y-t.R*.25,t.R*.55,0,Math.PI*2);ctx.fillStyle=css(hoja[1]);ctx.fill();if(perg){ctx.beginPath();ctx.arc(t.x,t.y,t.R,0,Math.PI*2);ctx.strokeStyle=tinta;ctx.lineWidth=.8;ctx.stroke()}}
+  // maglev elevado (encima de todo)
+  for(const v of w.vias)if(v.tipo==='maglev'){trazar(v.L);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=v.w;ctx.save();ctx.translate(sdx*6,sdy*6);ctx.stroke();ctx.restore();trazar(v.L);ctx.strokeStyle=css(tone([150,156,170]));ctx.lineWidth=v.w;ctx.stroke();trazar(v.L);ctx.strokeStyle='rgba(40,230,255,.9)';ctx.lineWidth=Math.max(1,mt(1.2));ctx.stroke()}
+  // humo de fábricas
+  if(steam||(mod&&false)){for(const e of edif){if(!e.l.chim)continue;const B=e.B,p=B[0],R0=Math.max(3,mt(6));ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,mt(3)),0,Math.PI*2);ctx.fillStyle=css(ladrillo);ctx.fill();ctx.strokeStyle=tinta;ctx.lineWidth=1;ctx.stroke();
+    for(let k=6;k>=0;k--){const t=k/6,R=R0*(1+t*2.2),a=.65*(1-t*.75);ctx.beginPath();ctx.arc(p.x+k*R0*1.4,p.y-k*R0*.8,R,0,Math.PI*2);ctx.fillStyle=noche?`rgba(170,178,192,${a*.6})`:perg?`rgba(130,112,90,${a*.6})`:`rgba(220,216,210,${a})`;ctx.fill();ctx.strokeStyle=`rgba(70,66,62,${a*.35})`;ctx.lineWidth=1;ctx.stroke()}}}
+  // luces de noche y neón
+  if(noche||cyber){const rr=mulberry(7);for(const e of edif){if(e.l.ruina)continue;const n=Math.min(6,Math.round(Math.sqrt(areaPol(e.B))/Math.max(4,mt(8))));for(let k=0;k<n;k++){if(rr()<.45)continue;const c=centroPol(e.B),R=Math.sqrt(areaPol(e.B))*.35;ctx.fillStyle=cyber?['rgba(255,60,200,.9)','rgba(40,230,255,.9)','rgba(255,210,80,.9)'][Math.floor(rr()*3)]:'rgba(255,214,140,.85)';ctx.fillRect(c.x+(rr()-.5)*R,c.y+(rr()-.5)*R,Math.max(1,mt(1.5)),Math.max(1,mt(1.5)))}}
+    if(cyber&&noche){const g=ctx.createRadialGradient(w.C.x,w.C.y,0,w.C.x,w.C.y,CW*.6);g.addColorStop(0,'rgba(255,60,200,.12)');g.addColorStop(1,'rgba(40,230,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH)}}
+  // etiquetas
+  w.cuad=null;const et=etiquetador();if(capas.marco)marcoYCartela(w,S,estilo,et);
+  if(capas.nombres){const lab=cyber&&!perg?'#e8f6ff':S.lab,halo=cyber&&!perg?'rgba(10,6,24,.85)':S.halo;
+    for(const t of w.etiquetas){const tx=t.txt.toUpperCase(),q=et.poner(tx,t.x,t.y,'700 22px Alegreya,Georgia,serif',6,[[0,0,'center'],[0,-30,'center'],[0,30,'center']]);if(q)texto(tx,q,cyber&&!perg?'rgba(120,240,255,.9)':S.labF,halo,5)}
+    if(w.muralla){const tx=w.towns[0].nombre.toUpperCase(),q=et.poner(tx,w.C.x,w.C.y-Math.max(40,w.Rciudad*.5),'700 30px Alegreya,Georgia,serif',8,[[0,0,'center'],[0,-40,'center'],[0,40,'center']]);if(q)texto(tx,q,S.lab,S.halo,6)}
+    for(const e of w.especiales){if(e.tipo==='Barrio'||e.tipo==='Maglev')continue;const q=et.poner(e.nombre,e.x,e.y,'italic 600 19px Alegreya,Georgia,serif',.5,[[0,-16,'center'],[0,26,'center'],[14,6,'left'],[-14,6,'right']]);if(q)texto(e.nombre,q,lab,halo,4.5)}
+    if(w.rio){const nm=w.rioN;for(const f of[.2,.8,.35,.65]){const q=puntoEn(w.rio.L,f);let ang=q.ang;if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;if(q.x<80||q.y<80||q.x>CW-80||q.y>CH-80)continue;
+      const size=clamp(Math.round(w.rio.w*.4),16,30);ctx.font=`italic ${size}px Alegreya,Georgia,serif`;try{ctx.letterSpacing='3px'}catch(e){}const wd=ctx.measureText(nm).width,box={x0:q.x-Math.abs(Math.cos(ang))*wd/2-8,y0:q.y-Math.abs(Math.sin(ang))*wd/2-size,x1:q.x+Math.abs(Math.cos(ang))*wd/2+8,y1:q.y+Math.abs(Math.sin(ang))*wd/2+size};if(!et.libreCaja(box))continue;et.reservar(box.x0,box.y0,box.x1,box.y1);
+      ctx.save();ctx.translate(q.x,q.y);ctx.rotate(ang);ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle=S.halo;ctx.lineWidth=4;ctx.strokeText(nm,0,0);ctx.fillStyle=S.labRio;ctx.fillText(nm,0,0);ctx.restore();break}}
+    for(const f of w.rasgos){let b=null;for(let k=0;k<60&&!b;k++){const x=CW*(.1+.8*((k*37)%60)/60),y=CH*(.1+.8*((k*23)%60)/60);if(w.mar&&(w.mar.tipo==='borde'?enPoligono(w.mar.pts,x,y):!enPoligono(w.mar.pts,x,y)))b={x,y}}
+      if(b){const q=et.poner(f.txt,b.x,b.y,'italic 500 30px Alegreya,Georgia,serif',8,[[0,0,'center'],[0,40,'center'],[0,-40,'center']]);if(q)texto(f.txt,q,S.labMar,S.haloMar,5)}}}
+  try{ctx.letterSpacing='0px'}catch(e){}ctx.textBaseline='alphabetic';
+  return Math.round(performance.now()-t0);
+}
+
 /* ---------- estilos ---------- */
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const rgb=c=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;
@@ -1263,6 +1618,7 @@ function texto(txt,p,color,halo,hw){ctx.textAlign='left';ctx.textBaseline='alpha
 function rect(x,y,w,h,ang){ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.beginPath();ctx.rect(-w/2,-h/2,w,h);ctx.restore()}
 
 function dibujar(w,estilo,capas){
+  if(w.ciudad)return dibujarCiudad(w,estilo,capas);
   if(w.escena)return dibujarEscena(w,estilo,capas);
   const S=estiloAmb(ESTILOS[estilo],w.amb),t0=performance.now(),{towns,rios,E,ocean,isR,rioM,road,esc,local,mpp}=w,apoc=w.amb==='apocaliptico',steam=w.amb==='steampunk';
   ctx.setLineDash([]);try{ctx.letterSpacing='0px'}catch(e){}
@@ -1417,6 +1773,9 @@ export const VERSION_GENERADOR = '2';
 export const NOMBRES_ESTILO = { atlas: 'Atlas vívido', pergamino: 'Pergamino', noche: 'Nocturno' };
 export const NOMBRES_AMBIENTE = Object.fromEntries(Object.entries(AMBIENTES).map(([k, a]) => [k, a.n]));
 export const generarMapa = (P) => generar(P);
+// Ambientaciones que solo existen en el generador de ciudad, y anchos que admite la ciudad (km)
+export const AMB_SOLO_CIUDAD = Object.keys(AMBIENTES).filter((k) => AMBIENTES[k].soloCiudad);
+export const KM_CIUDAD = [0.8, 6];
 // Dibuja el mundo en el lienzo dado (1920×1080) y devuelve los milisegundos que tardó
 export function dibujarMapa(lienzo, mundo, estilo, capas) { cv = lienzo; ctx = lienzo.getContext('2d'); return dibujar(mundo, estilo, capas); }
 // Casilla de 1,5 m como fracción del ancho del mapa (solo en parajes)

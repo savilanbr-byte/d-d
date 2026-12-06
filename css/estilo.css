@@ -952,7 +952,7 @@ body.cerrada .barra-inf, body.cerrada .nav-sup { display: none !important; }
 .gen-lugares { grid-column: 1 / -1; }
 @media (max-width: 980px) { .gen { grid-template-columns: minmax(0, 1fr); } }
 .gen-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 10px; }
-.gen-estilos button[aria-pressed="true"], .gen-ambs button[aria-pressed="true"] { background: var(--oro); color: #1a140a; }
+.gen-estilos button[aria-pressed="true"], .gen-ambs button[aria-pressed="true"], .gen-modo button[aria-pressed="true"] { background: var(--oro); color: #1a140a; }
 .gen-semilla { display: flex; flex-direction: column; flex: 1 1 180px; min-width: 0; }
 .gen-semilla .etq { margin-bottom: 2px; }
 .gen-marco { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; border: 1px solid var(--linea); background: #000; }
@@ -990,6 +990,7 @@ body.cerrada .barra-inf, body.cerrada .nav-sup { display: none !important; }
 .gen-historia { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 12px; }
 .gen-historia .gen-fld { min-width: 240px; margin: 0; }
 .gen-ambs { margin-bottom: 0; } .gen-ambs button { padding: 8px 12px; }
+.gen-modo { margin-bottom: 4px; } .gen-modo button { padding: 8px 18px; }
 /* ===== Fotos de los PNJ ===== */
 .pl-foto-caja { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
 .pl-avatar.pl-avatar-grande { width: 84px; height: 84px; }
