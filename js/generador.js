@@ -476,6 +476,8 @@ function cruces(A,B){const out=[];for(let i=0;i<A.length-1;i++){const a=A[i],b=A
   if(t>=0&&t<=1&&u>=0&&u<=1)out.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,ang:Math.atan2(b.y-a.y,b.x-a.x)})}}return out}
 const TIPOS_ESCENA={puente:'Puente',vado:'Vado',cruce:'Encrucijada',aldea:'Aldea',claro:'Claro del bosque',orilla:'Orilla y muelle',ruinas:'Ruinas',puente_roto:'Puente roto',emboscada:'Emboscada en el camino',mazmorra:'Entrada de mazmorra',granja:'Granja con cercas',cementerio:'Cementerio'};
 
+// Suelo rocoso de la escena (0–1) en coordenadas del paraje (u, v de 0 a 1); lo usan la generación y el dibujo
+const rocosoEn=(nz2,nz3,m,u,v)=>m>.15?sstep(.3,.42,fbm(nz3,u*2.6+7,v*2.6*.5625+7,4)+.25*fbm(nz2,u*16+5,v*.5625*16,3))*clamp((m-.15)*1.6,0,1):0;
 // Distancia al agua y a los caminos en una rejilla de 480×270, y máscara del mar
 function rejillasEscena(aguas,caminos,orillaW,enMar){
   const LW=480,LH=270,S4=CW/LW,muestra=(Lp,n)=>{const st=Math.max(1,Math.floor(Lp.length/n));const o=[];for(let i=0;i<Lp.length;i+=st)o.push(Lp[i]);o.push(Lp[Lp.length-1]);return o};
@@ -739,8 +741,14 @@ function generarEscena(P){
     const x=tipo==='ruinas'&&big?X.x+(r()-.5)*CW*.3:r()*CW,y=tipo==='ruinas'&&big?X.y+(r()-.5)*CH*.4:r()*CH;
     if(r()<.1&&rioP){const k=idxL(x,y);if(dA[k]>0||dA[k]<-orillaW-rioP.w*.3)continue}else if(ocupado(x,y,R))continue;
     const pts=[];const nl=big?12:9;for(let k=0;k<nl;k++){const a=k/nl*Math.PI*2+r()*.3;pts.push([Math.cos(a)*R*(.7+r()*.35),Math.sin(a)*R*(.55+r()*.35)])}rocas.push({x,y,R,pts,big})}
-  // las rocas de la orilla no pueden tapar un puente, un vado ni un camino (se quitan al final para no cambiar el resto del mapa)
-  if(rioP)for(let i=rocas.length-1;i>=0;i--){const q=rocas[i];if(!libreCam(q.x,q.y,q.R*.6)||pasos.some(p=>Math.hypot(q.x-p.x,q.y-p.y)<p.len/2+q.R))rocas.splice(i,1)}
+  // Rocas: ninguna encima de un camino, un puente o un vado, y las piedras sueltas solo en suelo rocoso o junto a un peñasco.
+  // Se quitan al final para no cambiar el azar del resto del mapa.
+  {const grandes=rocas.filter(q=>q.big),mg=Math.max(2,mt(.4));
+    for(let i=rocas.length-1;i>=0;i--){const q=rocas[i];
+      if(!libreCam(q.x,q.y,q.R+mg)||pasos.some(p=>Math.hypot(q.x-p.x,q.y-p.y)<p.len/2+q.R+mg)){rocas.splice(i,1);continue}
+      if(q.big)continue;
+      const junto=grandes.some(g=>Math.hypot(g.x-q.x,g.y-q.y)<g.R*2.4+q.R),h=((Math.sin(q.x*12.9898+q.y*78.233)*43758.5453)%1+1)%1;
+      if(!junto&&rocosoEn(nz2,nz3,m,q.x/CW,q.y/CH)<.3&&h>.15)rocas.splice(i,1)}}
   const arbustos=[],nAr=Math.round(20+140*dn*(calido&&ll<0?.5:1));for(let t=0;t<nAr*4&&arbustos.length<nAr;t++){const R=clamp(mt(.8+r()*1.3),3,60),x=r()*CW,y=r()*CH;if(!ocupado(x,y,R))arbustos.push({x,y,R})}
   const juncos=[];if(ll>-.5){for(const a of aguas){if(canal)continue;for(let k=0;k<a.L.length;k+=2){if(r()>.25+.4*Math.max(0,ll))continue;const p=a.L[k],q=a.L[Math.min(a.L.length-1,k+1)],an=Math.atan2(q.y-p.y,q.x-p.x),s=r()<.5?1:-1,d=a.w/2+orillaW*(.3+r()*.8);if(pasos.some(pp=>Math.hypot(pp.x-p.x,pp.y-p.y)<pp.w*1.2))continue;juncos.push({x:p.x-Math.sin(an)*d*s,y:p.y+Math.cos(an)*d*s,R:Math.max(3,mt(.7+r()*.6))})}}
     for(const e of estanques)for(let k=0;k<e.pts.length;k+=2)if(r()<.6)juncos.push({x:e.pts[k].x,y:e.pts[k].y,R:Math.max(3,mt(.7+r()*.6))});
@@ -793,19 +801,21 @@ function dibujarEscena(w,estilo,capas){
   const nieve=clamp((-cl-.45)/.35,0,1),desierto=clamp((cl-.55)/.35,0,1)*clamp(.6-ll,0,1);
   if(ll>0)base=mix(base,frondoso,ll*.65*(1-nieve)*(1-desierto*.5));else base=mix(base,seco,-ll*.6*(1-nieve));
   const claro=mix(base,[214,222,150],.4),oscuro=mix(base,[50,90,46],.42),tierra=desierto>.3?[196,160,110]:[156,128,90],humedo=nieve>.5?[205,215,225]:[78,128,70],roca=[150,146,138];
-  const {LW,LH,S4,dA,nz,nz2,nz3}=w,img=new ImageData(LW,LH),d=img.data,Hh=new Float32Array(LW*LH),amp=.6+6*m;
-  for(let j=0;j<LH;j++)for(let i=0;i<LW;i++)Hh[j*LW+i]=fbm(nz3,i/LW*2.6+7,j/LH*2.6*.5625+7,4)*amp;
-  for(let j=0;j<LH;j++)for(let i=0;i<LW;i++){const k=j*LW+i,x=i/LW,y=j/LH*.5625,px0=(i+.5)*S4,py0=(j+.5)*S4;
+  // el suelo sigue al recorte del mapa de combate: así combina con el paraje de 100 m del que sale
+  const {LW,LH,S4,dA,nz,nz2,nz3}=w,rec=w.recorte||{x:0,y:0,f:1},U=i=>rec.x+i/LW*rec.f,V=j=>rec.y+j/LH*rec.f,img=new ImageData(LW,LH),d=img.data,Hh=new Float32Array(LW*LH),rkA=new Float32Array(LW*LH),amp=.6+6*m;
+  for(let j=0;j<LH;j++)for(let i=0;i<LW;i++)Hh[j*LW+i]=fbm(nz3,U(i)*2.6+7,V(j)*2.6*.5625+7,4)*amp;
+  for(let j=0;j<LH;j++)for(let i=0;i<LW;i++){const k=j*LW+i,x=U(i),y=V(j)*.5625,px0=(i+.5)*S4,py0=(j+.5)*S4;
     const n=fbm(nz,x*7,y*7,4),n2=fbm(nz2,x*16+5,y*16,3);
-    let c=mix(base,claro,sstep(.05,.45,n)*.55);c=mix(c,oscuro,sstep(-.05,-.45,n)*.5);
-    const dt=.36-.32*Math.max(0,-ll)-.2*desierto-(apoc?.14:0);c=mix(c,tierra,sstep(dt,dt+.14,n2)*.75);
-    if(m>.15){const rk=sstep(.15,.45,Hh[k]/amp+.25*n2)*clamp((m-.15)*1.6,0,1);c=mix(c,roca,rk*.8)}
+    // manchas de hierba suaves: antes eran muy oscuras y parecían sombras de nubes o agujeros
+    let c=mix(base,claro,sstep(.05,.45,n)*.32);c=mix(c,oscuro,sstep(-.05,-.45,n)*.18);
+    const dt=.36-.32*Math.max(0,-ll)-.2*desierto-(apoc?.14:0);c=mix(c,tierra,sstep(dt,dt+.14,n2)*.42);
+    const rk=rocosoEn(nz2,nz3,m,U(i),V(j));rkA[k]=rk;if(rk>0)c=mix(c,roca,rk*.32)
     const dw=dA[k];if(dw<mt(9)&&!w.canal)c=mix(c,humedo,(1-Math.max(0,dw)/mt(9))*.45);
-    for(const mz of w.marismas){const ca=Math.cos(mz.a),sa=Math.sin(mz.a),dx=px0-mz.x,dy=py0-mz.y,u=(dx*ca+dy*sa)/mz.rx,v=(-dx*sa+dy*ca)/mz.ry,q=u*u+v*v;if(q<1.4)c=mix(c,tone([70,96,58]),sstep(1.4,.5,q+.25*n)*.7)}
+    for(const mz of w.marismas){const ca=Math.cos(mz.a),sa=Math.sin(mz.a),dx=px0-mz.x,dy=py0-mz.y,u=(dx*ca+dy*sa)/mz.rx,v=(-dx*sa+dy*ca)/mz.ry,q=u*u+v*v;if(q<1.4)c=mix(c,tone([96,122,72]),sstep(1.4,.5,q+.25*n)*.5)}
     if(w.plaza){const q=Math.hypot(px0-w.plaza.x,py0-w.plaza.y)/w.plaza.R;if(q<1.15)c=mix(c,tierra,sstep(1.15,.85,q+.15*n2))}
     if(w.claro){const q=((px0-w.claro.x)/w.claro.rx)**2+((py0-w.claro.y)/w.claro.ry)**2;if(q<1.2)c=mix(c,claro,sstep(1.2,.6,q)*.4)}
     const gx=(Hh[j*LW+Math.min(LW-1,i+1)]-Hh[j*LW+Math.max(0,i-1)]),gy=(Hh[Math.min(LH-1,j+1)*LW+i]-Hh[Math.max(0,j-1)*LW+i]);
-    const s=clamp(1+(-gx-gy)*1.6,.68,1.25);c=tone(c);d[k*4]=c[0]*s;d[k*4+1]=c[1]*s;d[k*4+2]=c[2]*s;d[k*4+3]=255}
+    const s=clamp(1+(-gx-gy)*.7,.9,1.08);c=tone(c);d[k*4]=c[0]*s;d[k*4+1]=c[1]*s;d[k*4+2]=c[2]*s;d[k*4+3]=255}
   const off=document.createElement('canvas');off.width=LW;off.height=LH;off.getContext('2d').putImageData(img,0,0);
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,CW,CH);
   {const im=ctx.getImageData(0,0,CW,CH),q=im.data,g=perg?12:6,vig=perg?.34:noche?.3:.1;
@@ -813,6 +823,11 @@ function dibujarEscena(w,estilo,capas){
       q[o]=(q[o]+gr)*vg;q[o+1]=(q[o+1]+gr)*vg;q[o+2]=(q[o+2]+gr)*vg}
     ctx.putImageData(im,0,0)}
   ctx.strokeStyle=perg?'rgba(70,55,30,.35)':noche?'rgba(140,170,150,.18)':css(mix(oscuro,[30,60,30],.4),.35);ctx.lineWidth=Math.max(1,mt(.08));
+  // grava: piedrecitas sobre el suelo rocoso, para que se lea como pedregal y no como una mancha gris
+  if(m>.15){const st=Math.max(7,mt(.7)),rr=mulberry(7331),gc=css(tone([118,114,106]),.8),gl=css(tone([196,192,182]),.7);
+    for(let y=st/2;y<CH;y+=st)for(let x=st/2;x<CW;x+=st){const X2=x+(rr()-.5)*st,Y2=y+(rr()-.5)*st,R=Math.max(2.2,mt(.12+rr()*.2)),q=rr();
+      const ki=clamp(Math.floor(Y2/S4),0,LH-1)*LW+clamp(Math.floor(X2/S4),0,LW-1);if(rkA[ki]<.3||q>rkA[ki]*1.1||dA[ki]<R||(w.dC&&w.dC[ki]<R))continue;
+      ctx.beginPath();ctx.ellipse(X2,Y2,R,R*.75,q*3,0,Math.PI*2);ctx.fillStyle=gc;ctx.fill();ctx.beginPath();ctx.ellipse(X2-R*.25,Y2-R*.25,R*.45,R*.32,q*3,0,Math.PI*2);ctx.fillStyle=gl;ctx.fill()}}
   const lm=Math.max(3,mt(.35));
   for(const t of w.matas){ctx.beginPath();for(const a of[-.5,0,.5]){ctx.moveTo(t.x,t.y);ctx.lineTo(t.x+Math.sin(a+t.a*.2)*lm,t.y-Math.cos(a)*lm)}ctx.stroke()}
   // campos de cultivo
@@ -829,6 +844,10 @@ function dibujarEscena(w,estilo,capas){
   const pol=(P2,cerrar=true)=>{ctx.beginPath();P2.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(cerrar)ctx.closePath()};
   const lineasAgua=(L,ancho,col)=>{const N=normalesDe(L);ctx.strokeStyle=col;ctx.lineWidth=Math.max(1,ancho/70);ctx.setLineDash([Math.max(14,mt(5)),Math.max(18,mt(7))]);
     for(const f of[-.34,-.16,.06,.24,.38]){ctx.lineDashOffset=f*97;trazar(offsetDe(L,N,f*ancho));ctx.stroke()}ctx.setLineDash([]);ctx.lineDashOffset=0};
+  // charcos en las ciénagas (posiciones fijas según la ciénaga, sin tocar el azar del mapa)
+  for(const mz of w.marismas){const rr=mulberry(Math.floor(mz.a*1e6)+17),ca=Math.cos(mz.a),sa=Math.sin(mz.a),n=clamp(Math.round(mz.rx*mz.ry/(mt(2.6)*mt(2.6))),3,14);
+    for(let k=0;k<n;k++){const a=rr()*Math.PI*2,dd=Math.sqrt(rr())*.62,u=Math.cos(a)*dd*mz.rx,v=Math.sin(a)*dd*mz.ry,x=mz.x+u*ca-v*sa,y=mz.y+u*sa+v*ca,R=Math.max(4,Math.min(mz.ry*.4,mt(.6+rr()*1.3)));if(dA[clamp(Math.floor(y/S4),0,LH-1)*LW+clamp(Math.floor(x/S4),0,LW-1)]<R*1.5)continue;
+      ctx.beginPath();ctx.ellipse(x,y,R*1.4,R,mz.a+(rr()-.5),0,Math.PI*2);ctx.fillStyle=css(barro,.55);ctx.fill();ctx.beginPath();ctx.ellipse(x,y,R*1.2,R*.8,mz.a+(rr()-.5)*.6,0,Math.PI*2);ctx.fillStyle=css(agua,.85);ctx.fill()}}
   for(const e of w.estanques){pol(e.pts);ctx.strokeStyle=css(barro);ctx.lineWidth=w.orillaW*2;ctx.stroke();pol(e.pts);ctx.fillStyle=css(agua);ctx.fill();ctx.strokeStyle=css(aguaH,.6);ctx.lineWidth=2;ctx.stroke();
     if(!hielo){const rr=mulberry(Math.floor(e.x*7+e.y));for(let k=0;k<Math.round(e.R/12);k++){const a=rr()*6.28,dd=rr()*e.R*.6,x=e.x+Math.cos(a)*dd,y=e.y+Math.sin(a)*dd*.8,R=Math.max(3,mt(.5));
       ctx.beginPath();ctx.arc(x,y,R,.4,Math.PI*2);ctx.lineTo(x,y);ctx.closePath();ctx.fillStyle=css(tone([90,150,70]),.9);ctx.fill()}}}
