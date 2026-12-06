@@ -116,11 +116,16 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 
 - Crea mapas al azar a partir de una **semilla**: los mismos ajustes dan siempre el mismo mapa. **Mapa nuevo al azar** inventa otra semilla; **Usar esta semilla** genera con la que escribas.
 - **Ancho del mapa** de 100 m a 2000 km, en cuatro escalas:
-  - **Paraje** (< 1 km): escena de encuentro vista desde arriba y a tamaño real, con cuadrícula de 1,5 m. Tipos de escena: puente, vado, encrucijada, aldea, claro del bosque, orilla con muelle y ruinas, al azar o a elección.
+  - **Paraje** (< 1 km): escena de encuentro vista desde arriba y a tamaño real, con cuadrícula de 1,5 m. Tipos de escena: puente, vado, encrucijada, aldea, claro del bosque, orilla con muelle, ruinas, puente roto, emboscada en el camino, entrada de mazmorra, granja con cercas y cementerio, al azar o a elección.
   - **Comarca** (1–40 km): aldeas y granjas casa por casa, campos, camino real y puentes.
   - **Región** (40–350 km): ciudades, pueblos, caminos, bosques y montañas.
   - **País** (> 350 km): varios reinos con fronteras y capitales.
 - **Controles:** forma (isla, costa, tierra adentro, archipiélago), agua, montañas, temperatura, lluvia, ríos y gente. **Estilos:** Atlas vívido, Pergamino o Nocturno.
+- **Ambientación** (qué hay en el mundo; el estilo solo decide cómo se pinta, y se pueden combinar):
+  - **Fantasía:** la de siempre.
+  - **Nórdico:** de partida más frío (taiga, tundra, glaciares), nombres del norte, jarlazgos, fiordos, túmulos y piedras rúnicas; en los parajes, casas largas con techo de turba, salones, hof y drakkares en el muelle.
+  - **Apocalíptico:** de partida más seco, colores de ceniza, bosques muertos, cráteres, lagos muertos y asentamientos en ruinas con poca gente (bastiones, refugios); en los parajes, casas derruidas o quemadas, huesos y aguas turbias.
+  - Los sliders siguen funcionando encima de la ambientación (por ejemplo, un nórdico templado o un apocalipsis lluvioso).
 - **Guardar en la Biblioteca** lo guarda como **imagen de mapa** (JPG de 1920 × 1080, unos 300–500 KB) con su código. El mapa queda fijo aunque el generador cambie después. Luego se usa como cualquier mapa: **Usar en la mesa** y **Mover fichas**.
 - En los parajes, la mesa dibuja encima la **cuadrícula de 1,5 m** (botón **Cuadrícula** en DM → Mesa para quitarla o ponerla) y las fichas toman el tamaño de una casilla. Para que se vean grandes en la TV conviene un ancho de unos 100–150 m.
 - **Abrir en el generador** (en la Biblioteca, en los mapas generados) lo vuelve a cargar con sus ajustes para retocarlo y guardarlo como mapa nuevo.
