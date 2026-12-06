@@ -26,6 +26,8 @@ En los dos bancos: el filtro **Todos / Esta campaña / 🌐 Genéricos**, el cam
 
 Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada campaña). Al ponerlas en escena, el retrato se copia una vez a la Biblioteca de esa campaña (sin revelar).
 
+**Monstruos del SRD:** `reglas/monstruos-srd.json` trae los 330 perfiles de monstruos y animales del SRD 5.2.1 en español (CA, PG, iniciativa, velocidad, atributos, salvaciones, sentidos, VD, rasgos, ataques con botones y demás acciones), agrupados como «SRD · Bestia», «SRD · Dragón»… Para cargarlos: Banco PNJ → filtro 🌐 Genéricos → Importar a genéricos → ese archivo. Si se importa de nuevo, actualiza los que tengan el mismo nombre. Lo genera `herramientas/extraer_monstruos.py` desde `reglas/reglas-dm.json`.
+
 **Banco de objetos:** armas y armaduras del SRD (con nombre propio, bono mágico y daño extra), escudos y otros objetos (cantidad, bono a la CA, nota), con descripción que el jugador ve en su inventario y grupo. **Dar** lo pone en la mochila del personaje (la competencia con armas se calcula según su clase). En el inventario de cada personaje, **Añadir al inventario → Del banco de objetos** lo da directo (y puede equiparlo), y al crear uno nuevo se puede marcar **Guardarlo también en el banco** (de la campaña o genérico).
 
 ## Primeros pasos
@@ -195,6 +197,7 @@ En **DM → Banco PNJ → Importar** se carga un archivo `.json` con este format
 | `reglas/creador.json` | Clases, especies y trasfondos del SRD para el creador de personajes |
 | `herramientas/extraer_creador.py` | Genera `reglas/creador.json` |
 | `reglas/conjuros.json` | Los 339 conjuros del SRD 5.2.1 para el libro de conjuros (se carga solo al dar conjuros) |
+| `reglas/monstruos-srd.json`, `herramientas/extraer_monstruos.py` | Los 330 monstruos y animales del SRD 5.2.1 listos para importar al Banco PNJ, y el script que los saca |
 | `herramientas/extraer_conjuros.py` | Saca los conjuros de `reglas/reglas-jugador.json` |
 | `js/equipo.js` | Armas y armaduras del SRD 5.2.1 y competencias por clase |
 | `js/dados.js` | Tiradas de dados y salud aproximada de los PNJ |
