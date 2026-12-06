@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206m';
-import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206m';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206m';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261206m';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206m';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206m';
-import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206m';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206n';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261206n';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206n';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261206n';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206n';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206n';
+import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206n';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -852,7 +852,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261206m').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261206n').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -954,7 +954,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261206m').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261206n').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -4963,7 +4963,12 @@ async function iniciarInicio() {
       <p class="tenue" style="margin:0 0 12px;font-size:15px">Cada campaña tiene su mesa, sus personajes y su PIN del DM por separado. Dentro, cada jugador abre su personaje con su PIN.</p>
       <ul class="campanas">${lista.map((c) => `<li class="campana-fila">
         <a class="campana-entrar" href="?c=${encodeURIComponent(c.id)}#mesa"><b>${esc(c.nombre)}</b>${c.capitulo ? `<small>${esc(c.capitulo)}</small>` : ''}${c.id === ultima ? '<span class="campana-ultima">La última que abriste</span>' : ''}${!c.configurada ? '<span class="campana-ultima">Falta el PIN del DM</span>' : ''}${c.conPin ? '<span class="campana-ultima">🔒 Pide PIN para entrar</span>' : ''}</a>
-        <div class="fila campana-acc"><a class="btn btn-peq" href="?c=${encodeURIComponent(c.id)}#tv">Modo TV</a><button type="button" class="btn btn-peq" data-copiar="${esc(c.id)}">Copiar enlace</button></div>
+        <div class="fila campana-acc"><a class="btn btn-peq" href="?c=${encodeURIComponent(c.id)}#tv">Modo TV</a><button type="button" class="btn btn-peq" data-copiar="${esc(c.id)}">Copiar enlace</button><button type="button" class="btn btn-peq btn-peligro" data-eliminar="${esc(c.id)}">Eliminar</button></div>
+        <div class="campana-borrar" id="borrar-${esc(c.id)}" hidden>
+          <p><b>¿Eliminar «${esc(c.nombre)}» para siempre?</b> Se borran sus personajes, mapas, Historia, combates y PIN en todas las pantallas. No se puede deshacer. Los bancos genéricos de PNJ y objetos no se tocan.</p>
+          ${c.configurada ? `<label class="etq" for="borrar-pin-${esc(c.id)}">PIN del DM de esta campaña</label><input class="campo" type="password" inputmode="numeric" maxlength="4" autocomplete="off" id="borrar-pin-${esc(c.id)}">` : `<label class="etq" for="borrar-pin-${esc(c.id)}">Escribe el nombre de la campaña para confirmar</label><input class="campo" autocomplete="off" id="borrar-pin-${esc(c.id)}" placeholder="${esc(c.nombre)}">`}
+          <div class="fila"><button type="button" class="btn btn-peligro" data-eliminar-ya="${esc(c.id)}">Eliminar para siempre</button><button type="button" class="btn" data-eliminar-no="${esc(c.id)}">Cancelar</button></div>
+        </div>
       </li>`).join('') || '<li class="tenue">Todavía no hay campañas. Crea la primera abajo.</li>'}</ul>
     </section>
     <section class="panel">
@@ -4976,6 +4981,22 @@ async function iniciarInicio() {
     </section>
   </div>`;
   v.querySelectorAll('[data-copiar]').forEach((b) => b.addEventListener('click', () => copiarTexto(enlaceCampana(b.dataset.copiar))));
+  // Eliminar una campaña: pide el PIN del DM (o el nombre, si aún no tiene PIN) antes de borrarla para siempre
+  const caja = (id) => document.getElementById('borrar-' + id);
+  v.querySelectorAll('[data-eliminar]').forEach((b) => b.addEventListener('click', () => { const c = caja(b.dataset.eliminar); c.hidden = !c.hidden; if (!c.hidden) c.querySelector('input').focus(); }));
+  v.querySelectorAll('[data-eliminar-no]').forEach((b) => b.addEventListener('click', () => { const c = caja(b.dataset.eliminarNo); c.hidden = true; c.querySelector('input').value = ''; }));
+  v.querySelectorAll('[data-eliminar-ya]').forEach((b) => b.addEventListener('click', async () => {
+    const id = b.dataset.eliminarYa, c = lista.find((x) => x.id === id), dato = (caja(id).querySelector('input').value || '').trim();
+    if (!c) return;
+    const ok = c.configurada ? dato === String(c.pinDM) : dato.toLowerCase() === String(c.nombre).trim().toLowerCase();
+    if (!ok) { aviso(c.configurada ? 'Ese no es el PIN del DM de esta campaña' : 'Escribe el nombre tal cual para confirmar'); return; }
+    b.disabled = true; b.textContent = 'Eliminando…';
+    try {
+      await eliminarCampana(id, r.modo);
+      try { if (localStorage.getItem('mesa-ultima-campana') === id) localStorage.removeItem('mesa-ultima-campana'); } catch (e) { /* nada */ }
+      aviso(`«${c.nombre}» se eliminó`); iniciarInicio();
+    } catch (e) { console.error(e); aviso('No se pudo eliminar la campaña'); b.disabled = false; b.textContent = 'Eliminar para siempre'; }
+  }));
   const crear = async () => {
     const nombre = ($('#ini-nombre').value || '').trim();
     if (!nombre) { aviso('Ponle un nombre a la campaña'); $('#ini-nombre').focus(); return; }

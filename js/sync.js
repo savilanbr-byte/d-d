@@ -1,12 +1,13 @@
 // Sincronización del estado compartido.
 // Modo demostración: localStorage + BroadcastChannel (pestañas del mismo dispositivo).
 // Modo en vivo: Firebase Realtime Database (todos los dispositivos).
-import { ESTADO_VACIO, VERSION } from './datos.js?v=20261206m';
-import { FIREBASE_CONFIG, PARTIDA_ID, CAMPANAS_INICIALES, idCampanaValido } from '../config.js?v=20261206m';
+import { ESTADO_VACIO, VERSION } from './datos.js?v=20261206n';
+import { FIREBASE_CONFIG, PARTIDA_ID, CAMPANAS_INICIALES, idCampanaValido } from '../config.js?v=20261206n';
 
 const CLAVE = 'mesa-estado-' + PARTIDA_ID;
 const VERSION_FB = '10.12.2';
 const LISTA = 'partidas/_campanas/lista'; // id -> { creada }
+const BORRADAS = 'partidas/_campanas/borradas'; // id -> fecha: campañas eliminadas (las iniciales de config.js no vuelven a salir)
 
 // Una sola conexión a Firebase para toda la página (la lista de campañas y la campaña abierta)
 let fb = null;
@@ -100,7 +101,8 @@ class SyncFirebase extends Base {
     const inicial = await db.get(this.raiz);
     if (!inicial.exists()) {
       // Solo se arma desde cero una campaña de la lista; un enlace mal escrito no crea campañas nuevas
-      const enLista = CAMPANAS_INICIALES.includes(PARTIDA_ID) || (await db.get(db.ref(base, `${LISTA}/${PARTIDA_ID}`))).exists();
+      const borrada = (await db.get(db.ref(base, `${BORRADAS}/${PARTIDA_ID}`))).exists();
+      const enLista = (CAMPANAS_INICIALES.includes(PARTIDA_ID) && !borrada) || (await db.get(db.ref(base, `${LISTA}/${PARTIDA_ID}`))).exists();
       if (!enLista) { this.noExiste = true; this.conectado = true; return; }
       await db.set(this.raiz, { ...ESTADO_VACIO, actualizado: Date.now() });
     }
@@ -144,7 +146,7 @@ function listarLocal() {
       const id = k.slice('mesa-estado-'.length);
       if (!idCampanaValido(id)) continue;
       let c = {}; try { c = (JSON.parse(localStorage.getItem(k)) || {}).campana || {}; } catch (e) { /* nada */ }
-      r.push({ id, nombre: c.nombre || id, capitulo: c.capitulo || '', configurada: !!c.pinDM, conPin: !!c.pinCampana });
+      r.push({ id, nombre: c.nombre || id, capitulo: c.capitulo || '', configurada: !!c.pinDM, pinDM: c.pinDM || '', conPin: !!c.pinCampana });
     }
   } catch (e) { /* sin almacenamiento */ }
   return r;
@@ -155,12 +157,12 @@ export async function listarCampanas() {
   if (!FIREBASE_CONFIG) return { modo: 'demo', campanas: listarLocal() };
   try {
     const { db, base } = await conectar();
-    const lista = (await db.get(db.ref(base, LISTA))).val() || {};
-    const ids = [...new Set([...CAMPANAS_INICIALES, ...Object.keys(lista)])].filter(idCampanaValido);
+    const lista = (await db.get(db.ref(base, LISTA))).val() || {}, borradas = (await db.get(db.ref(base, BORRADAS))).val() || {};
+    const ids = [...new Set([...CAMPANAS_INICIALES.filter((id) => !borradas[id]), ...Object.keys(lista)])].filter(idCampanaValido);
     const filas = await Promise.all(ids.map(async (id) => {
       const c = (await db.get(db.ref(base, `partidas/${id}/campana`))).val();
       if (!c && !CAMPANAS_INICIALES.includes(id)) return null;
-      return { id, nombre: (c && c.nombre) || id, capitulo: (c && c.capitulo) || '', configurada: !!(c && c.pinDM), conPin: !!(c && c.pinCampana), creada: (lista[id] || {}).creada || 0 };
+      return { id, nombre: (c && c.nombre) || id, capitulo: (c && c.capitulo) || '', configurada: !!(c && c.pinDM), pinDM: (c && c.pinDM) || '', conPin: !!(c && c.pinCampana), creada: (lista[id] || {}).creada || 0 };
     }));
     return { modo: 'vivo', campanas: filas.filter(Boolean) };
   } catch (e) {
@@ -188,8 +190,17 @@ export async function crearCampana(nombre, modo = 'vivo') {
     id = raiz + sufijo();
   }
   await db.set(db.ref(base, 'partidas/' + id), estado);
-  await db.set(db.ref(base, `${LISTA}/${id}`), { creada: Date.now() });
+  await db.update(db.ref(base), { [`${LISTA}/${id}`]: { creada: Date.now() }, [`${BORRADAS}/${id}`]: null });
   return id;
+}
+
+// Elimina una campaña para siempre: su estado entero (personajes, mapas, historia, combates) y su lugar en la lista.
+// Los bancos genéricos (partidas/_global) no se tocan.
+export async function eliminarCampana(id, modo = 'vivo') {
+  if (!idCampanaValido(id)) throw new Error('Campaña no válida');
+  if (!FIREBASE_CONFIG || modo === 'demo') { localStorage.removeItem('mesa-estado-' + id); return; }
+  const { db, base } = await conectar();
+  await db.update(db.ref(base), { [`partidas/${id}`]: null, [`${LISTA}/${id}`]: null, [`${BORRADAS}/${id}`]: Date.now() });
 }
 
 /* ================= BANCOS GENÉRICOS (todas las campañas) ================= */
