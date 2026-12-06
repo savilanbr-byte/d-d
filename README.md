@@ -82,13 +82,18 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 
 ## Creador de personajes
 
-- **Paso a paso:** Especie → Clase → Trasfondo → Atributos → Habilidades → Equipo → Conjuros (si es lanzador) → Apariencia → Identidad → Resumen. Cada opción es una tarjeta con su emblema y lo que aporta; no deja avanzar si falta algo.
+- **Paso a paso:** Especie → Clase → Trasfondo → Atributos → Habilidades → Equipo → Conjuros (si es lanzador) → Apariencia → Identidad → Tu pasado → Resumen. Cada opción es una tarjeta con su emblema y lo que aporta; no deja avanzar si falta algo.
 - **Datos del SRD 5.2.1:** 9 especies (con su linaje o legado), 12 clases (nivel 1), 4 trasfondos, en `reglas/creador.json` (se genera con `python3 herramientas/extraer_creador.py reglas/reglas-jugador.json reglas/creador.json`).
 - **Atributos por compra de puntos:** 27 puntos, de 8 a 15 (costes del SRD), con el reparto sugerido por clase y los bonos del trasfondo (+2/+1 o +1/+1/+1).
 - **Al final la app calcula** PV, CA, iniciativa, salvaciones, habilidades, CD y ataque de conjuro, espacios, recursos de nivel 1, rasgos; el equipo inicial entra al inventario (armas y armaduras equipadas) y los conjuros elegidos al libro.
 - **Apariencia:** arma una descripción para pegar en ChatGPT y generar el retrato, que luego se sube.
 - **Aprobación:** lo que crea un jugador llega a **DM → Personajes → Personajes por aprobar** (con aviso). El DM aprueba, pide cambios (el jugador ve el motivo y corrige) o descarta. Al aprobarse, el personaje se abre solo en el celular del jugador con su PIN. Lo que crea el DM entra directo. «Ficha a mano» sigue disponible para el DM.
 - **Opciones del creador (DM → Personajes):** especies y trasfondos propios del mundo, e ilustraciones de la Biblioteca para cada opción (si no, se usa el emblema de la app).
+
+## Sesión 0 y «Tu pasado»
+
+- **Sesión 0: el mundo entre todos** (DM): en una campaña recién creada aparece arriba de **DM → Mesa** (y siempre en **DM → Biblioteca**, plegable). Seis preguntas que el grupo responde en voz alta: tipo de historia (tono y lo que más quieren hacer), una verdad del mundo, el lugar donde empieza todo, un peligro, un rumor de taberna (con «¿Es verdad?» y nota secreta solo para el DM) y una pregunta sin respuesta. **Pasar a la Historia** crea las entradas **ya reveladas** en el grupo «Sesión 0» (verdad y peligro en Mundo, el rumor como «dicho», el lugar en Lugares, la pregunta en Misterios) y puede poner el lugar como el de la escena. El tono queda guardado en `campana/sesion0`. «Ahora no» la quita de la Mesa.
+- **Tu pasado** (paso del creador de personajes, antes del Resumen; todo opcional y **solo lo ve el DM**): hogar y por qué se fue, alguien a quien quiere o le debe algo, alguien que lo busca, un objeto que no vendería, un secreto, qué quiere lograr (va al «Objetivo» de la ficha) y qué sacrificaría, y lo que disfruta o no quiere ver en la mesa. El DM lo ve en «Personajes por aprobar»; al aprobar (o al crear el DM) todo pasa a los **secretos del DM** del personaje, y el hogar, las dos personas y el objeto llegan a la Historia **sin revelar** en el grupo «Pasado de <nombre>» (si ya existe una entrada con ese nombre, se suma a sus notas del DM).
 
 ## Subir de nivel
 

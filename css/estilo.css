@@ -1029,3 +1029,10 @@ body.cerrada .barra-inf, body.cerrada .nav-sup { display: none !important; }
 .campana-borrar p { margin: 0; font-size: 15px; }
 .campana-borrar .campo { max-width: 260px; }
 .campana-borrar[hidden] { display: none; }
+
+/* Sesión 0 (DM) y «Tu pasado» del creador */
+.s0-preg { border-left: 3px solid var(--linea); padding: 2px 0 2px 12px; }
+.s0-preg .num { color: var(--oro); }
+.s0-chips { flex-wrap: wrap; gap: 6px 16px; }
+.s0-panel { border-color: var(--oro); }
+.cr-pasado { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--linea); background: rgba(0, 0, 0, .18); }
