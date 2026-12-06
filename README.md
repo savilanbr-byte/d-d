@@ -144,6 +144,14 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 - Los ajustes del generador se recuerdan en este dispositivo. Mientras no se guarda, el mapa no se sube a ningún lado.
 - Inspirado en [Azgaar's Fantasy Map Generator](https://github.com/Azgaar/Fantasy-Map-Generator) (licencia MIT). El código del generador es propio.
 
+## Acercar el mapa y medir (Mesa y Combate)
+
+- **El DM acerca y mueve el mapa** con los botones de la esquina: **−** y **+**, **Grupo** (encuadra las fichas de los jugadores) y **Todo** (vuelve al mapa entero). Con el mapa acercado, se arrastra para moverlo; doble clic acerca en ese punto. **La TV y los celulares ven el mismo encuadre** (`escena/vista`), con las fichas, la niebla y la cuadrícula ampliadas.
+- **📏 Medir** (en los mapas del generador): se arrastra de un punto a otro y sale la distancia. En los mapas con cuadrícula va de casilla a casilla y cuenta como en 5e: cada casilla, también en diagonal, son 1,5 m («6 casillas · 9 m»); en los demás mapas generados, en metros o kilómetros.
+  - La medida del **DM se ve también en la TV** (`escena/regla`) hasta que vuelve a medir o pulsa **Listo**.
+  - La de un **jugador** se ve solo en su celular.
+- Mover fichas y pintar niebla también funcionan con el mapa acercado.
+
 ## Niebla de guerra (DM → Mesa)
 
 - Con un mapa en la mesa, **Cubrir con niebla de guerra** lo tapa en la TV y en los celulares. El DM lo ve con la niebla transparente.
