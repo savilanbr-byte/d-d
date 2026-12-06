@@ -112,6 +112,21 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 - **Cada jugador** ve su estado (PV, CA, concentración, «¡Es tu turno!») y el panel **Atacar** (ataques, conjuros, dados físicos o de la app, enviar al DM, curar a un compañero).
 - **El DM** ve la cola de ataques de los jugadores (sugerencia por CA; para salvaciones de las criaturas escribe su d20 y la app suma el modificador), las **criaturas** con un formulario por ataque: contra quién, lo que salió en el d20 (la app suma el bono y compara con la CA) y lo que sumaron los dados de daño (la app agrega el modificador); **Golpea**, **Mitad** o **Falla** restan la vida y lo anotan. También turnos, sumar combatientes, terminar el combate y **Tus números** (solo el DM ve el detalle de sus tiradas). Ninguna tirada de criatura es automática.
 
+## Generador de mapas (DM → Generador)
+
+- Crea mapas al azar a partir de una **semilla**: los mismos ajustes dan siempre el mismo mapa. **Mapa nuevo al azar** inventa otra semilla; **Usar esta semilla** genera con la que escribas.
+- **Ancho del mapa** de 100 m a 2000 km, en cuatro escalas:
+  - **Paraje** (< 1 km): escena de encuentro vista desde arriba y a tamaño real, con cuadrícula de 1,5 m. Tipos de escena: puente, vado, encrucijada, aldea, claro del bosque, orilla con muelle y ruinas, al azar o a elección.
+  - **Comarca** (1–40 km): aldeas y granjas casa por casa, campos, camino real y puentes.
+  - **Región** (40–350 km): ciudades, pueblos, caminos, bosques y montañas.
+  - **País** (> 350 km): varios reinos con fronteras y capitales.
+- **Controles:** forma (isla, costa, tierra adentro, archipiélago), agua, montañas, temperatura, lluvia, ríos y gente. **Estilos:** Atlas vívido, Pergamino o Nocturno.
+- **Guardar en la Biblioteca** lo guarda como **imagen de mapa** (JPG de 1920 × 1080, unos 300–500 KB) con su código. El mapa queda fijo aunque el generador cambie después. Luego se usa como cualquier mapa: **Usar en la mesa** y **Mover fichas**.
+- En los parajes, la mesa dibuja encima la **cuadrícula de 1,5 m** (botón **Cuadrícula** en DM → Mesa para quitarla o ponerla) y las fichas toman el tamaño de una casilla. Para que se vean grandes en la TV conviene un ancho de unos 100–150 m.
+- **Abrir en el generador** (en la Biblioteca, en los mapas generados) lo vuelve a cargar con sus ajustes para retocarlo y guardarlo como mapa nuevo.
+- Los ajustes del generador se recuerdan en este dispositivo. Mientras no se guarda, el mapa no se sube a ningún lado.
+- Inspirado en [Azgaar's Fantasy Map Generator](https://github.com/Azgaar/Fantasy-Map-Generator) (licencia MIT). El código del generador es propio.
+
 ## Creador de personajes: formato de las listas
 
 | Lista | Una línea por elemento |
@@ -204,6 +219,7 @@ En **DM → Banco PNJ → Importar** se carga un archivo `.json` con este format
 | `reglas/monstruos-srd.json`, `herramientas/extraer_monstruos.py` | Los 330 monstruos y animales del SRD 5.2.1 listos para importar al Banco PNJ, y el script que los saca |
 | `reglas/objetos-srd.json`, `herramientas/extraer_objetos.py` | 417 objetos del SRD 5.2.1 (armas, armaduras, herramientas, equipo y objetos mágicos) listos para importar a Objetos, y el script que los saca |
 | `herramientas/extraer_conjuros.py` | Saca los conjuros de `reglas/reglas-jugador.json` |
+| `js/generador.js` | Generador procedural de mapas (paraje, comarca, región y país) |
 | `js/equipo.js` | Armas y armaduras del SRD 5.2.1 y competencias por clase |
 | `js/dados.js` | Tiradas de dados y salud aproximada de los PNJ |
 | `js/reglas.js` | Lector de reglas: índice, buscador y dibujo de tablas y perfiles |
