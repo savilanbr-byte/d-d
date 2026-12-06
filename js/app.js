@@ -1,9 +1,9 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261205e';
-import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261205e';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261205e';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261205e';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261205e';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261205e';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261205f';
+import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261205f';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261205f';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261205f';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261205f';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261205f';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -552,9 +552,9 @@ function cargarFormObjeto(pre, o) {
 }
 // Resumen de un objeto del banco (sin personaje: el bono de ataque depende de quien lo use)
 function resumenBanco(o) {
-  if (o.clase === 'arma') return [`${o.dado} ${o.tipo || ''}`.trim() + (+o.magia ? ` · ${conSigno(+o.magia)} al ataque y al daño` : '') + (o.extra ? ` + ${o.extra}` : ''), o.props].filter(Boolean).join(' · ');
-  if (o.clase === 'armadura') return resumenObjeto(null, o);
-  return resumenObjeto(null, o);
+  if (o.clase === 'arma') return [`${o.dado} ${o.tipo || ''}`.trim() + (+o.magia ? ` · ${conSigno(+o.magia)} al ataque y al daño` : '') + (o.extra ? ` + ${o.extra}` : ''), o.props, o.nota].filter(Boolean).join(' · ');
+  if (o.clase === 'objeto') return resumenObjeto(null, o);
+  return [resumenObjeto(null, o), o.nota].filter(Boolean).join(' · ');
 }
 // Da un objeto del banco a un personaje (a la mochila, o equipado)
 function darObjeto(pjId, k, cant, equipar) {
@@ -576,7 +576,7 @@ function htmlInventario(id) {
   const equipados = objs.filter(([, o]) => o.equipado); const mochila = objs.filter(([, o]) => !o.equipado);
   const modo = b['inv-modo'] === 'banco' && listaObjBanco().length ? 'banco' : 'nuevo';
   const clase = b['inv-clase'] || 'arma';
-  const fila = ([k, o]) => `<li class="obj"><div style="min-width:0;flex:1"><div><b>${esc(o.nombre)}</b>${+o.cantidad > 1 ? ` <span class="tenue num">×${o.cantidad}</span>` : ''}</div>${resumenObjeto(id, o) ? `<div class="recurso-det">${esc(resumenObjeto(id, o))}</div>` : ''}${o.desc ? `<div class="obj-desc">${esc(o.desc)}</div>` : ''}</div>
+  const fila = ([k, o]) => `<li class="obj"><div style="min-width:0;flex:1"><div><b>${esc(o.nombre)}</b>${+o.cantidad > 1 ? ` <span class="tenue num">×${o.cantidad}</span>` : ''}</div>${resumenObjeto(id, o) ? `<div class="recurso-det">${esc(resumenObjeto(id, o))}</div>` : ''}${o.desc ? `<div class="obj-desc">${textoMas(o.desc, 160, `od:${id}:${k}`)}</div>` : ''}</div>
     ${!dm ? '' : `<span class="fila" style="flex:none;gap:6px">${o.clase === 'arma' ? `<button type="button" class="btn btn-peq" data-accion="obj-comp" data-id="${esc(id)}" data-k="${esc(k)}" aria-pressed="${!!o.competente}" title="Si sabe usar esta arma, suma su bono de competencia">${o.competente ? 'Competente' : 'Sin competencia'}</button>` : ''}${equipable(o) ? `<button type="button" class="btn btn-peq${o.equipado ? '' : ' btn-oro'}" data-accion="obj-equipar" data-id="${esc(id)}" data-k="${esc(k)}">${o.equipado ? 'Quitar' : 'Equipar'}</button>` : ''}
       ${o.equipado ? '' : `<button type="button" class="btn btn-red btn-peq" data-accion="obj-cant" data-id="${esc(id)}" data-k="${esc(k)}" data-d="-1" aria-label="Uno menos">−</button><button type="button" class="btn btn-red btn-peq" data-accion="obj-cant" data-id="${esc(id)}" data-k="${esc(k)}" data-d="1" aria-label="Uno más">+</button>`}
       ${botonConfirmar(`borrar-obj-${k}`, 'Borrar', 'obj-borrar', `data-id="${esc(id)}" data-k="${esc(k)}"`, 'btn btn-peq btn-peligro')}</span>`}</li>`;
@@ -667,7 +667,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261205e').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261205f').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -769,7 +769,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261205e').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261205f').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -2489,7 +2489,7 @@ function dmObjetos() {
   const CLASE = { arma: 'Arma', armadura: 'Armadura', escudo: 'Escudo', objeto: 'Objeto' };
   const item = ([k, o]) => `<li class="pl-item">
     <div style="min-width:0"><div class="pl-nombre">${esc(o.nombre)}${+o.cantidad > 1 ? ` <span class="tenue num">×${o.cantidad}</span>` : ''} <span class="tenue">· ${CLASE[o.clase] || 'Objeto'}</span>${marcaGlobal(k)}</div>
-      ${resumenBanco(o) ? `<div class="pl-desc num">${esc(resumenBanco(o))}</div>` : ''}${o.desc ? `<div class="pl-desc">${esc(o.desc)}</div>` : ''}</div>
+      ${resumenBanco(o) ? `<div class="pl-desc num">${esc(resumenBanco(o))}</div>` : ''}${o.desc ? `<div class="obj-desc">${textoMas(o.desc, 200, 'ibd:' + k)}</div>` : ''}</div>
     <div class="fila pl-acc">
       ${pjs.length ? `<span class="fila" style="gap:6px;flex:none"><label class="sr" for="ib-a-${esc(k)}">Dar a</label><select class="campo campo-peq" id="ib-a-${esc(k)}" data-borrador style="margin:0">${pjs.map(([id]) => `<option value="${esc(id)}"${b['ib-a-' + k] === id ? ' selected' : ''}>${esc(F(id).nombre)}</option>`).join('')}</select><button type="button" class="btn btn-peq btn-oro" data-accion="ib-dar" data-id="${esc(k)}">Dar</button></span>` : ''}
       <button type="button" class="btn btn-peq" data-accion="ib-editar" data-id="${esc(k)}">Editar</button>
@@ -2512,7 +2512,9 @@ function dmObjetos() {
         <h2 class="panel-titulo">Banco de objetos <span class="extra">${total.length} ${total.length === 1 ? 'objeto' : 'objetos'}</span></h2>
         <p class="tenue" style="margin:0 0 10px;font-size:15px">Armas, armaduras y objetos listos para dar a los personajes (llegan a su mochila). Los 🌐 genéricos están en todas tus campañas y no se borran con la campaña.</p>
         ${segAmbito('ib', total)}
-        <div class="fila" style="margin-bottom:10px"><button type="button" class="btn btn-peq btn-oro" data-accion="ib-nuevo">Nuevo objeto</button></div>
+        <div class="fila" style="margin-bottom:10px"><button type="button" class="btn btn-peq btn-oro" data-accion="ib-nuevo">Nuevo objeto</button>
+          <label class="btn btn-peq" for="imp-objetos">Importar${aGlobal ? ' a genéricos' : ''}</label><input type="file" id="imp-objetos" class="sr" accept=".json,application/json" data-cambio="importar-objetos">
+          ${todos.length ? '<button type="button" class="btn btn-peq" data-accion="exportar-objetos">Exportar</button>' : ''}</div>
         ${total.length ? `<label class="sr" for="ib-buscar">Buscar en el banco de objetos</label><input class="campo" style="width:100%" id="ib-buscar" type="search" placeholder="Buscar por nombre, grupo o descripción" data-borrador data-filtro value="${val('ib-buscar')}">` : ''}
         ${cuerpo}
       </section>
@@ -3321,6 +3323,7 @@ const ACCIONES = {
   },
   'pl-ambito'(d) { ui.borradores['pl-ambito'] = d.a; },
   'ib-ambito'(d) { ui.borradores['ib-ambito'] = d.a; },
+  'exportar-objetos'() { exportarObjetos(); },
   'ib-nuevo'() { cargarObjBanco('nuevo'); render(); const f = $('#form-objbanco'); if (f) f.scrollIntoView({ block: 'start' }); },
   'ib-editar'(d) { cargarObjBanco(d.id); render(); const f = $('#form-objbanco'); if (f) f.scrollIntoView({ block: 'start' }); },
   'ib-duplicar'(d) { cargarObjBanco(d.id, true); render(); const f = $('#form-objbanco'); if (f) f.scrollIntoView({ block: 'start' }); aviso('Cambia lo que quieras y guárdalo como objeto nuevo'); },
@@ -4131,6 +4134,52 @@ async function importarBanco(file) {
   aviso(`Banco${global ? ' genérico' : ''}: ${nuevas} nueva${nuevas === 1 ? '' : 's'}${actualizadas ? `, ${actualizadas} actualizada${actualizadas === 1 ? '' : 's'}` : ''}`);
 }
 
+// Banco de objetos: exportar lo que se ve e importar (a la campaña o, con el filtro en Genéricos, a los genéricos)
+const FORMATO_OBJETOS = 'mesa-del-dm/objetos';
+function exportarObjetos() {
+  const objetos = filtroAmbito('ib', listaObjBanco()).map(([, o]) => { const x = { ...o }; delete x.orden; return x; });
+  if (descargar(`objetos-${slugCampana()}.json`, JSON.stringify({ formato: FORMATO_OBJETOS, version: 1, objetos }, null, 2))) aviso('Banco de objetos exportado');
+}
+// Un objeto importado: si es arma o armadura del SRD (por ref o por nombre) toma sus datos de equipo.js
+function objetoImportado(x) {
+  const txt = (v) => String(v ?? '').trim();
+  const nombre = txt(x.nombre || x.name); if (!nombre) return null;
+  const magia = Math.max(0, Math.min(5, parseInt(x.magia ?? x.bono, 10) || 0));
+  const comun = { cantidad: Math.max(1, parseInt(x.cantidad, 10) || 1), desc: txt(x.desc || x.descripcion), nota: txt(x.nota || x.rareza), grupo: txt(x.grupo) };
+  const buscar = (lista, k) => lista.find((a) => norm(a.nombre) === norm(k));
+  let clase = ['arma', 'armadura', 'escudo', 'objeto'].includes(x.clase) ? x.clase : 'objeto';
+  if (clase === 'arma') {
+    const a = buscar(ARMAS, x.ref || x.base || nombre);
+    if (a) return { nombre, propio: txt(x.propio), clase, ...comun, magia, ref: a.nombre, dado: a.dado, tipo: a.tipo, dist: a.dist, sutil: a.sutil, ligera: a.ligera, versatil: a.versatil, arrojadiza: a.arrojadiza, props: a.props, maestria: a.maestria, extra: txt(x.extra) };
+    clase = 'objeto';
+  }
+  if (clase === 'armadura') {
+    const a = buscar(ARMADURAS.filter((y) => y.tipo !== 'escudo'), x.ref || x.base || nombre);
+    if (a) return { nombre, propio: txt(x.propio), clase, ...comun, cantidad: 1, magia, ref: a.nombre, base: a.base, des: a.des, tipoArm: a.tipo, sigilo: !!a.sigilo, fuerza: a.fuerza || '' };
+    clase = 'objeto';
+  }
+  if (clase === 'escudo') return { nombre, propio: txt(x.propio), clase, ...comun, cantidad: 1, magia, ref: 'Escudo' };
+  return { nombre, clase: 'objeto', ...comun, magia: 0, bonoCA: Math.max(0, Math.min(5, parseInt(x.bonoCA, 10) || 0)) };
+}
+async function importarObjetos(file) {
+  let datos;
+  try { datos = JSON.parse(await file.text()); } catch (e) { aviso('Ese archivo no es un JSON válido'); return; }
+  const lista = Array.isArray(datos) ? datos : datos && (datos.objetos || datos.items);
+  if (!Array.isArray(lista) || !lista.length) { aviso('El archivo no trae objetos'); return; }
+  const global = ui.borradores['ib-ambito'] === 'global';
+  const existentes = listaObjBanco().filter(([k]) => esGlobal(k) === global);
+  const u = {}; let nuevos = 0, actualizados = 0; const base = Date.now();
+  lista.forEach((x, i) => {
+    const o = x && objetoImportado(x); if (!o) return;
+    const existe = existentes.find(([, y]) => norm(y.nombre) === norm(o.nombre));
+    if (existe) { u[`${global ? 'objetos' : 'bancoObjetos'}/${existe[0]}`] = { ...o, orden: existe[1].orden || base + i }; actualizados++; }
+    else { u[`${global ? 'objetos' : 'bancoObjetos'}/${global ? 'g_' : ''}${nuevoId('ob')}${i}`] = { ...o, orden: base + i }; nuevos++; }
+  });
+  if (!nuevos && !actualizados) { aviso('Ningún objeto tenía nombre'); return; }
+  await (global ? syncG : sync).escribir(u);
+  aviso(`Objetos${global ? ' genéricos' : ''}: ${nuevos} nuevo${nuevos === 1 ? '' : 's'}${actualizados ? `, ${actualizados} actualizado${actualizados === 1 ? '' : 's'}` : ''}`);
+}
+
 const CAMBIOS = {
   'ent-cat'() { render(); },
   redibujar() { render(); },
@@ -4148,6 +4197,7 @@ const CAMBIOS = {
   async importar(t) { const f = t.files && t.files[0]; t.value = ''; if (f) await importarFichas(f); },
   async 'importar-historia'(t) { const f = t.files && t.files[0]; t.value = ''; if (f) await importarHistoria(f); },
   async 'importar-banco'(t) { const f = t.files && t.files[0]; t.value = ''; if (f) await importarBanco(f); },
+  async 'importar-objetos'(t) { const f = t.files && t.files[0]; t.value = ''; if (f) await importarObjetos(f); },
 };
 
 // Ejecuta una acción y vuelve a dibujar al final, para que los formularios se limpien
