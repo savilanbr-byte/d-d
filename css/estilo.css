@@ -993,6 +993,7 @@ body.cerrada .barra-inf, body.cerrada .nav-sup { display: none !important; }
 .gen-tabla th, .gen-tabla td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--linea-suave); vertical-align: top; }
 .gen-tabla th { font-size: 13px; color: var(--tenue); font-weight: 500; }
 .gen-tabla td.num { text-align: right; white-space: nowrap; }
+.mapa-nombres { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .mapa-rejilla { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, var(--rej) 1px, transparent 1px), linear-gradient(to bottom, var(--rej) 1px, transparent 1px); background-size: var(--cel) calc(var(--cel) * 16 / 9); }
 .mapa.con-casillas .ficha-mapa { width: clamp(16px, var(--tok), 58px); border-width: 2px; font-size: clamp(7px, calc(var(--tokq) * .45), 15px); line-height: 1; }
 

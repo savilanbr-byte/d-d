@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206k';
-import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206k';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206k';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261206k';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206k';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206k';
-import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206k';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206l';
+import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206l';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206l';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261206l';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206l';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206l';
+import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206l';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -205,7 +205,7 @@ function htmlMapa(editable) {
   const capaNiebla = nb ? `<canvas class="mapa-niebla${verTodo ? ' dm' : ''}" data-niebla="${esc(clave)}" aria-hidden="true"></canvas>` : '';
   const v = vistaDe(clave), puedeVista = esDM() && !ui.tv, mide = ui.midiendo && !ui.tv && !pinta && hayMedida(clave);
   const clases = `mapa${editable ? ' editable' : ''}${pinta ? ' pintando' : ''}${cas ? ' con-casillas' : ''}${mide ? ' midiendo' : ''}${puedeVista && v.z > 1 && !pinta && !mide ? ' movible' : ''}`;
-  return `<div class="${clases}" id="mapa" data-mapa="${esc(clave)}"${vars}><div class="mapa-lienzo" style="${estiloVista(v)}"><img src="${mapa.src}" alt="Mapa: ${esc(mapa.nombre)}" draggable="false">${rej ? '<div class="mapa-rejilla" aria-hidden="true"></div>' : ''}${capaNiebla}${fichas.join('')}<div class="mapa-regla-capa">${htmlReglaVisible(clave)}</div></div>${ui.tv ? '' : htmlHerrMapa(clave, v, puedeVista)}</div>`;
+  return `<div class="${clases}" id="mapa" data-mapa="${esc(clave)}"${vars}><div class="mapa-lienzo" style="${estiloVista(v)}"><img src="${mapa.src}" alt="Mapa: ${esc(mapa.nombre)}" draggable="false">${rej ? '<div class="mapa-rejilla" aria-hidden="true"></div>' : ''}${verNombres(mapa) ? htmlNombres(mapa) : ''}${capaNiebla}${fichas.join('')}<div class="mapa-regla-capa">${htmlReglaVisible(clave)}</div></div>${ui.tv ? '' : htmlHerrMapa(clave, v, puedeVista)}</div>`;
 }
 
 /* ---------- Vista del mapa (acercar y mover) y regla para medir ---------- */
@@ -248,12 +248,23 @@ function htmlReglaVisible(clave) {
 function htmlHerrMapa(clave, v, puedeVista) {
   const medir = hayMedida(clave) ? `<button type="button" class="${ui.midiendo ? 'activo' : ''}" data-accion="medir" aria-pressed="${ui.midiendo}" title="${puedeVista ? 'Medir distancias (la medida se ve también en la TV)' : 'Medir distancias (solo en tu pantalla)'}">📏 ${ui.midiendo ? 'Listo' : 'Medir'}</button>` : '';
   const vista = puedeVista ? `<button type="button" data-accion="vista-zoom" data-z="-1" ${v.z <= 1 ? 'disabled' : ''} title="Alejar" aria-label="Alejar">−</button><button type="button" data-accion="vista-zoom" data-z="1" ${v.z >= ZOOM_MAX ? 'disabled' : ''} title="Acercar" aria-label="Acercar">+</button><button type="button" data-accion="vista-grupo" title="Acercar al grupo">Grupo</button><button type="button" data-accion="vista-todo" ${v.z <= 1 ? 'disabled' : ''} title="Ver el mapa entero">Todo</button>` : '';
-  return medir || vista ? `<div class="mapa-herr">${vista}${medir}</div>` : '';
+  const m = imgs()[clave], nom = puedeVista && m && Array.isArray(m.nombres) && m.nombres.length ? `<button type="button" class="${ui.sinNombres ? '' : 'activo'}" data-accion="nombres-dm" aria-pressed="${!ui.sinNombres}" title="Ver u ocultar los nombres en tu pantalla">Aa</button>` : '';
+  return medir || vista || nom ? `<div class="mapa-herr">${vista}${nom}${medir}</div>` : '';
 }
 
 // Lado de cada cuadro de la cuadrícula visible (fracción del ancho): si la casilla de 1,5 m se ve diminuta, cada cuadro agrupa 5×5 casillas
 const celDe = (cas) => (cas * ANCHO_MAPA < 6 ? cas * 5 : cas);
 const casillaMapa = () => { const k = mapaActual(); const g = k && imgs()[k] && imgs()[k].generado; return g && +g.casilla > 0 ? +g.casilla : 0; };
+// Nombres de los mapas del generador: van aparte (imagenes/<id>/nombres) y se dibujan encima. El DM los ve; la TV y los jugadores, solo si el DM los muestra.
+const verNombres = (mapa) => Array.isArray(mapa.nombres) && mapa.nombres.length && (esDM() && !ui.tv ? !ui.sinNombres : !!mapa.nombresVisibles);
+function htmlNombres(mapa) {
+  return `<svg class="mapa-nombres" viewBox="0 0 ${ANCHO_MAPA} ${ALTO_MAPA}" preserveAspectRatio="none" aria-hidden="true">${mapa.nombres.map((l) => {
+    const anc = l.al === 'center' ? 'middle' : l.al === 'right' ? 'end' : 'start', bl = l.bl === 'middle' ? 'central' : 'auto';
+    const giro = l.a ? ` transform="rotate(${((l.a * 180) / Math.PI).toFixed(2)} ${l.x} ${l.y})"` : '';
+    return `<text x="${l.x}" y="${l.y}" text-anchor="${anc}" dominant-baseline="${bl}" style="font:${esc(l.f)};letter-spacing:${esc(l.ls || '0px')}" fill="${esc(l.c)}"${l.h ? ` stroke="${esc(l.h)}" stroke-width="${+l.hw || 4}" paint-order="stroke" stroke-linejoin="round"` : ''}${giro}>${esc(l.t)}</text>`;
+  }).join('')}</svg>`;
+}
+const botonNombres = () => { const k = mapaActual(), m = k && imgs()[k]; if (!m || !Array.isArray(m.nombres) || !m.nombres.length) return ''; return `<button type="button" class="btn btn-peq${m.nombresVisibles ? ' btn-oro' : ''}" data-accion="nombres-todos" aria-pressed="${!!m.nombresVisibles}" title="Mostrar los nombres del mapa en la TV y en los celulares">Nombres en la TV</button>`; };
 const botonRejilla = () => casillaMapa() ? `<button type="button" class="btn btn-peq${(E.escena || {}).rejilla !== false ? ' btn-oro' : ''}" data-accion="rejilla" aria-pressed="${(E.escena || {}).rejilla !== false}">Cuadrícula</button>` : '';
 
 /* ---------- Niebla de guerra ---------- */
@@ -837,7 +848,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261206k').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261206l').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -939,7 +950,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261206k').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261206l').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -2047,7 +2058,7 @@ function dmMesa() {
         ${ilu ? `<div class="aviso-ilu"><span>En la mesa se ve la imagen <b>${esc(ilu.nombre)}</b>.</span><button type="button" class="btn btn-peq btn-oro" data-accion="mostrar" data-id="">Volver al mapa</button></div>` : ''}
         ${mapas().length ? `<div class="fila-sep" style="margin-bottom:10px">
           <div class="fila">${mapas().map(([k, m]) => `<button type="button" class="btn btn-peq${k === clave ? ' btn-oro' : ''}" data-accion="mapa" data-k="${esc(k)}" aria-pressed="${k === clave}">${esc(m.nombre)}</button>`).join('')}</div>
-          <span class="fila">${botonRejilla()}<button type="button" class="btn btn-peq${ui.moverFichas ? ' btn-oro' : ''}" data-accion="mover" aria-pressed="${ui.moverFichas}">${ui.moverFichas ? 'Listo' : 'Mover fichas'}</button></span>
+          <span class="fila">${botonRejilla()}${botonNombres()}<button type="button" class="btn btn-peq${ui.moverFichas ? ' btn-oro' : ''}" data-accion="mover" aria-pressed="${ui.moverFichas}">${ui.moverFichas ? 'Listo' : 'Mover fichas'}</button></span>
         </div>` : ''}
         ${mapas().length && !ilu ? htmlControlesNiebla(clave) : ''}
         ${htmlMapa(ui.moverFichas)}
@@ -2199,7 +2210,7 @@ function vistaCombate() {
       <div class="columna">
         ${htmlOrdenCombate()}
         ${htmlRegistroCombate()}
-        <section class="panel"><div class="fila-sep" style="margin-bottom:8px"><h2 class="panel-titulo" style="margin:0">Mapa</h2>${mapas().length ? `<span class="fila">${botonRejilla()}<button type="button" class="btn btn-peq${ui.moverFichas ? ' btn-oro' : ''}" data-accion="mover" aria-pressed="${ui.moverFichas}">${ui.moverFichas ? 'Listo' : 'Mover fichas'}</button></span>` : ''}</div>${htmlMapa(ui.moverFichas)}</section>
+        <section class="panel"><div class="fila-sep" style="margin-bottom:8px"><h2 class="panel-titulo" style="margin:0">Mapa</h2>${mapas().length ? `<span class="fila">${botonRejilla()}${botonNombres()}<button type="button" class="btn btn-peq${ui.moverFichas ? ' btn-oro' : ''}" data-accion="mover" aria-pressed="${ui.moverFichas}">${ui.moverFichas ? 'Listo' : 'Mover fichas'}</button></span>` : ''}</div>${htmlMapa(ui.moverFichas)}</section>
       </div>
       <section class="panel mesa-grupo ancho"><h2 class="panel-titulo">El grupo</h2><div class="grupo">${listaPj().map(([id]) => pjMini(id)).join('')}</div></section>
     </div>`;
@@ -3026,7 +3037,7 @@ function dmGenerador() {
         <button type="button" class="btn btn-oro" data-accion="gen-guardar" ${!m || ui.ocupado || g.generando ? 'disabled' : ''}>${ui.ocupado ? 'Guardando…' : 'Guardar en la Biblioteca'}</button>
         ${guardado ? '<button type="button" class="btn" data-accion="gen-mesa">Usar en la mesa</button>' : ''}
       </div>
-      <p class="ayuda" style="margin:6px 0 0">Se guarda como imagen (JPG de 1920 × 1080, unos 300–500 KB) y queda fija aunque el generador cambie después. ${e === 'lugar' ? 'La cuadrícula no va en la imagen: la mesa la dibuja encima y puedes quitarla con el botón Cuadrícula.' : ''} Desde la Biblioteca puedes volver a abrirlo aquí para retocarlo.</p>
+      <p class="ayuda" style="margin:6px 0 0">Se guarda como imagen (JPG de 1920 × 1080, unos 300–500 KB) y queda fija aunque el generador cambie después. ${g.capas.nombres ? 'Los nombres van aparte: en la mesa los ves tú, y la TV y los jugadores solo cuando pulses «Nombres en la TV». ' : ''}${e === 'lugar' ? 'La cuadrícula no va en la imagen: la mesa la dibuja encima y puedes quitarla con el botón Cuadrícula.' : ''} Desde la Biblioteca puedes volver a abrirlo aquí para retocarlo.</p>
     </section>
 
     <section class="panel gen-controles">
@@ -3669,6 +3680,8 @@ const ACCIONES = {
     aviso(!d.id ? 'La mesa vuelve al mapa' : ent ? `Se muestra en la mesa con el texto de «${ent[2].titulo}»` : 'Se muestra en la mesa y queda revelada en la Galería');
   },
   mover() { ui.moverFichas = !ui.moverFichas; if (ui.moverFichas) { ui.pintando = false; ui.midiendo = false; } render(); },
+  'nombres-dm'() { ui.sinNombres = !ui.sinNombres; },
+  'nombres-todos'() { const k = mapaActual(), m = k && imgs()[k]; if (m) sync.escribir({ [`imagenes/${k}/nombresVisibles`]: !m.nombresVisibles }); },
   medir() {
     ui.midiendo = !ui.midiendo; ui.reglaLocal = null;
     if (ui.midiendo) { ui.pintando = false; ui.moverFichas = false; }
@@ -3714,11 +3727,12 @@ const ACCIONES = {
     try {
       // Se guarda sin la cuadrícula: la mesa la dibuja encima y se puede quitar durante la partida
       const lienzo = document.createElement('canvas'); lienzo.width = ANCHO_MAPA; lienzo.height = ALTO_MAPA;
-      dibujarMapa(lienzo, g.mundo, g.estilo, { ...g.capas, grid: false });
+      const nombres = [];
+      dibujarMapa(lienzo, g.mundo, g.estilo, { ...g.capas, grid: false, registro: nombres }); // los nombres no van en la imagen: se guardan aparte
       const src = lienzo.toDataURL('image/jpeg', 0.84), cas = casillaDe(g.mundo), id = nuevoId('im');
       const generado = { codigo: codigoMapa(g.P, g.estilo), version: VERSION_GENERADOR, escala: g.mundo.esc, estilo: g.estilo };
       if (cas) generado.casilla = +cas.toFixed(5);
-      await sync.escribir({ [`imagenes/${id}`]: { nombre, tipo: 'mapa', src, visible: false, generado } });
+      await sync.escribir({ [`imagenes/${id}`]: { nombre, tipo: 'mapa', src, visible: false, generado, ...(nombres.length ? { nombres } : {}) } });
       g.guardado = id; aviso(`«${nombre}» quedó en la Biblioteca como mapa`); avisarEspacio();
     } catch (e) { console.error(e); aviso('No se pudo guardar el mapa'); }
     finally { ui.ocupado = false; render(); }
