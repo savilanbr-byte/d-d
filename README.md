@@ -127,6 +127,15 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 - Los ajustes del generador se recuerdan en este dispositivo. Mientras no se guarda, el mapa no se sube a ningún lado.
 - Inspirado en [Azgaar's Fantasy Map Generator](https://github.com/Azgaar/Fantasy-Map-Generator) (licencia MIT). El código del generador es propio.
 
+## Niebla de guerra (DM → Mesa)
+
+- Con un mapa en la mesa, **Cubrir con niebla de guerra** lo tapa en la TV y en los celulares. El DM lo ve con la niebla transparente.
+- **Pintar niebla**: arrastra el dedo o el mouse sobre el mapa. Con **Revelar** se descubre la zona y con **Tapar** se vuelve a cubrir. El pincel puede ser **Fino**, **Medio** o **Grueso**. Cada trazo se ve en todas las pantallas al soltarlo.
+- **Deshacer** quita el último trazo; **Tapar todo** vuelve a cubrir el mapa entero; **Quitar la niebla** deja el mapa a la vista de todos.
+- Los enemigos, aliados y PNJ que estén bajo la niebla no aparecen en la TV ni en los celulares. Las fichas de los jugadores se ven siempre.
+- Opción **Las fichas de los jugadores despejan a su alrededor al moverlas**: al soltar una ficha en «Mover fichas» se revela un círculo a su alrededor (9 m en los parajes del generador).
+- Funciona con cualquier mapa, subido o generado. Cada mapa guarda su propia niebla (`nieblas/<mapa>`), y los trazos ocupan muy poco.
+
 ## Creador de personajes: formato de las listas
 
 | Lista | Una línea por elemento |
