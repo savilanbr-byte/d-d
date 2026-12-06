@@ -124,6 +124,7 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 - **Guardar en la Biblioteca** lo guarda como **imagen de mapa** (JPG de 1920 × 1080, unos 300–500 KB) con su código. El mapa queda fijo aunque el generador cambie después. Luego se usa como cualquier mapa: **Usar en la mesa** y **Mover fichas**.
 - En los parajes, la mesa dibuja encima la **cuadrícula de 1,5 m** (botón **Cuadrícula** en DM → Mesa para quitarla o ponerla) y las fichas toman el tamaño de una casilla. Para que se vean grandes en la TV conviene un ancho de unos 100–150 m.
 - **Abrir en el generador** (en la Biblioteca, en los mapas generados) lo vuelve a cargar con sus ajustes para retocarlo y guardarlo como mapa nuevo.
+- **Lugares del mapa → Historia:** debajo del mapa está la lista de lugares con nombre: asentamientos, posadas, molinos, puentes, ruinas, reinos, ríos, lagos, montañas y comarcas naturales. Los marcados pasan a la Historia como entradas de **Lugares sin revelar**, con un texto inicial (tipo, población, rasgos, lengua) que se puede editar. Por defecto van en un grupo con el nombre del mapa. Los que ya existen en la Historia con el mismo nombre se marcan **En la Historia** y no se duplican. Se revelan desde DM → Biblioteca cuando el grupo los descubre.
 - Los ajustes del generador se recuerdan en este dispositivo. Mientras no se guarda, el mapa no se sube a ningún lado.
 - Inspirado en [Azgaar's Fantasy Map Generator](https://github.com/Azgaar/Fantasy-Map-Generator) (licencia MIT). El código del generador es propio.
 

@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206b';
-import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206b';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206b';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261206b';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206b';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206b';
-import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA } from './generador.js?v=20261206b';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206c';
+import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206c';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206c';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261206c';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206c';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206c';
+import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA } from './generador.js?v=20261206c';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -754,7 +754,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261206b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261206c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -856,7 +856,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261206b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261206c').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -2844,7 +2844,7 @@ const genGuardarLocal = () => { const g = ui.gen; ls.set('mesa-gen', JSON.string
 function genGenerar() {
   const g = genEstado(); g.generando = true; render();
   setTimeout(() => {
-    try { const t = performance.now(); g.mundo = generarMapa(g.P); dibujarMapa(genLienzo, g.mundo, g.estilo, g.capas); g.ms = Math.round(performance.now() - t); g.error = ''; if (!g.nombreEditado) g.nombre = g.mundo.titulo; g.guardado = null; }
+    try { const t = performance.now(); g.mundo = generarMapa(g.P); dibujarMapa(genLienzo, g.mundo, g.estilo, g.capas); g.ms = Math.round(performance.now() - t); g.error = ''; if (!g.nombreEditado) g.nombre = g.mundo.titulo; g.guardado = null; g.fuera = new Set(); }
     catch (e) { console.error(e); g.error = e.message || String(e); }
     g.generando = false; genGuardarLocal(); render();
   }, 40);
@@ -2858,11 +2858,7 @@ function dmGenerador() {
   const g = genEstado(), P = g.P, e = escalaDe(P.km), m = g.mundo;
   const rango = (k, etq, min, max, paso) => `<div class="gen-fld"><label class="etq" for="gen-${k}">${etq}</label><output id="gen-o-${k}">${esc(genSalida(k, k === 'km' ? kmToV(P.km) : P[k]))}</output><input type="range" id="gen-${k}" min="${min}" max="${max}" step="${paso}" value="${k === 'km' ? kmToV(P.km) : P[k]}" data-cambio="gen" data-gen="${k}"></div>`;
   const capa = (k, t) => `<label class="check"><input type="checkbox" id="gen-c-${k}" data-cambio="gen" data-gen="${k}"${g.capas[k] ? ' checked' : ''}> ${t}</label>`;
-  const filas = m ? [
-    ...(m.towns || []).map((t) => [t.nombre, t.tipo, t.pob != null ? Number(t.pob).toLocaleString('es-CO') : '—', (t.rasgos || []).join(', ')]),
-    ...(m.especiales || []).map((x) => [x.nombre, x.tipo, '—', x.rasgos || '']),
-    ...(m.ruinas || []).map((r) => [r.nombre, r.tipo, '—', `${BIOMAS[(m.B || [])[r.i]] || ''}, lugar abandonado`]),
-  ] : [];
+  const filas = m ? genLugares(m) : [];
   const guardado = g.guardado && imgs()[g.guardado];
   return `<div class="gen">
     <section class="panel gen-principal">
@@ -2899,9 +2895,75 @@ function dmGenerador() {
       ${capa('nombres', 'Nombres')}${capa('caminos', 'Caminos y rutas')}${capa('relieve', 'Montañas y bosques dibujados')}${capa('marco', 'Marco, rosa y escala')}${e === 'lugar' ? capa('grid', 'Cuadrícula de 1,5 m (vista previa)') : ''}
     </section>
 
-    ${filas.length ? `<section class="panel gen-lugares"><h2 class="panel-titulo">Lugares del mapa</h2><p class="ayuda" style="margin:0 0 8px">Más adelante podrán pasar a la Historia como entradas de Lugares sin revelar.</p>
-      <div class="gen-tabla-env"><table class="gen-tabla"><thead><tr><th>Nombre</th><th>Tipo</th><th>Población</th><th>Rasgos</th></tr></thead><tbody>${filas.map((f) => `<tr><td><b>${esc(f[0])}</b></td><td>${esc(f[1])}</td><td class="num">${esc(f[2])}</td><td>${esc(f[3])}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+    ${filas.length ? htmlGenLugares(g, filas) : ''}
   </div>`;
+}
+
+/* ---------- Lugares del mapa generado → Historia (entradas de Lugares sin revelar) ---------- */
+const GEN_GEO = { mar: 'Mar', lago: 'Lago', montes: 'Montañas', region: 'Comarca natural' };
+const capitalizar = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+const pobTxt = (n) => Number(n).toLocaleString('es-CO');
+// Junta los lugares con nombre del mapa: asentamientos, sitios especiales, ruinas, reinos y accidentes geográficos
+function genLugares(m) {
+  const l = [], bioma = (i) => BIOMAS[(m.B || [])[i]] || '';
+  for (const t of m.towns || []) {
+    const rs = t.rasgos || [], lengua = rs.find((x) => /^lengua /.test(x)), resto = rs.filter((x) => x !== lengua && !/^\d+ casas?$/.test(x));
+    const casas = rs.find((x) => /^\d+ casas?$/.test(x));
+    let texto = `${t.tipo}${t.pob != null ? ` de unos ${pobTxt(t.pob)} habitantes` : ''}${casas ? ` (${casas})` : ''}`;
+    if (resto.length) texto += `: ${resto.join(', ').replace(/junto a la Mar interior/g, 'junto al mar interior')}`;
+    texto += '.';
+    if (lengua) texto += ` Allí se habla la ${lengua}.`;
+    l.push({ nombre: t.nombre, tipo: t.tipo, pob: t.pob, rasgos: rs.join(', '), texto });
+  }
+  for (const x of m.especiales || []) l.push({ nombre: x.nombre, tipo: x.tipo, rasgos: x.rasgos || '', texto: x.rasgos ? `${capitalizar(x.rasgos)}.` : '' });
+  for (const r of m.ruinas || []) { const b = bioma(r.i); l.push({ nombre: r.nombre, tipo: r.tipo, rasgos: `${b ? b + ', ' : ''}lugar abandonado`, texto: `${r.tipo === 'Ruinas' ? 'Restos' : r.tipo === 'Túmulo' ? 'Túmulo' : r.tipo === 'Santuario' ? 'Santuario' : r.tipo} de un lugar abandonado${b ? `, en tierras de ${b}` : ''}.` }); }
+  if (m.estados) for (const e of m.estados.lista || []) l.push({ nombre: e.nombre, tipo: 'Reino', rasgos: `capital: ${e.cap.nombre}`, texto: `Su capital es ${e.cap.nombre}.` });
+  for (const r of m.riosN || []) if (r.nombre) l.push({ nombre: r.nombre, tipo: 'Río', rasgos: '', texto: '' });
+  for (const r of m.rasgos || []) if (r.txt) l.push({ nombre: r.txt, tipo: GEN_GEO[r.tipo] || 'Lugar', rasgos: r.tipo === 'region' || r.tipo === 'montes' ? bioma(r.i) : '', texto: r.tipo === 'region' && bioma(r.i) ? `Tierras de ${bioma(r.i)}.` : '' });
+  const vistos = new Set();
+  return l.filter((x) => { const k = norm(x.nombre); if (!k || vistos.has(k)) return false; vistos.add(k); x.clave = k; return true; });
+}
+const lugarEnHistoria = (nombre) => Object.values((E.enciclopedia || {}).lugares || {}).some((y) => y && norm(y.titulo) === norm(nombre));
+const genNombreMapa = (g) => ((g.nombre || (g.mundo && g.mundo.titulo) || 'Mapa generado').trim());
+function htmlGenLugares(g, filas) {
+  const fuera = g.fuera || new Set(), nuevos = filas.filter((f) => !lugarEnHistoria(f.nombre)), marcados = nuevos.filter((f) => !fuera.has(f.clave));
+  const nm = genNombreMapa(g), existente = listaGrupos().find(([, x]) => norm(x.nombre) === norm(nm));
+  const grupo = g.grupoHist ?? '__mapa';
+  const opcion = (v, t) => `<option value="${esc(v)}"${grupo === v ? ' selected' : ''}>${esc(t)}</option>`;
+  const opciones = opcion('__mapa', existente ? `Grupo «${nm}»` : `Grupo nuevo: «${nm}»`) + listaGrupos().filter(([k]) => !existente || k !== existente[0]).map(([k, x]) => opcion(k, `Grupo «${x.nombre}»`)).join('') + opcion('', 'Sin grupo');
+  return `<section class="panel gen-lugares">
+    <div class="fila-sep"><h2 class="panel-titulo">Lugares del mapa</h2>${nuevos.length ? `<span class="fila"><button type="button" class="btn btn-peq" data-accion="gen-marcar" data-v="1">Marcar todos</button><button type="button" class="btn btn-peq" data-accion="gen-marcar" data-v="0">Ninguno</button></span>` : ''}</div>
+    <p class="ayuda" style="margin:0 0 8px">Los marcados pasan a la Historia como entradas de <b>Lugares sin revelar</b>, con un texto inicial que puedes editar. Los revelas desde DM → Biblioteca cuando el grupo los descubra.</p>
+    <div class="gen-tabla-env"><table class="gen-tabla"><thead><tr><th><span class="sr">Pasar a la Historia</span></th><th>Nombre</th><th>Tipo</th><th>Población</th><th>Rasgos</th></tr></thead><tbody>${filas.map((f) => {
+      const ya = lugarEnHistoria(f.nombre);
+      return `<tr class="${ya ? 'gen-ya' : ''}"><td>${ya ? '<span class="tag" title="Ya hay una entrada de Lugares con este nombre">En la Historia</span>' : `<input type="checkbox" aria-label="Pasar ${esc(f.nombre)} a la Historia" data-cambio="gen-lugar" data-k="${esc(f.clave)}"${fuera.has(f.clave) ? '' : ' checked'}>`}</td><td><b>${esc(f.nombre)}</b></td><td>${esc(f.tipo)}</td><td class="num">${f.pob != null ? esc(pobTxt(f.pob)) : '—'}</td><td>${esc(f.rasgos)}</td></tr>`;
+    }).join('')}</tbody></table></div>
+    ${nuevos.length ? `<div class="gen-historia">
+      <div class="gen-fld"><label class="etq" for="gen-grupo">Agrupar en la Historia</label><select class="campo" id="gen-grupo" data-cambio="gen-grupo">${opciones}</select></div>
+      <button type="button" class="btn btn-oro" data-accion="gen-historia" ${marcados.length ? '' : 'disabled'}>${marcados.length ? `Pasar ${marcados.length} lugar${marcados.length === 1 ? '' : 'es'} a la Historia` : 'Marca algún lugar'}</button>
+    </div>` : '<p class="tenue" style="margin:8px 0 0;font-size:14px">Todos los lugares de este mapa ya están en la Historia.</p>'}
+  </section>`;
+}
+async function genPasarHistoria() {
+  const g = genEstado(), m = g.mundo; if (!m) return;
+  const fuera = g.fuera || new Set(), nm = genNombreMapa(g);
+  const lista = genLugares(m).filter((f) => !fuera.has(f.clave) && !lugarEnHistoria(f.nombre));
+  if (!lista.length) { aviso('No hay lugares nuevos marcados'); return; }
+  const u = {}; let grupo = g.grupoHist ?? '__mapa';
+  if (grupo === '__mapa') {
+    const ex = listaGrupos().find(([, x]) => norm(x.nombre) === norm(nm));
+    if (ex) grupo = ex[0];
+    else { grupo = nuevoId('gr'); u[`grupos/${grupo}`] = { nombre: nm, orden: Math.max(0, ...listaGrupos().map(([, x]) => x.orden || 0)) + 1 }; }
+  } else if (grupo && !(E.grupos || {})[grupo]) grupo = '';
+  const t0 = Date.now();
+  lista.forEach((f, i) => {
+    const ent = { titulo: f.nombre, sub: f.tipo, texto: f.texto || '', visto: [], dicho: [], misterio: '', img: '', oculto: true, orden: t0 + i, notasDM: `Del mapa generado «${nm}».` };
+    if (grupo) ent.grupo = grupo;
+    u[`enciclopedia/lugares/${nuevoId('lu')}`] = ent;
+  });
+  await sync.escribir(u);
+  aviso(`${lista.length} lugar${lista.length === 1 ? '' : 'es'} en la Historia, sin revelar`);
+  render();
 }
 
 /* ================= RENDER ================= */
@@ -3409,6 +3471,8 @@ const ACCIONES = {
     } catch (e) { console.error(e); aviso('No se pudo guardar el mapa'); }
     finally { ui.ocupado = false; render(); }
   },
+  'gen-marcar'(d) { const g = genEstado(); g.fuera = d.v === '1' ? new Set() : new Set(genLugares(g.mundo || {}).map((f) => f.clave)); render(); },
+  async 'gen-historia'() { await genPasarHistoria(); },
   'gen-mesa'() { const g = genEstado(); if (g.guardado && imgs()[g.guardado]) ACCIONES.mapa({ k: g.guardado }); },
   'gen-abrir'(d) {
     const i = imgs()[d.k], c = i && i.generado && leerCodigo(i.generado.codigo);
@@ -4451,6 +4515,8 @@ const CAMBIOS = {
   'ent-cat'() { render(); },
   redibujar() { render(); },
   'niebla-auto'(t) { const k = mapaActual(); if (k && nieblaDe(k)) sync.escribir({ [`nieblas/${k}/auto`]: t.checked }); },
+  'gen-lugar'(t) { const g = genEstado(); if (!g.fuera) g.fuera = new Set(); if (t.checked) g.fuera.delete(t.dataset.k); else g.fuera.add(t.dataset.k); render(); },
+  'gen-grupo'(t) { genEstado().grupoHist = t.value; },
   gen(t) {
     const g = genEstado(), k = t.dataset.gen;
     if (t.type === 'checkbox') { g.capas[k] = t.checked; genRedibujar(); return; }

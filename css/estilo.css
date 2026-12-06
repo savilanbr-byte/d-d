@@ -985,3 +985,7 @@ body.cerrada .barra-inf, body.cerrada .nav-sup { display: none !important; }
 .niebla-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .niebla-barra .seg { margin-bottom: 0; }
 .niebla-barra .check { margin: 0; }
+.gen-tabla td:first-child { width: 1%; white-space: nowrap; }
+.gen-tabla tr.gen-ya td { color: var(--tenue); }
+.gen-historia { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 12px; }
+.gen-historia .gen-fld { min-width: 240px; margin: 0; }
