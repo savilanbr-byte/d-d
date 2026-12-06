@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206i';
-import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206i';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206i';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261206i';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206i';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206i';
-import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206i';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206j';
+import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206j';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206j';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261206j';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206j';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206j';
+import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206j';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -70,6 +70,8 @@ const ui = {
   ocupado: false,
   gen: null, // generador de mapas del DM (solo en este dispositivo)
   pintando: false, // el DM está pintando la niebla de guerra
+  midiendo: false, // regla para medir distancias en el mapa
+  reglaLocal: null, // medida de un jugador (solo en su celular)
   niebla: { modo: 'r', tam: 'm', forma: 'casillas' }, // pincel de la niebla: revelar o tapar, tamaño y forma (libre o por casillas en los parajes)
   reglas: { jugador: { q: '', sec: null, qPrevia: '' }, dm: { q: '', sec: null, qPrevia: '' } },
   editandoPl: null, // id de la plantilla del banco en edición, o 'nuevo'
@@ -199,9 +201,54 @@ function htmlMapa(editable) {
   const pinta = ui.pintando && verTodo && !editable;
   const rej = cas && ((E.escena || {}).rejilla !== false || (pinta && nb && ui.niebla.forma === 'casillas'));
   const cel = celDe(cas);
-  const vars = cas ? ` style="--tok:${(cas * 100).toFixed(3)}%;--cel:${(cel * 100).toFixed(3)}%;--rej:${gen.estilo === 'noche' ? 'rgba(230,240,255,.2)' : 'rgba(20,16,10,.26)'}"` : '';
+  const vars = cas ? ` style="--tok:${(cas * 100).toFixed(3)}%;--tokq:${(cas * 100).toFixed(3)}cqw;--cel:${(cel * 100).toFixed(3)}%;--rej:${gen.estilo === 'noche' ? 'rgba(230,240,255,.2)' : 'rgba(20,16,10,.26)'}"` : '';
   const capaNiebla = nb ? `<canvas class="mapa-niebla${verTodo ? ' dm' : ''}" data-niebla="${esc(clave)}" aria-hidden="true"></canvas>` : '';
-  return `<div class="mapa${editable ? ' editable' : ''}${pinta ? ' pintando' : ''}${cas ? ' con-casillas' : ''}" id="mapa" data-mapa="${esc(clave)}"${vars}><img src="${mapa.src}" alt="Mapa: ${esc(mapa.nombre)}" draggable="false">${rej ? '<div class="mapa-rejilla" aria-hidden="true"></div>' : ''}${capaNiebla}${fichas.join('')}</div>`;
+  const v = vistaDe(clave), puedeVista = esDM() && !ui.tv, mide = ui.midiendo && !ui.tv && !pinta && hayMedida(clave);
+  const clases = `mapa${editable ? ' editable' : ''}${pinta ? ' pintando' : ''}${cas ? ' con-casillas' : ''}${mide ? ' midiendo' : ''}${puedeVista && v.z > 1 && !pinta && !mide ? ' movible' : ''}`;
+  return `<div class="${clases}" id="mapa" data-mapa="${esc(clave)}"${vars}><div class="mapa-lienzo" style="${estiloVista(v)}"><img src="${mapa.src}" alt="Mapa: ${esc(mapa.nombre)}" draggable="false">${rej ? '<div class="mapa-rejilla" aria-hidden="true"></div>' : ''}${capaNiebla}${fichas.join('')}<div class="mapa-regla-capa">${htmlReglaVisible(clave)}</div></div>${ui.tv ? '' : htmlHerrMapa(clave, v, puedeVista)}</div>`;
+}
+
+/* ---------- Vista del mapa (acercar y mover) y regla para medir ---------- */
+// escena/vista = { mapa, z, x, y }: el DM acerca y mueve el mapa, y la TV y los celulares lo ven igual. x, y = centro en % del mapa.
+// escena/regla = { mapa, ax, ay, bx, by }: la última medida del DM, que también se ve en la TV.
+const ZOOM_MAX = 6;
+const limitarVista = (v) => { const z = Math.max(1, Math.min(ZOOM_MAX, +v.z || 1)), h = 50 / z; return { z, x: Math.max(h, Math.min(100 - h, +v.x || 50)), y: Math.max(h, Math.min(100 - h, +v.y || 50)) }; };
+const vistaDe = (clave) => { const v = (E.escena || {}).vista; return v && v.mapa === clave ? limitarVista(v) : { z: 1, x: 50, y: 50 }; };
+const estiloVista = (v) => `--iz:${(1 / v.z).toFixed(4)};transform:scale(${v.z}) translate(${(-(v.x - 50 / v.z)).toFixed(3)}%,${(-(v.y - 50 / v.z)).toFixed(3)}%)`;
+const guardarVista = (clave, v) => { const w = limitarVista(v); sync.escribir({ 'escena/vista': w.z <= 1.001 ? null : { mapa: clave, z: +w.z.toFixed(3), x: +w.x.toFixed(2), y: +w.y.toFixed(2) } }); };
+const genDeMapa = (clave) => { const im = imgs()[clave]; return (im && im.generado) || null; };
+const aspectoMapa = (clave) => { const n = (E.nieblas || {})[clave]; const im = document.querySelector('#mapa .mapa-lienzo img'); return im && im.naturalWidth ? im.naturalHeight / im.naturalWidth : +(n && n.aspecto) || 0.5625; };
+// Solo se mide en los mapas del generador: los parajes y combates por casillas, los demás en metros o kilómetros
+const kmDeMapa = (clave) => { const g = genDeMapa(clave), c = g && g.codigo ? leerCodigo(g.codigo) : null; return c && +c.P.km > 0 ? +c.P.km : 0; };
+const hayMedida = (clave) => !!genDeMapa(clave) && (+genDeMapa(clave).casilla > 0 || kmDeMapa(clave) > 0);
+// En los mapas con casillas, la regla va de centro a centro de casilla
+function ajustarPunto(clave, p) {
+  const cas = +(genDeMapa(clave) || {}).casilla || 0; if (!cas) return p;
+  const asp = aspectoMapa(clave), s = cas * 100, i = Math.floor(p.x / s), j = Math.floor((p.y * asp) / s);
+  return { x: Math.min(100, (i + 0.5) * s), y: Math.min(100, ((j + 0.5) * s) / asp) };
+}
+function textoMedida(clave, a, b) {
+  const g = genDeMapa(clave); if (!g) return '';
+  const asp = aspectoMapa(clave), cas = +g.casilla || 0;
+  if (cas) { // reglas de 5e: cada casilla, también en diagonal, cuenta 1,5 m
+    const s = cas * 100, di = Math.abs(Math.floor(b.x / s) - Math.floor(a.x / s)), dj = Math.abs(Math.floor((b.y * asp) / s) - Math.floor((a.y * asp) / s)), n = Math.max(di, dj);
+    return `${n} ${n === 1 ? 'casilla' : 'casillas'} · ${String(n * 1.5).replace('.', ',')} m`;
+  }
+  const km = kmDeMapa(clave) * Math.hypot((b.x - a.x) / 100, ((b.y - a.y) / 100) * asp);
+  return km < 1 ? `${Math.round(km * 1000)} m` : km < 10 ? `${km.toFixed(1).replace('.', ',')} km` : `${Math.round(km)} km`;
+}
+function htmlRegla(clave, a, b, propia) {
+  if (!a || !b) return '';
+  return `<svg class="mapa-regla${propia ? ' propia' : ''}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" vector-effect="non-scaling-stroke"/></svg><span class="regla-punto" style="left:${a.x}%;top:${a.y}%"></span><span class="regla-punto" style="left:${b.x}%;top:${b.y}%"></span><span class="regla-etq" style="left:${b.x}%;top:${b.y}%">${esc(textoMedida(clave, a, b))}</span>`;
+}
+function htmlReglaVisible(clave) {
+  const l = ui.reglaLocal; if (l && l.mapa === clave && !ui.tv) return htmlRegla(clave, l.a, l.b, true);
+  const r = (E.escena || {}).regla; return r && r.mapa === clave ? htmlRegla(clave, { x: +r.ax, y: +r.ay }, { x: +r.bx, y: +r.by }) : '';
+}
+function htmlHerrMapa(clave, v, puedeVista) {
+  const medir = hayMedida(clave) ? `<button type="button" class="${ui.midiendo ? 'activo' : ''}" data-accion="medir" aria-pressed="${ui.midiendo}" title="${puedeVista ? 'Medir distancias (la medida se ve también en la TV)' : 'Medir distancias (solo en tu pantalla)'}">📏 ${ui.midiendo ? 'Listo' : 'Medir'}</button>` : '';
+  const vista = puedeVista ? `<button type="button" data-accion="vista-zoom" data-z="-1" ${v.z <= 1 ? 'disabled' : ''} title="Alejar" aria-label="Alejar">−</button><button type="button" data-accion="vista-zoom" data-z="1" ${v.z >= ZOOM_MAX ? 'disabled' : ''} title="Acercar" aria-label="Acercar">+</button><button type="button" data-accion="vista-grupo" title="Acercar al grupo">Grupo</button><button type="button" data-accion="vista-todo" ${v.z <= 1 ? 'disabled' : ''} title="Ver el mapa entero">Todo</button>` : '';
+  return medir || vista ? `<div class="mapa-herr">${vista}${medir}</div>` : '';
 }
 
 // Lado de cada cuadro de la cuadrícula visible (fracción del ancho): si la casilla de 1,5 m se ve diminuta, cada cuadro agrupa 5×5 casillas
@@ -790,7 +837,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261206i').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261206j').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -892,7 +939,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261206i').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261206j').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -3117,6 +3164,7 @@ function render() {
   montarMapa();
   pintarNieblas();
   montarPincelNiebla();
+  montarVista();
   const t = turnoDe();
   const clave = t ? `${C().ronda}:${C().turno}` : null;
   // Aviso al DM cuando llega un ataque nuevo de un jugador
@@ -3159,7 +3207,7 @@ function montarMapa() {
     ui.arrastrando = true;
     f.classList.add('arrastrando');
     f.setPointerCapture(ev.pointerId);
-    const caja = m.getBoundingClientRect();
+    const caja = (m.querySelector('.mapa-lienzo') || m).getBoundingClientRect();
     const mover = (e2) => {
       const x = Math.max(1, Math.min(99, ((e2.clientX - caja.left) / caja.width) * 100));
       const y = Math.max(1, Math.min(99, ((e2.clientY - caja.top) / caja.height) * 100));
@@ -3189,6 +3237,50 @@ function montarMapa() {
   });
 }
 
+// Mover la vista (DM, con el mapa acercado) y medir con la regla
+function montarVista() {
+  const m = $('#mapa'); if (!m || ui.tv) return;
+  const L = m.querySelector('.mapa-lienzo'); if (!L) return;
+  const clave = m.dataset.mapa, dm = esDM();
+  const punto = (e, r) => ({ x: Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)), y: Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100)) });
+  m.addEventListener('pointerdown', (ev) => {
+    if (ev.button > 0 || ev.target.closest('.mapa-herr') || m.classList.contains('pintando')) return;
+    if (m.classList.contains('editable') && ev.target.closest('.ficha-mapa')) return;
+    const r = L.getBoundingClientRect();
+    if (m.classList.contains('midiendo')) {
+      ev.preventDefault(); ui.arrastrando = true; try { m.setPointerCapture(ev.pointerId); } catch (e) { /* nada */ }
+      const a = ajustarPunto(clave, punto(ev, r)); let b = a;
+      const capa = L.querySelector('.mapa-regla-capa');
+      const mover = (e) => { const q = ajustarPunto(clave, punto(e, r)); if (q.x === b.x && q.y === b.y) return; b = q; capa.innerHTML = htmlRegla(clave, a, b, !dm); };
+      const soltar = () => {
+        m.removeEventListener('pointermove', mover); m.removeEventListener('pointerup', soltar); m.removeEventListener('pointercancel', soltar);
+        ui.arrastrando = false;
+        if (a.x === b.x && a.y === b.y) { render(); return; }
+        if (dm) sync.escribir({ 'escena/regla': { mapa: clave, ax: +a.x.toFixed(2), ay: +a.y.toFixed(2), bx: +b.x.toFixed(2), by: +b.y.toFixed(2) } });
+        else { ui.reglaLocal = { mapa: clave, a, b }; render(); }
+      };
+      mover(ev);
+      m.addEventListener('pointermove', mover); m.addEventListener('pointerup', soltar); m.addEventListener('pointercancel', soltar);
+      return;
+    }
+    if (!m.classList.contains('movible')) return;
+    ev.preventDefault(); ui.arrastrando = true; try { m.setPointerCapture(ev.pointerId); } catch (e) { /* nada */ }
+    const v0 = vistaDe(clave), x0 = ev.clientX, y0 = ev.clientY; let v = v0;
+    m.classList.add('moviendo');
+    const mover = (e) => { v = limitarVista({ z: v0.z, x: v0.x - ((e.clientX - x0) / r.width) * 100, y: v0.y - ((e.clientY - y0) / r.height) * 100 }); L.setAttribute('style', estiloVista(v)); };
+    const soltar = () => {
+      m.removeEventListener('pointermove', mover); m.removeEventListener('pointerup', soltar); m.removeEventListener('pointercancel', soltar);
+      ui.arrastrando = false; m.classList.remove('moviendo');
+      if (Math.abs(v.x - v0.x) > 0.2 || Math.abs(v.y - v0.y) > 0.2) guardarVista(clave, v); else render();
+    };
+    m.addEventListener('pointermove', mover); m.addEventListener('pointerup', soltar); m.addEventListener('pointercancel', soltar);
+  });
+  if (dm) m.addEventListener('dblclick', (ev) => { // doble clic: acercar ahí
+    if (ev.target.closest('.mapa-herr') || m.classList.contains('pintando') || m.classList.contains('midiendo')) return;
+    const p = punto(ev, L.getBoundingClientRect()), v = vistaDe(clave); guardarVista(clave, { z: Math.min(ZOOM_MAX, v.z * 1.6), x: p.x, y: p.y });
+  });
+}
+
 // Pincel de la niebla: cada trazo se guarda al soltar
 function montarPincelNiebla() {
   const m = $('#mapa.pintando'); if (!m) return;
@@ -3197,7 +3289,7 @@ function montarPincelNiebla() {
     ev.preventDefault();
     ui.arrastrando = true;
     try { m.setPointerCapture(ev.pointerId); } catch (e) { /* nada */ }
-    const caja = m.getBoundingClientRect(), r = NIEBLA_TAM[ui.niebla.tam] || 5, modo = ui.niebla.modo;
+    const caja = (m.querySelector('.mapa-lienzo') || m).getBoundingClientRect(), r = NIEBLA_TAM[ui.niebla.tam] || 5, modo = ui.niebla.modo;
     const pts = []; const ctx = c.getContext('2d');
     const asp = (() => { const im = m.querySelector('img'); return im && im.naturalWidth ? im.naturalHeight / im.naturalWidth : null; })();
     if (nieblaPorCasillas()) { // pincel por casillas: cuadros enteros de la cuadrícula
@@ -3576,7 +3668,20 @@ const ACCIONES = {
     sync.escribir(u);
     aviso(!d.id ? 'La mesa vuelve al mapa' : ent ? `Se muestra en la mesa con el texto de «${ent[2].titulo}»` : 'Se muestra en la mesa y queda revelada en la Galería');
   },
-  mover() { ui.moverFichas = !ui.moverFichas; if (ui.moverFichas) ui.pintando = false; render(); },
+  mover() { ui.moverFichas = !ui.moverFichas; if (ui.moverFichas) { ui.pintando = false; ui.midiendo = false; } render(); },
+  medir() {
+    ui.midiendo = !ui.midiendo; ui.reglaLocal = null;
+    if (ui.midiendo) { ui.pintando = false; ui.moverFichas = false; }
+    else if (esDM() && (E.escena || {}).regla) sync.escribir({ 'escena/regla': null });
+  },
+  'vista-zoom'(d) { const k = mapaActual(); if (!k) return; const v = vistaDe(k); guardarVista(k, { ...v, z: +d.z > 0 ? v.z * 1.5 : v.z / 1.5 }); },
+  'vista-todo'() { const k = mapaActual(); if (k) guardarVista(k, { z: 1, x: 50, y: 50 }); },
+  'vista-grupo'() { // encuadra las fichas de los jugadores con un margen
+    const k = mapaActual(); if (!k) return; const pos = (E.fichas || {})[k] || {}, ps = listaPj().map(([id]) => pos[id]).filter(Boolean);
+    if (!ps.length) { aviso('Todavía no hay fichas de jugadores en este mapa'); return; }
+    const xs = ps.map((p) => +p.x), ys = ps.map((p) => +p.y), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+    guardarVista(k, { z: Math.min(3, 100 / (Math.max(w, h) + 30)), x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 });
+  },
   rejilla() { sync.escribir({ 'escena/rejilla': (E.escena || {}).rejilla === false }); },
   'niebla-activar'() {
     const k = mapaActual(); if (!k) return;
@@ -3585,7 +3690,7 @@ const ACCIONES = {
     ui.pintando = true; ui.moverFichas = false; ui.niebla.modo = 'r';
     aviso('El mapa quedó tapado en la TV y en los celulares. Pinta para revelar.');
   },
-  'niebla-pintar'() { ui.pintando = !ui.pintando; if (ui.pintando) ui.moverFichas = false; render(); },
+  'niebla-pintar'() { ui.pintando = !ui.pintando; if (ui.pintando) { ui.moverFichas = false; ui.midiendo = false; } render(); },
   'niebla-modo'(d) { ui.niebla.modo = d.m; ui.pintando = true; ui.moverFichas = false; render(); },
   'niebla-tam'(d) { ui.niebla.tam = d.t; render(); },
   'niebla-forma'(d) { ui.niebla.forma = d.f; ui.pintando = true; ui.moverFichas = false; render(); },
