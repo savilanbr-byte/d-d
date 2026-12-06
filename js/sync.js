@@ -1,8 +1,8 @@
 // Sincronización del estado compartido.
 // Modo demostración: localStorage + BroadcastChannel (pestañas del mismo dispositivo).
 // Modo en vivo: Firebase Realtime Database (todos los dispositivos).
-import { ESTADO_VACIO, VERSION } from './datos.js?v=20261206c';
-import { FIREBASE_CONFIG, PARTIDA_ID, CAMPANAS_INICIALES, idCampanaValido } from '../config.js?v=20261206c';
+import { ESTADO_VACIO, VERSION } from './datos.js?v=20261206d';
+import { FIREBASE_CONFIG, PARTIDA_ID, CAMPANAS_INICIALES, idCampanaValido } from '../config.js?v=20261206d';
 
 const CLAVE = 'mesa-estado-' + PARTIDA_ID;
 const VERSION_FB = '10.12.2';
