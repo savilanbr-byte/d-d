@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206d';
-import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206d';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206d';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261206d';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206d';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206d';
-import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206d';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261206e';
+import { crearSync, claveSegura, listarCampanas, crearCampana, crearSyncGlobal } from './sync.js?v=20261206e';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261206e';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261206e';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261206e';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261206e';
+import { generarMapa, dibujarMapa, casillaDe, codigoMapa, leerCodigo, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261206e';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -70,7 +70,7 @@ const ui = {
   ocupado: false,
   gen: null, // generador de mapas del DM (solo en este dispositivo)
   pintando: false, // el DM está pintando la niebla de guerra
-  niebla: { modo: 'r', tam: 'm' }, // pincel de la niebla: revelar o tapar, y tamaño
+  niebla: { modo: 'r', tam: 'm', forma: 'casillas' }, // pincel de la niebla: revelar o tapar, tamaño y forma (libre o por casillas en los parajes)
   reglas: { jugador: { q: '', sec: null, qPrevia: '' }, dm: { q: '', sec: null, qPrevia: '' } },
   editandoPl: null, // id de la plantilla del banco en edición, o 'nuevo'
   editandoIb: null, // id del objeto del banco en edición, o 'nuevo'
@@ -187,20 +187,37 @@ function htmlMapa(editable) {
   });
   // Mapas del generador a escala de paraje: cuadrícula de 1,5 m encima y fichas del tamaño de una casilla
   const gen = mapa.generado || null, cas = gen && +gen.casilla > 0 ? +gen.casilla : 0;
-  const rej = cas && (E.escena || {}).rejilla !== false;
-  const cel = cas * ANCHO_MAPA < 6 ? cas * 5 : cas;
-  const vars = cas ? ` style="--tok:${(cas * 100).toFixed(3)}%;--cel:${(cel * 100).toFixed(3)}%;--rej:${gen.estilo === 'noche' ? 'rgba(230,240,255,.2)' : 'rgba(20,16,10,.26)'}"` : '';
   const pinta = ui.pintando && verTodo && !editable;
+  const rej = cas && ((E.escena || {}).rejilla !== false || (pinta && nb && ui.niebla.forma === 'casillas'));
+  const cel = celDe(cas);
+  const vars = cas ? ` style="--tok:${(cas * 100).toFixed(3)}%;--cel:${(cel * 100).toFixed(3)}%;--rej:${gen.estilo === 'noche' ? 'rgba(230,240,255,.2)' : 'rgba(20,16,10,.26)'}"` : '';
   const capaNiebla = nb ? `<canvas class="mapa-niebla${verTodo ? ' dm' : ''}" data-niebla="${esc(clave)}" aria-hidden="true"></canvas>` : '';
   return `<div class="mapa${editable ? ' editable' : ''}${pinta ? ' pintando' : ''}${cas ? ' con-casillas' : ''}" id="mapa" data-mapa="${esc(clave)}"${vars}><img src="${mapa.src}" alt="Mapa: ${esc(mapa.nombre)}" draggable="false">${rej ? '<div class="mapa-rejilla" aria-hidden="true"></div>' : ''}${capaNiebla}${fichas.join('')}</div>`;
 }
 
+// Lado de cada cuadro de la cuadrícula visible (fracción del ancho): si la casilla de 1,5 m se ve diminuta, cada cuadro agrupa 5×5 casillas
+const celDe = (cas) => (cas * ANCHO_MAPA < 6 ? cas * 5 : cas);
 const casillaMapa = () => { const k = mapaActual(); const g = k && imgs()[k] && imgs()[k].generado; return g && +g.casilla > 0 ? +g.casilla : 0; };
 const botonRejilla = () => casillaMapa() ? `<button type="button" class="btn btn-peq${(E.escena || {}).rejilla !== false ? ' btn-oro' : ''}" data-accion="rejilla" aria-pressed="${(E.escena || {}).rejilla !== false}">Cuadrícula</button>` : '';
 
 /* ---------- Niebla de guerra ---------- */
-// nieblas/<mapa> = { activa, auto, aspecto (alto/ancho), trazos: { id: { m: 'r'|'c', r: radio en % del ancho, p: 'x,y x,y …' en % } } }
+// nieblas/<mapa> = { activa, auto, aspecto (alto/ancho), trazos: { id: trazo } }
+//   trazo libre:       { m: 'r'|'c', r: radio en % del ancho, p: 'x,y x,y …' en % }
+//   trazo por casillas: { m: 'r'|'c', s: lado del cuadro en % del ancho, c: 'i,j i,j …' (columna, fila desde arriba a la izquierda) }
 const NIEBLA_TAM = { s: 2.5, m: 5, l: 10 };
+const NIEBLA_CUADROS = { s: 1, m: 3, l: 5 }; // lado del pincel por casillas, en cuadros
+const nieblaPorCasillas = () => ui.niebla.forma === 'casillas' && casillaMapa() > 0;
+const celdasCache = new WeakMap();
+const celdasTrazo = (t) => { let c = celdasCache.get(t); if (!c) { c = new Set(String(t.c || '').split(' ').filter(Boolean)); celdasCache.set(t, c); } return c; };
+// Cuadros cuyo centro queda a menos de R cuadros de (x, y en %)
+function cuadrosEnRadio(x, y, s, asp, R) {
+  const cx = x / s, cy = (y * asp) / s, out = [];
+  for (let j = Math.floor(cy - R); j <= Math.ceil(cy + R); j++) for (let i = Math.floor(cx - R); i <= Math.ceil(cx + R); i++) {
+    if (i < 0 || j < 0 || i * s >= 100 || j * s >= 100 * asp) continue;
+    if (Math.hypot(i + 0.5 - cx, j + 0.5 - cy) <= R) out.push(`${i},${j}`);
+  }
+  return out;
+}
 const nieblaDe = (clave) => { const n = (E.nieblas || {})[clave]; return n && n.activa ? n : null; };
 const vistaDMNiebla = () => esDM() && !ui.tv && (ui.ruta === 'dm' || ui.ruta === 'combate');
 const puntosTrazo = (t) => String(t.p || '').split(' ').map((q) => q.split(',').map(Number)).filter((q) => q.length === 2 && q.every(Number.isFinite));
@@ -209,6 +226,7 @@ const trazosOrden = (n) => Object.entries(n.trazos || {}).sort((a, b) => (a[0] <
 function nieblaCubre(n, x, y) {
   const asp = +n.aspecto || 0.5625; let tapado = true;
   for (const t of trazosOrden(n)) {
+    if (t.c) { const sz = +t.s || 1; if (celdasTrazo(t).has(`${Math.floor(x / sz)},${Math.floor((y * asp) / sz)}`)) tapado = t.m === 'c'; continue; }
     const pts = puntosTrazo(t), r = +t.r || 5;
     let toca = false;
     for (let i = 0; i < pts.length && !toca; i++) {
@@ -234,6 +252,14 @@ function patronNiebla(ctx) {
   return ctx.createPattern(texturaNiebla, 'repeat');
 }
 function pintarTrazo(ctx, t, W, H) {
+  if (t.c) { // por casillas: cuadros de borde nítido, alineados con la cuadrícula
+    const cs = (+t.s || 1) / 100 * W;
+    ctx.save();
+    ctx.globalCompositeOperation = t.m === 'c' ? 'source-over' : 'destination-out';
+    ctx.fillStyle = t.m === 'c' ? patronNiebla(ctx) : '#000'; ctx.filter = 'none';
+    for (const k of String(t.c).split(' ')) { const [i, j] = k.split(',').map(Number); if (Number.isFinite(i) && Number.isFinite(j)) ctx.fillRect(Math.floor(i * cs), Math.floor(j * cs), Math.ceil(cs) + 1, Math.ceil(cs) + 1); }
+    ctx.restore(); return;
+  }
   const pts = puntosTrazo(t), r = (+t.r || 5) / 100 * W; if (!pts.length) return;
   ctx.save();
   ctx.globalCompositeOperation = t.m === 'c' ? 'source-over' : 'destination-out';
@@ -261,7 +287,8 @@ function htmlControlesNiebla(clave) {
   return `<div class="niebla-barra">
     <button type="button" class="btn btn-peq${ui.pintando ? ' btn-oro' : ''}" data-accion="niebla-pintar" aria-pressed="${ui.pintando}">${ui.pintando ? 'Listo' : 'Pintar niebla'}</button>
     <span class="seg seg-peq" role="group" aria-label="Pincel">${[['r', 'Revelar'], ['c', 'Tapar']].map(([k, t]) => `<button type="button" data-accion="niebla-modo" data-m="${k}" aria-pressed="${ui.niebla.modo === k}">${t}</button>`).join('')}</span>
-    <span class="seg seg-peq" role="group" aria-label="Tamaño del pincel">${[['s', 'Fino'], ['m', 'Medio'], ['l', 'Grueso']].map(([k, t]) => `<button type="button" data-accion="niebla-tam" data-t="${k}" aria-pressed="${ui.niebla.tam === k}">${t}</button>`).join('')}</span>
+    ${casillaMapa() ? `<span class="seg seg-peq" role="group" aria-label="Forma del pincel">${[['casillas', 'Por casillas'], ['libre', 'Libre']].map(([k, t]) => `<button type="button" data-accion="niebla-forma" data-f="${k}" aria-pressed="${ui.niebla.forma === k}">${t}</button>`).join('')}</span>` : ''}
+    <span class="seg seg-peq" role="group" aria-label="Tamaño del pincel">${(nieblaPorCasillas() ? [['s', '1 cuadro'], ['m', '3×3'], ['l', '5×5']] : [['s', 'Fino'], ['m', 'Medio'], ['l', 'Grueso']]).map(([k, t]) => `<button type="button" data-accion="niebla-tam" data-t="${k}" aria-pressed="${ui.niebla.tam === k}">${t}</button>`).join('')}</span>
     <button type="button" class="btn btn-peq" data-accion="niebla-deshacer" ${nTr ? '' : 'disabled'}>Deshacer</button>
     <button type="button" class="btn btn-peq" data-accion="niebla-tapar" ${nTr ? '' : 'disabled'}>Tapar todo</button>
     ${botonConfirmar('niebla-quitar-' + clave, 'Quitar la niebla', 'niebla-quitar', '', 'btn btn-peq')}
@@ -754,7 +781,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261206d').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261206e').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -856,7 +883,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261206d').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261206e').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1969,7 +1996,7 @@ function dmMesa() {
         ${mapas().length && !ilu ? htmlControlesNiebla(clave) : ''}
         ${htmlMapa(ui.moverFichas)}
         ${ui.moverFichas ? '<p class="tenue" style="font-size:14px;margin:8px 0 0">Arrastra las fichas. Se mueven en todas las pantallas al soltarlas.</p>' : ''}
-        ${ui.pintando ? `<p class="tenue" style="font-size:14px;margin:8px 0 0">Pinta sobre el mapa para ${ui.niebla.modo === 'r' ? 'revelar' : 'tapar'}. Tú ves la niebla transparente; la TV y los jugadores la ven opaca.</p>` : ''}
+        ${ui.pintando ? `<p class="tenue" style="font-size:14px;margin:8px 0 0">${nieblaPorCasillas() ? 'Toca o arrastra sobre los cuadros' : 'Pinta sobre el mapa'} para ${ui.niebla.modo === 'r' ? 'revelar' : 'tapar'}. Tú ves la niebla transparente; la TV y los jugadores la ven opaca.</p>` : ''}
       </section>
 
       <section class="panel">
@@ -3071,7 +3098,11 @@ function montarMapa() {
       if (f.dataset.x) {
         const u = { [`fichas/${m.dataset.mapa}/${f.dataset.ficha}`]: { x: +f.dataset.x, y: +f.dataset.y } };
         const n = nieblaDe(m.dataset.mapa);
-        if (n && n.auto && !f.classList.contains('presencia')) { const cas = casillaMapa(); u[`nieblas/${m.dataset.mapa}/trazos/${nuevoId('t')}`] = { m: 'r', r: cas ? +(cas * 100 * 6).toFixed(2) : 6, p: `${f.dataset.x},${f.dataset.y}` }; }
+        if (n && n.auto && !f.classList.contains('presencia')) {
+          const cas = casillaMapa(), id = `nieblas/${m.dataset.mapa}/trazos/${nuevoId('t')}`;
+          if (cas) { const cel = celDe(cas), s = +(cel * 100).toFixed(4); u[id] = { m: 'r', s, c: cuadrosEnRadio(+f.dataset.x, +f.dataset.y, s, +n.aspecto || 0.5625, Math.max(1.2, (6 * cas) / cel)).join(' ') }; } // unos 9 m alrededor, por casillas
+          else u[id] = { m: 'r', r: 6, p: `${f.dataset.x},${f.dataset.y}` };
+        }
         sync.escribir(u);
       }
       else render();
@@ -3092,6 +3123,36 @@ function montarPincelNiebla() {
     try { m.setPointerCapture(ev.pointerId); } catch (e) { /* nada */ }
     const caja = m.getBoundingClientRect(), r = NIEBLA_TAM[ui.niebla.tam] || 5, modo = ui.niebla.modo;
     const pts = []; const ctx = c.getContext('2d');
+    const asp = (() => { const im = m.querySelector('img'); return im && im.naturalWidth ? im.naturalHeight / im.naturalWidth : null; })();
+    if (nieblaPorCasillas()) { // pincel por casillas: cuadros enteros de la cuadrícula
+      const s = +(celDe(casillaMapa()) * 100).toFixed(4), a = asp || +(nieblaDe(m.dataset.mapa) || {}).aspecto || 0.5625, lado = NIEBLA_CUADROS[ui.niebla.tam] || 3, h = Math.floor(lado / 2);
+      const nc = Math.ceil(100 / s), nf = Math.ceil((100 * a) / s), celdas = new Set(); let ult = null;
+      const marcar = (ci, cj) => {
+        const nuevas = [];
+        for (let j = cj - h; j <= cj - h + lado - 1; j++) for (let i = ci - h; i <= ci - h + lado - 1; i++) { if (i < 0 || j < 0 || i >= nc || j >= nf) continue; const k = `${i},${j}`; if (!celdas.has(k)) { celdas.add(k); nuevas.push(k); } }
+        if (nuevas.length) pintarTrazo(ctx, { m: modo, s, c: nuevas.join(' ') }, c.width, c.height);
+      };
+      const punto = (e) => {
+        const ci = Math.floor((((e.clientX - caja.left) / caja.width) * 100) / s), cj = Math.floor((((e.clientY - caja.top) / caja.width) * 100) / s);
+        if (ult && ult[0] === ci && ult[1] === cj) return;
+        const pasos = ult ? Math.max(Math.abs(ci - ult[0]), Math.abs(cj - ult[1])) : 0; // sin huecos aunque el dedo vaya rápido
+        for (let q = 1; q <= pasos; q++) marcar(Math.round(ult[0] + ((ci - ult[0]) * q) / pasos), Math.round(ult[1] + ((cj - ult[1]) * q) / pasos));
+        if (!pasos) marcar(ci, cj);
+        ult = [ci, cj];
+      };
+      punto(ev);
+      const mover = (e) => punto(e);
+      const soltar = () => {
+        m.removeEventListener('pointermove', mover); m.removeEventListener('pointerup', soltar); m.removeEventListener('pointercancel', soltar);
+        ui.arrastrando = false;
+        if (!celdas.size) { render(); return; }
+        const u = { [`nieblas/${m.dataset.mapa}/trazos/${nuevoId('t')}`]: { m: modo, s, c: [...celdas].join(' ') } };
+        if (asp) u[`nieblas/${m.dataset.mapa}/aspecto`] = +asp.toFixed(4);
+        sync.escribir(u);
+      };
+      m.addEventListener('pointermove', mover); m.addEventListener('pointerup', soltar); m.addEventListener('pointercancel', soltar);
+      return;
+    }
     const punto = (e) => {
       const x = Math.max(0, Math.min(100, ((e.clientX - caja.left) / caja.width) * 100)), y = Math.max(0, Math.min(100, ((e.clientY - caja.top) / caja.height) * 100));
       const ult = pts[pts.length - 1];
@@ -3105,7 +3166,6 @@ function montarPincelNiebla() {
       m.removeEventListener('pointermove', mover); m.removeEventListener('pointerup', soltar); m.removeEventListener('pointercancel', soltar);
       ui.arrastrando = false;
       if (!pts.length) { render(); return; }
-      const asp = (() => { const im = m.querySelector('img'); return im && im.naturalWidth ? im.naturalHeight / im.naturalWidth : null; })();
       const u = { [`nieblas/${m.dataset.mapa}/trazos/${nuevoId('t')}`]: { m: modo, r, p: pts.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ') } };
       if (asp) u[`nieblas/${m.dataset.mapa}/aspecto`] = +asp.toFixed(4);
       sync.escribir(u);
@@ -3452,6 +3512,7 @@ const ACCIONES = {
   'niebla-pintar'() { ui.pintando = !ui.pintando; if (ui.pintando) ui.moverFichas = false; render(); },
   'niebla-modo'(d) { ui.niebla.modo = d.m; ui.pintando = true; ui.moverFichas = false; render(); },
   'niebla-tam'(d) { ui.niebla.tam = d.t; render(); },
+  'niebla-forma'(d) { ui.niebla.forma = d.f; ui.pintando = true; ui.moverFichas = false; render(); },
   'niebla-deshacer'() { const k = mapaActual(), n = k && nieblaDe(k); if (!n) return; const ids = Object.keys(n.trazos || {}).sort(); if (ids.length) sync.escribir({ [`nieblas/${k}/trazos/${ids[ids.length - 1]}`]: null }); },
   'niebla-tapar'() { const k = mapaActual(); if (k) sync.escribir({ [`nieblas/${k}/trazos`]: null }); aviso('Todo el mapa vuelve a estar tapado'); },
   'niebla-quitar'() { const k = mapaActual(); if (!k) return; sync.escribir({ [`nieblas/${k}`]: null }); ui.pintando = false; ui.confirmar = null; aviso('Sin niebla: todos ven el mapa completo'); },

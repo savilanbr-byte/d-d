@@ -137,9 +137,10 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 
 - Con un mapa en la mesa, **Cubrir con niebla de guerra** lo tapa en la TV y en los celulares. El DM lo ve con la niebla transparente.
 - **Pintar niebla**: arrastra el dedo o el mouse sobre el mapa. Con **Revelar** se descubre la zona y con **Tapar** se vuelve a cubrir. El pincel puede ser **Fino**, **Medio** o **Grueso**. Cada trazo se ve en todas las pantallas al soltarlo.
+- **En los parajes del generador** (mapas con cuadrícula de 1,5 m) el pincel puede ir **Por casillas** (lo normal en esos mapas) o **Libre**. Por casillas se revela o se tapa por cuadros enteros de la cuadrícula, con bordes nítidos: **1 cuadro**, **3×3** o **5×5**. Mientras pintas por casillas la cuadrícula se ve aunque esté apagada. En los parajes muy grandes cada cuadro agrupa 5×5 casillas, igual que la cuadrícula que se ve.
 - **Deshacer** quita el último trazo; **Tapar todo** vuelve a cubrir el mapa entero; **Quitar la niebla** deja el mapa a la vista de todos.
 - Los enemigos, aliados y PNJ que estén bajo la niebla no aparecen en la TV ni en los celulares. Las fichas de los jugadores se ven siempre.
-- Opción **Las fichas de los jugadores despejan a su alrededor al moverlas**: al soltar una ficha en «Mover fichas» se revela un círculo a su alrededor (9 m en los parajes del generador).
+- Opción **Las fichas de los jugadores despejan a su alrededor al moverlas**: al soltar una ficha en «Mover fichas» se revela un círculo a su alrededor (en los parajes del generador, los cuadros de la cuadrícula que quedan a unos 9 m).
 - Funciona con cualquier mapa, subido o generado. Cada mapa guarda su propia niebla (`nieblas/<mapa>`), y los trazos ocupan muy poco.
 
 ## Creador de personajes: formato de las listas
