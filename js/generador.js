@@ -1047,6 +1047,68 @@ function dibujarEscena(w,estilo,capas){
     ctx.strokeStyle=tinta;ctx.lineWidth=1.5;ctx.strokeRect(-p.len/2,-p.w/2,p.len,p.w);ctx.restore()}
   // edificios y tiendas
   const roofCol={teja:[170,86,58],paja:[198,168,104],pizarra:[104,108,118],adobe:[196,150,104],turba:[104,122,70]}[w.techo];
+  // Interiores (sin tejado): por defecto en los mapas de combate. Puertas: en el lado que mira al camino o a la plaza.
+  const inter=capas.interiores!=null?!!capas.interiores:w.P.km<KM_BASE_ESCENA,CON_INTERIOR={casa:1,posada:1,capilla:1,granero:1,caseta:1,'cabaña':1,molino:1};
+  const ladoPuerta=b=>{let best=null,bd=1e18;for(const c of w.caminos){if(c.via)continue;for(let i=0;i<c.L.length;i+=2){const q=c.L[i],d=(q.x-b.x)**2+(q.y-b.y)**2;if(d<bd){bd=d;best=q}}}
+    if(w.plaza&&(b.tipo==='capilla'||!best||Math.hypot(w.plaza.x-b.x,w.plaza.y-b.y)-w.plaza.R<Math.sqrt(bd)))best={x:w.plaza.x,y:w.plaza.y};
+    const h=((Math.sin(b.ang*7919+b.w/b.d*31)*43758.5453)%1+1)%1;if(!best)return{s:'y',sg:1,u:0,h};
+    const dx=best.x-b.x,dy=best.y-b.y,c=Math.cos(b.ang),sn=Math.sin(b.ang),lx=dx*c+dy*sn,ly=-dx*sn+dy*c;
+    return Math.abs(ly)/(b.d/2)>=Math.abs(lx)/(b.w/2)*.8?{s:'y',sg:Math.sign(ly)||1,u:(h-.5)*b.w*.36,h}:{s:'x',sg:Math.sign(lx)||1,u:(h-.5)*b.d*.3,h}};
+  const mdO=[118,82,50],mdC=[156,116,74];
+  const puertaFuera=(b,P2)=>{const dw=Math.max(5,mt(1.3)),dd=Math.max(2.5,mt(.4)),st=Math.max(2,mt(.45));
+    const r=P2.s==='y'?[P2.u-dw/2,P2.sg>0?b.d/2:-b.d/2-dd,dw,dd]:[P2.sg>0?b.w/2:-b.w/2-dd,P2.u-dw/2,dd,dw];
+    const e=P2.s==='y'?[P2.u-dw*.65,P2.sg>0?b.d/2+dd:-b.d/2-dd-st,dw*1.3,st]:[P2.sg>0?b.w/2+dd:-b.w/2-dd-st,P2.u-dw*.65,st,dw*1.3];
+    ctx.fillStyle=css(tone([176,170,158]));ctx.fillRect(...e);ctx.fillStyle=css(tone(mdO));ctx.fillRect(...r);ctx.strokeStyle=tinta;ctx.lineWidth=1;ctx.strokeRect(...r)};
+  // muebles (coordenadas del edificio, centro en 0,0; medidas en metros)
+  const M=v=>Math.max(1.5,mt(v)),borde=(lw=1)=>{ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(1,mt(.05))*lw;ctx.stroke()};
+  const caja=(x,y,lw,ld,col,a=0)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.rect(-M(lw)/2,-M(ld)/2,M(lw),M(ld));ctx.fillStyle=css(tone(col));ctx.fill();borde();ctx.restore()};
+  const disco=(x,y,r,col)=>{ctx.beginPath();ctx.arc(x,y,M(r),0,Math.PI*2);ctx.fillStyle=css(tone(col));ctx.fill();borde()};
+  let fuegoEn=null;const hogar=(x,y,lw,ld,a=0)=>{fuegoEn={x,y,r:Math.max(lw,ld)};caja(x,y,lw,ld,[150,144,136],a);ctx.save();ctx.translate(x,y);ctx.rotate(a);const g=ctx.createRadialGradient(0,0,0,0,0,M(Math.max(lw,ld))*.45);g.addColorStop(0,'#ffd36b');g.addColorStop(.5,'#e8742a');g.addColorStop(1,'rgba(120,40,10,.9)');ctx.fillStyle=g;ctx.fillRect(-M(lw)*.32,-M(ld)*.32,M(lw)*.64,M(ld)*.64);ctx.restore()};
+  const cama=(x,y,a)=>{caja(x,y,2,1.1,[150,110,70],a);ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=css(tone([142,54,48]));ctx.fillRect(-M(2)*.5+M(.55),-M(1.1)*.42,M(1.35),M(1.1)*.84);ctx.fillStyle=css(tone([232,226,210]));ctx.fillRect(-M(2)*.5+M(.1),-M(1.1)*.32,M(.4),M(1.1)*.64);ctx.restore()};
+  const mesaR=(x,y,n,rr)=>{for(let k=0;k<n;k++){const a=k/n*Math.PI*2+rr()*.5;disco(x+Math.cos(a)*M(.9),y+Math.sin(a)*M(.9),.22,mdC)}disco(x,y,.55,mdO)};
+  const barril=(x,y)=>{disco(x,y,.32,[128,88,52]);ctx.beginPath();ctx.arc(x,y,M(.2),0,Math.PI*2);ctx.strokeStyle=css(tone([70,60,50]));ctx.lineWidth=Math.max(1,mt(.05));ctx.stroke()};
+  const fardo=(x,y,a)=>{caja(x,y,1.1,.6,[214,186,104],a);ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.strokeStyle=css(tone([168,136,64]));ctx.lineWidth=Math.max(1,mt(.05));for(const f of[-.25,.25]){ctx.beginPath();ctx.moveTo(M(1.1)*f,-M(.3));ctx.lineTo(M(1.1)*f,M(.3));ctx.stroke()}ctx.restore()};
+  function dibujarInterior(b,P2){const mpp=w.mpp;
+    const t=Math.max(4,mt(.4)),W2=b.w/2,D2=b.d/2,rr=mulberry(Math.floor(P2.h*1e6)+3),piedra=b.tipo==='capilla',tierra=b.tipo==='granero';
+    // suelo
+    const suelo=piedra?[170,164,152]:tierra?[150,124,84]:[150,112,72];ctx.fillStyle=css(tone(suelo));ctx.fillRect(-W2,-D2,b.w,b.d);
+    ctx.strokeStyle=css(mix(tone(suelo),[0,0,0],.22),.55);ctx.lineWidth=1;
+    if(piedra){const st=M(1);for(let x=-W2;x<W2;x+=st){ctx.beginPath();ctx.moveTo(x,-D2);ctx.lineTo(x,D2);ctx.stroke()}for(let y=-D2;y<D2;y+=st){ctx.beginPath();ctx.moveTo(-W2,y);ctx.lineTo(W2,y);ctx.stroke()}}
+    else if(!tierra){const st=M(.3);for(let y=-D2+st;y<D2;y+=st){ctx.beginPath();ctx.moveTo(-W2,y);ctx.lineTo(W2,y);ctx.stroke()}}
+    const iW=W2-t,iD=D2-t,puertaEn=(x,y,mg)=>P2.s==='y'?Math.abs(x-P2.u)<M(1)+mg&&Math.sign(y)===P2.sg&&Math.abs(y)>iD-M(1.4)-mg:Math.abs(y-P2.u)<M(1)+mg&&Math.sign(x)===P2.sg&&Math.abs(x)>iW-M(1.4)-mg;
+    const ex=P2.s==='x'?-P2.sg:(rr()<.5?1:-1); // extremo sin puerta para el hogar
+    if((b.tipo==='casa'||b.tipo==='posada')&&nord){ // casa larga: hogar largo en el centro y bancos a lo largo de las paredes
+      hogar(0,0,Math.max(1.5,(iW*2)*mpp*.55),1,0);for(const sg of[-1,1])for(let x=-iW+M(.6);x<iW-M(.6);x+=M(1.6)){const y=sg*(iD-M(.3));if(!puertaEn(x,y,M(.4)))caja(x,y,1.5,.5,mdC)}
+      if(b.tipo==='posada')for(let k=0;k<3;k++)barril(ex*(iW-M(.5)),(k-1)*M(.75))}
+    else if(b.tipo==='posada'){
+      if(P2.s==='y'){const bx=-ex*(iW-M(1.7));caja(bx,-iD*.1,.6,(iD*2)*mpp*.62,[96,64,40]);for(let k=0;k<4;k++)barril(-ex*(iW-M(.55)),-iD*.6+k*M(.8))}
+      else{const sy=P2.u>0?-1:1,by=sy*(iD-M(1.7));caja(-iW*.15,by,(iW*2)*mpp*.45,.6,[96,64,40]);for(let k=0;k<4;k++)barril(-iW*.45+k*M(.8),sy*(iD-M(.55)))} // barra junto a la pared larga si la puerta está en un extremo
+      hogar(ex*(iW-M(.5)),0,1,1.8);
+      const x0=ex>0?-iW+M(3.2):-iW+M(1.6),x1=ex>0?iW-M(2.4):iW-M(3.2);
+      const barraY=P2.s==='x'?(P2.u>0?-1:1)*(iD-M(1.7)):null;for(let x=x0;x<=x1;x+=M(2.6))for(let y=-iD+M(1.4);y<=iD-M(1.4);y+=M(2.6)){if(puertaEn(x,y,M(.6))||(barraY!=null&&Math.abs(y-barraY)<M(1.6)&&Math.abs(x+iW*.15)<iW*.5+M(.8))||rr()<.18)continue;mesaR(x+(rr()-.5)*M(.4),y+(rr()-.5)*M(.4),3+Math.floor(rr()*2),rr)}
+      caja(ex*(iW-M(.9)),(P2.s==='y'?-P2.sg:1)*(iD-M(1.3)),1.6,2.4,[120,90,60]);ctx.save();ctx.translate(ex*(iW-M(.9)),(P2.s==='y'?-P2.sg:1)*(iD-M(1.3)));ctx.strokeStyle=tinta;ctx.lineWidth=1;for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(-M(.8),k*M(.45));ctx.lineTo(M(.8),k*M(.45));ctx.stroke()}ctx.restore()} // escalera
+    else if(b.tipo==='casa'||b.tipo==='cabaña'){
+      hogar(ex*(iW-M(.45)),0,.8,1.4);const yc=(P2.s==='y'?-P2.sg:1)*(iD-M(.6));cama(-ex*(iW-M(1.1)),yc,0);caja(-ex*(iW-M(2.5)),yc,.8,.5,[96,66,42]);
+      caja(ex*iW*.15,P2.s==='y'?P2.sg*M(.2):0,1.6,.9,mdO);for(const sx of[-1,1])disco(ex*iW*.15+sx*M(1.1),P2.s==='y'?P2.sg*M(.2):0,.22,mdC)}
+    else if(b.tipo==='capilla'){
+      const ax=ex*(iW-M(1)),gap=M(.7);caja(ax,0,.8,1.8,[214,206,190]);ctx.fillStyle=css(tone([150,40,40]));ctx.fillRect(ax-M(.12),-M(.7),M(.24),M(1.4));
+      for(const sy of[-1,1])disco(ax,sy*M(1.2),.1,[250,220,140]);
+      for(let x=ax-ex*M(1.8);ex>0?x>-iW+M(1.2):x<iW-M(1.2);x-=ex*M(1.1))for(const sg of[-1,1]){const len=Math.max(.6,(iD-gap-M(.4))*mpp),y=sg*(gap+M(len)/2);if(!puertaEn(x,y,M(.3)))caja(x,y,.4,len,mdC)}}
+    else if(b.tipo==='granero'){
+      for(let k=0;k<Math.round(b.w*b.d/(M(1.6)*M(1.6))*.35);k++){const x=(rr()-.5)*(iW*2-M(1.2)),y=(rr()-.5)*(iD*2-M(1.2));if(!puertaEn(x,y,M(.8)))fardo(x,y,rr()<.5?0:Math.PI/2)}
+      ctx.strokeStyle=css(tone(mdO));ctx.lineWidth=Math.max(2,mt(.12));for(let x=-iW+M(2.4);x<iW;x+=M(2.4)){const y0=(P2.s==='y'?-P2.sg:1)*iD;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y0*(1-M(2.4)/iD));ctx.stroke()}}
+    else if(b.tipo==='molino'){disco(0,0,1.3,[168,164,156]);disco(0,0,.25,[90,86,80]);for(let k=0;k<4;k++)caja(ex*(iW-M(.6)),-iD+M(.6)+k*M(.8),.7,.5,[196,180,140],rr()*.4)}
+    else{caja(0,0,1.2,.7,mdO);disco(M(1),0,.22,mdC);caja(-ex*(iW-M(.5)),0,.8,.5,[96,66,42])}
+    // paredes, ventanas y puerta
+    ctx.strokeStyle=css(tone(piedra?[120,116,108]:nord?[92,72,50]:[104,84,62]));ctx.lineWidth=t;ctx.strokeRect(-W2+t/2,-D2+t/2,b.w-t,b.d-t);
+    ctx.fillStyle=css(tone([170,206,226]),.9);for(const sg of[-1,1])for(const f of[-.28,.28]){const x=f*b.w;if(P2.s==='y'&&sg===P2.sg&&Math.abs(x-P2.u)<M(2))continue;ctx.fillRect(x-M(.5),sg*(D2-t*.75)-t*.18,M(1),t*.36)}
+    const dw=M(1.5),dlen=dw*.92,st=M(.6),hoja=css(tone([84,56,34]));
+    if(P2.s==='y'){const y=P2.sg*(D2-t/2);ctx.fillStyle=css(tone([176,170,158]));ctx.fillRect(P2.u-dw*.65,P2.sg>0?D2:-D2-st,dw*1.3,st);ctx.fillStyle=css(tone(suelo));ctx.fillRect(P2.u-dw/2,y-t/2-1,dw,t+2);
+      ctx.strokeStyle=hoja;ctx.lineWidth=Math.max(3,mt(.14));ctx.beginPath();ctx.moveTo(P2.u-dw/2,y);ctx.lineTo(P2.u-dw/2+Math.cos(1.1)*dlen,y-P2.sg*Math.sin(1.1)*dlen);ctx.stroke()}
+    else{const x=P2.sg*(W2-t/2);ctx.fillStyle=css(tone([176,170,158]));ctx.fillRect(P2.sg>0?W2:-W2-st,P2.u-dw*.65,st,dw*1.3);ctx.fillStyle=css(tone(suelo));ctx.fillRect(x-t/2-1,P2.u-dw/2,t+2,dw);
+      ctx.strokeStyle=hoja;ctx.lineWidth=Math.max(3,mt(.14));ctx.beginPath();ctx.moveTo(x,P2.u-dw/2);ctx.lineTo(x-P2.sg*Math.sin(1.1)*dlen,P2.u-dw/2+Math.cos(1.1)*dlen);ctx.stroke()}
+    if(noche&&fuegoEn){const R=M(fuegoEn.r)*3.2,g=ctx.createRadialGradient(fuegoEn.x,fuegoEn.y,0,fuegoEn.x,fuegoEn.y,R);g.addColorStop(0,'rgba(255,190,110,.42)');g.addColorStop(1,'rgba(255,170,90,0)');ctx.save();ctx.beginPath();ctx.rect(-W2,-D2,b.w,b.d);ctx.clip();ctx.fillStyle=g;ctx.fillRect(-W2,-D2,b.w,b.d);ctx.restore()}
+    ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(1.2,mt(.06));ctx.strokeRect(-W2,-D2,b.w,b.d)}
   for(const b of w.edif){if(b.tipo==='poste')continue;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.ang);ctx.fillStyle=sombra;ctx.fillRect(-b.w/2+sdx*1.4,-b.d/2+sdy*1.4,b.w,b.d);ctx.restore()}
   for(const b of w.edif){
     if(b.tipo==='poste'){const R=Math.max(3,mt(.2)),L2=Math.max(12,mt(1.2));ctx.strokeStyle=css(tone([110,78,48]));ctx.lineWidth=Math.max(3,mt(.25));for(const a of[b.ang,b.ang+2.2,b.ang-1.9]){ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+Math.cos(a)*L2,b.y+Math.sin(a)*L2);ctx.stroke()}ctx.beginPath();ctx.arc(b.x,b.y,R*1.3,0,Math.PI*2);ctx.fillStyle=css(tone([86,58,36]));ctx.fill();continue}
@@ -1072,6 +1134,8 @@ function dibujarEscena(w,estilo,capas){
       ctx.strokeStyle=css(tone([120,60,40]));ctx.lineWidth=Math.max(1.5,mt(.2));ctx.beginPath();ctx.moveTo(-b.w/2,yb+db/2);ctx.lineTo(b.w/2,yb+db/2);ctx.stroke();
       const rl=Math.max(4,mt(.9));ctx.beginPath();ctx.arc(0,yb+db/2,rl,0,Math.PI*2);ctx.fillStyle=css(tone([236,230,212]));ctx.fill();ctx.strokeStyle=tinta;ctx.lineWidth=1;ctx.stroke();ctx.beginPath();ctx.moveTo(0,yb+db/2);ctx.lineTo(0,yb+db/2-rl*.7);ctx.moveTo(0,yb+db/2);ctx.lineTo(rl*.5,yb+db/2);ctx.stroke();
       ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(1.2,mt(.12));ctx.strokeRect(-b.w/2,yb,b.w,db);ctx.strokeRect(-b.w/2,-b.d/2,b.w,b.d);ctx.restore();continue}
+    const P2=b.tipo==='tienda'?null:ladoPuerta(b);
+    if(inter&&CON_INTERIOR[b.tipo]){dibujarInterior(b,P2);ctx.restore();continue}
     const rc=b.tipo==='caseta'?tone([150,146,138]):b.tipo==='tienda'?tone([206,190,150]):b.tipo==='capilla'?tone(nord?roofCol:[140,136,130]):b.tipo==='granero'?tone(w.techo==='turba'?roofCol:[150,72,52]):tone(b.tipo==='molino'||b.tipo==='cabaña'?[132,104,74]:b.quemada?[60,52,48]:roofCol);
     if(b.tipo==='molino'&&b.rx!==undefined){const ca=Math.cos(-b.ang),sa=Math.sin(-b.ang),ly=b.rx*sa+b.ry*ca,s=Math.sign(ly)||1,ww=Math.max(9,mt(3.6)),th=Math.max(4,mt(1));
       ctx.fillStyle=css(tone([110,78,50]));ctx.fillRect(-ww/2,s*(b.d/2)+(s>0?0:-th),ww,th);ctx.strokeStyle=tinta;ctx.lineWidth=1;ctx.strokeRect(-ww/2,s*(b.d/2)+(s>0?0:-th),ww,th);
@@ -1088,7 +1152,7 @@ function dibujarEscena(w,estilo,capas){
         else if(b.tipo==='granero'){ctx.fillStyle=css(tone([90,62,40]));const pw=b.w*.18;ctx.fillRect(-pw/2,b.d/2-Math.max(3,mt(.5)),pw,Math.max(3,mt(.5)))}
         else if(w.techo==='turba'){const ch=Math.max(4,mt(.9));ctx.beginPath();ctx.arc(0,0,ch*.6,0,Math.PI*2);ctx.fillStyle='rgba(40,34,30,.85)';ctx.fill()}
         else{const ch=Math.max(3,mt(.8));ctx.fillStyle=css(tone([120,100,90]));ctx.fillRect(b.w*.22,-b.d*.38,ch,ch);ctx.strokeStyle=tinta;ctx.lineWidth=1;ctx.strokeRect(b.w*.22,-b.d*.38,ch,ch)}}}
-    ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(1.2,mt(.12));ctx.strokeRect(-b.w/2,-b.d/2,b.w,b.d);ctx.restore()}
+    ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(1.2,mt(.12));ctx.strokeRect(-b.w/2,-b.d/2,b.w,b.d);if(P2&&b.tipo!=='granero')puertaFuera(b,P2);ctx.restore()}
   for(const e of w.extras){if(e.tipo==='pozo'){const R=Math.max(5,mt(.9));ctx.beginPath();ctx.arc(e.x+sdx*.6,e.y+sdy*.6,R*1.1,0,Math.PI*2);ctx.fillStyle=sombra;ctx.fill();ctx.beginPath();ctx.arc(e.x,e.y,R,0,Math.PI*2);ctx.fillStyle=css(tone([170,164,152]));ctx.fill();ctx.strokeStyle=tinta;ctx.lineWidth=1.2;ctx.stroke();ctx.beginPath();ctx.arc(e.x,e.y,R*.55,0,Math.PI*2);ctx.fillStyle=css(tone([40,60,80]));ctx.fill()}
     else if(e.tipo==='carro'){const L2=Math.max(8,mt(3)),A=Math.max(5,mt(1.6));ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.ang);ctx.fillStyle=sombra;ctx.fillRect(-L2/2+sdx,-A/2+sdy,L2,A);ctx.fillStyle=css(tone([150,110,70]));ctx.fillRect(-L2/2,-A/2,L2,A);ctx.strokeStyle=tinta;ctx.lineWidth=1;ctx.strokeRect(-L2/2,-A/2,L2,A);
       ctx.fillStyle=css(tone([60,45,30]));const rw2=Math.max(2,mt(.25));ctx.fillRect(-L2*.2-rw2*1.5,-A/2-rw2,rw2*3,rw2);ctx.fillRect(-L2*.2-rw2*1.5,A/2,rw2*3,rw2);ctx.restore()}}
