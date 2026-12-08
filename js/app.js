@@ -2995,6 +2995,7 @@ function filaEntrada(cat, id, x, lista, i) {
       <span class="flechas"><button type="button" class="btn btn-peq" data-accion="ent-mover" data-cat="${cat}" data-id="${esc(id)}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir ${esc(x.titulo)}">↑</button><button type="button" class="btn btn-peq" data-accion="ent-mover" data-cat="${cat}" data-id="${esc(id)}" data-d="1" ${i === lista.length - 1 ? 'disabled' : ''} aria-label="Bajar ${esc(x.titulo)}">↓</button></span>
       ${listaGrupos().length ? `<label class="sr" for="eg-${esc(id)}">Grupo de ${esc(x.titulo)}</label><select class="campo campo-peq" id="eg-${esc(id)}" data-cambio="ent-grupo" data-cat="${cat}" data-id="${esc(id)}">${opcionesGrupo(grupoDe(x))}</select>` : ''}
       <button type="button" class="btn btn-peq${x.oculto ? ' btn-oro' : ''}" data-accion="ent-revelar" data-cat="${cat}" data-id="${esc(id)}">${x.oculto ? 'Revelar' : 'Ocultar'}</button>
+      ${cat === 'lugares' ? `${x.mapa && imgs()[x.mapa.img] ? `<button type="button" class="btn btn-peq" data-accion="ent-ver-mapa" data-id="${esc(id)}" title="Muestra «${esc(imgs()[x.mapa.img].nombre)}» en la mesa, acercado a este lugar">Ver en la mesa</button>` : ''}<button type="button" class="btn btn-peq" data-accion="ent-mapa" data-id="${esc(id)}" title="Dibujarlo en un mapa del generador">📍 ${x.mapa && imgs()[x.mapa.img] ? 'Mover en el mapa' : 'Poner en el mapa'}</button>` : ''}
       <button type="button" class="btn btn-peq" data-accion="ent-editar" data-cat="${cat}" data-id="${esc(id)}">Editar</button>
       ${botonConfirmar(`borrar-ent-${cat}-${id}`, 'Borrar', 'ent-borrar', `data-cat="${cat}" data-id="${esc(id)}"`, 'btn btn-peq btn-peligro')}
     </span>${x.notasDM ? `<details class="secretos ancho-li"><summary>Notas del DM</summary><p class="pre">${esc(x.notasDM)}</p></details>` : ''}</li>`;
@@ -3134,7 +3135,7 @@ genLienzo.addEventListener('click', (ev) => {
   const r = genLienzo.getBoundingClientRect(), x = Math.max(0.01, Math.min(0.99, (ev.clientX - r.left) / r.width)), y = Math.max(0.01, Math.min(0.99, (ev.clientY - r.top) / r.height));
   if (g.moviendo) { const m = g.manos.find((q) => q.id === g.moviendo); if (m) { m.x = +x.toFixed(4); m.y = +y.toFixed(4); aviso(`«${m.nombre}» movido`); } g.moviendo = null; }
   else { const p = g.poniendo, n = g.manos.length, nombre = p.nombre || nombreLugarMano(g.mundo, p.tipo, x, y, n);
-    g.manos = [...g.manos, { id: nuevoId('lm'), tipo: p.tipo, nombre, x: +x.toFixed(4), y: +y.toFixed(4), ...(p.secreto ? { secreto: true } : {}) }]; g.poniendo = null; aviso(`«${nombre}» puesto en el mapa`); }
+    g.manos = [...g.manos, { id: nuevoId('lm'), tipo: p.tipo, nombre, x: +x.toFixed(4), y: +y.toFixed(4), ...(p.secreto ? { secreto: true } : {}), ...(p.lugar ? { lugar: p.lugar } : {}) }]; g.poniendo = null; aviso(`«${nombre}» puesto en el mapa${g.origen && imgs()[g.origen] ? ': pulsa «Actualizar en la Biblioteca» para guardarlo' : ''}`); }
   genRedibujar();
 });
 const GEN_DEF = { seed: 'Mesa del DM', tipo: 'azar', amb: 'fantasia', ancla: '', forma: 'interior', agua: 42, mont: 55, clima: 0, lluvia: 0, rios: 50, pueblos: 11, km: 0.045 };
@@ -3249,6 +3250,7 @@ function dmGenerador() {
       <div class="gen-guardar">
         <div class="gen-nombre"><label class="etq" for="gen-nombre">Nombre en la Biblioteca</label><input class="campo" id="gen-nombre" value="${esc(g.nombre || (m && m.titulo) || '')}" placeholder="Nombre del mapa"></div>
         <button type="button" class="btn btn-oro" data-accion="gen-guardar" ${!m || ui.ocupado || g.generando ? 'disabled' : ''}>${ui.ocupado ? 'Guardando…' : 'Guardar en la Biblioteca'}</button>
+        ${g.origen && imgs()[g.origen] ? `<button type="button" class="btn btn-oro" data-accion="gen-actualizar" ${!m || ui.ocupado || g.generando ? 'disabled' : ''} title="Reemplaza la imagen de «${esc(imgs()[g.origen].nombre)}»: la mesa, la niebla y los enlaces de la Historia siguen funcionando">Actualizar «${esc(imgs()[g.origen].nombre)}»</button>` : ''}
         ${guardado ? '<button type="button" class="btn" data-accion="gen-mesa">Usar en la mesa</button>' : ''}
       </div>
       <p class="ayuda" style="margin:6px 0 0">Se guarda como imagen (JPG de 1920 × 1080, unos 300–500 KB) y queda fija aunque el generador cambie después. ${g.capas.nombres ? 'Los nombres van aparte: en la mesa los ves tú, y la TV y los jugadores solo cuando pulses «Nombres en la TV». ' : ''}${m && m.escena ? 'La cuadrícula no va en la imagen: la mesa la dibuja encima y puedes quitarla con el botón Cuadrícula.' : m && m.hex ? 'Los hexágonos tampoco van en la imagen: en la mesa los pones o quitas con el botón Hexágonos.' : ''} Desde la Biblioteca puedes volver a abrirlo aquí para retocarlo.</p>
@@ -3287,6 +3289,59 @@ function dmGenerador() {
   </div>`;
 }
 
+// Guarda el mapa en la Biblioteca: como mapa nuevo, o (actualizar) sobre el mismo mapa que se abrió, con el mismo id:
+// así la mesa, la niebla y los enlaces de la Historia siguen apuntando a él.
+async function genGuardar(actualizar) {
+  const g = genEstado(); if (!g.mundo || ui.ocupado) return;
+  const previo = actualizar && g.origen && imgs()[g.origen] ? imgs()[g.origen] : null; if (actualizar && !previo) { aviso('Ese mapa ya no está en la Biblioteca'); return; }
+  const nombre = previo ? previo.nombre : (g.nombre || g.mundo.titulo || 'Mapa generado').trim();
+  ui.ocupado = true; render();
+  try {
+    // Se guarda sin la cuadrícula: la mesa la dibuja encima y se puede quitar durante la partida
+    const lienzo = document.createElement('canvas'); lienzo.width = ANCHO_MAPA; lienzo.height = ALTO_MAPA;
+    const nombres = [];
+    dibujarMapa(lienzo, g.mundo, g.estilo, { ...g.capas, grid: false, registro: nombres }); // los nombres no van en la imagen: se guardan aparte
+    const src = lienzo.toDataURL('image/jpeg', 0.84), cas = casillaDe(g.mundo), id = previo ? g.origen : nuevoId('im');
+    const generado = { codigo: codigoMapa(g.P, g.estilo), version: VERSION_GENERADOR, escala: g.mundo.esc, estilo: g.estilo };
+    if (cas) generado.casilla = +cas.toFixed(5);
+    const hx = hexMapa(g.mundo); if (hx) { generado.hex = +hx.ancho.toFixed(5); generado.hexKm = hx.km; } // hexágonos de viaje que la mesa dibuja encima
+    if (Object.keys(g.renombres || {}).length) generado.renombres = { ...g.renombres };
+    if (g.manos.length) generado.manos = g.manos.map((q) => ({ ...q }));
+    if (g.quitados.length) generado.quitados = [...g.quitados];
+    if (g.mundo.mazmorra && g.mundo.escaleras[0]) { const w = g.mundo, e = w.escaleras[0]; generado.inicio = { x: +(((w.ox + (e.x + 0.5) * w.cel) / ANCHO_MAPA) * 100).toFixed(2), y: +(((w.oy + (e.y + 0.5) * w.cel) / ALTO_MAPA) * 100).toFixed(2) }; } // las fichas empiezan junto a la escalera de entrada
+    const u = previo ? { [`imagenes/${id}/src`]: src, [`imagenes/${id}/generado`]: generado, [`imagenes/${id}/nombres`]: nombres.length ? nombres : null }
+      : { [`imagenes/${id}`]: { nombre, tipo: 'mapa', src, visible: false, generado, ...(nombres.length ? { nombres } : {}) } };
+    // los lugares de la Historia puestos en este mapa quedan enlazados: «Ver en la mesa» abre el mapa en ese punto
+    for (const q of g.manos) if (q.lugar && ((E.enciclopedia || {}).lugares || {})[q.lugar]) u[`enciclopedia/lugares/${q.lugar}/mapa`] = { img: id, x: +(q.x * 100).toFixed(2), y: +(q.y * 100).toFixed(2) };
+    await sync.escribir(u);
+    g.guardado = id; if (!previo) g.origen = id;
+    aviso(previo ? `«${nombre}» actualizado en la Biblioteca` : `«${nombre}» quedó en la Biblioteca como mapa`); avisarEspacio();
+  } catch (e) { console.error(e); aviso('No se pudo guardar el mapa'); }
+  finally { ui.ocupado = false; render(); }
+}
+
+/* ---------- Lugares de la Historia → mapa generado ---------- */
+// Tipo de icono según el título o el subtítulo de la entrada
+function tipoManoDe(x) {
+  const t = norm(`${x.titulo || ''} ${x.sub || ''}`);
+  const r = [[/castillo|fortaleza|bastion|alcazar|ciudadela|fuerte/, 'castillo'], [/mago|hechicer|brujo|arcan/, 'mago'], [/torre|atalaya/, 'torre'], [/templo|catedral|iglesia|capilla|monasterio|abadia/, 'templo'],
+    [/santuario|altar|circulo|menhir|druida/, 'santuario'], [/cueva|caverna|gruta|cubil/, 'cueva'], [/mina/, 'mina'], [/campamento|guarida|refugio/, 'campamento'], [/aldea|pueblo|villa|ciudad|caserio|puerto/, 'aldea'],
+    [/posada|taberna|meson|salon/, 'posada'], [/ruina|derruid/, 'ruinas']];
+  for (const [re, k] of r) if (re.test(t)) return k;
+  return 'marca';
+}
+function abrirPonerEnMapa(id) {
+  const x = ((E.enciclopedia || {}).lugares || {})[id]; if (!x) return;
+  const gen = mapas().filter(([, m]) => m.generado && leerCodigo(m.generado.codigo) && !esMazmorra(leerCodigo(m.generado.codigo).P)), g = ui.gen;
+  const abierto = g && g.mundo && !g.mundo.mazmorra;
+  const c = $('#capa');
+  c.innerHTML = `<div class="capa-caja poner-mapa" role="dialog" aria-label="Poner en el mapa"><div class="fila-sep"><h2 class="panel-titulo" style="margin:0">Poner «${esc(x.titulo)}» en un mapa</h2><button type="button" class="btn btn-peq" data-accion="cerrar-capa">Cerrar</button></div>
+    <p class="ayuda">Elige el mapa: se abre en el Generador y haces clic donde va. Se dibuja como ${esc((TIPOS_LUGAR_MANO[tipoManoDe(x)] || 'lugar').toLowerCase())}${x.oculto ? ' y, como aún no está revelado, como <b>secreto</b> (solo lo ves tú)' : ''}. Luego pulsa <b>Actualizar en la Biblioteca</b>.</p>
+    <div class="poner-mapa-lista">${abierto ? `<button type="button" class="poner-mapa-op" data-accion="ent-poner-en" data-id="${esc(id)}" data-k=""><span class="poner-mapa-img" style="background-image:url(${genLienzo.toDataURL('image/jpeg', 0.5)})"></span><b>El mapa abierto en el Generador</b><small>${esc(g.mundo.titulo)}</small></button>` : ''}${gen.map(([k, m]) => `<button type="button" class="poner-mapa-op" data-accion="ent-poner-en" data-id="${esc(id)}" data-k="${esc(k)}"><span class="poner-mapa-img" style="background-image:url(${m.src})"></span><b>${esc(m.nombre)}</b><small>${esc(m.generado.escala ? (ESCALAS[m.generado.escala] || m.generado.escala) : '')}</small></button>`).join('')}</div>
+    ${!abierto && !gen.length ? '<p class="tenue">Todavía no hay mapas del generador en la Biblioteca. Genera uno en DM → Generador.</p>' : ''}</div>`;
+  c.hidden = false;
+}
+
 /* ---------- Lugares del mapa generado → Historia (entradas de Lugares sin revelar) ---------- */
 const GEN_GEO = { mar: 'Mar', lago: 'Lago', montes: 'Montañas', region: 'Comarca natural' };
 const capitalizar = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
@@ -3299,7 +3354,7 @@ function genLugares(m) {
   (m.manos || []).forEach((q, k) => {
     const tipo = TIPOS_LUGAR_MANO[q.tipo] || 'Lugar', d = t0 && !m.escena && t0.px != null && kmPx ? Math.hypot(q.x - t0.px, q.y - t0.py) * kmPx * 1.3 : 0;
     const viaje = d >= 1 && t0.nombre !== q.nombre ? `a ${fmtViaje(d)} de ${t0.nombre}, campo a través` : '';
-    l.push({ nombre: q.nombre, tipo, mano: q.id, rasgos: `puesto a mano${q.secreto ? ' · secreto: solo lo ves tú' : ''}`, viaje, texto: `${tipo}.${viaje ? ` Está ${viaje}.` : ''}`, x: q.x, y: q.y, ref: grande ? { t: 'mano', k } : null });
+    l.push({ nombre: q.nombre, tipo, mano: q.id, secreto: !!q.secreto, rasgos: `${q.lugar ? 'de la Historia' : 'puesto a mano'}${q.secreto ? ' · secreto: solo lo ves tú' : ''}`, viaje, texto: `${tipo}.${viaje ? ` Está ${viaje}.` : ''}`, x: q.x, y: q.y, ref: grande ? { t: 'mano', k } : null });
   });
   (m.towns || []).forEach((t, k) => {
     const rs = t.rasgos || [], lengua = rs.find((x) => /^lengua /.test(x)), resto = rs.filter((x) => x !== lengua && !/^\d+ casas?$/.test(x));
@@ -3342,7 +3397,7 @@ function htmlGenLugares(g, filas) {
       const nombre = editando ? `<span class="gen-renombrar"><label class="sr" for="gen-ren">Nuevo nombre para ${esc(f.nombre)}</label><input class="campo" id="gen-ren" value="${esc(f.nombre)}" data-enter="gen-renombrar" data-k="${esc(f.clave)}" data-v="${esc(f.nombre)}"><button type="button" class="btn btn-peq btn-oro" data-accion="gen-renombrar" data-k="${esc(f.clave)}" data-v="${esc(f.nombre)}">Cambiar</button></span>`
         : `${f.x != null ? `<button type="button" class="gen-ir" data-accion="gen-ver" data-k="${esc(f.clave)}" aria-pressed="${!!marcado}" title="Ver en el mapa">${esc(f.nombre)}</button>` : `<b>${esc(f.nombre)}</b>`}${f.tipo !== 'Camino' ? ` <button type="button" class="gen-lapiz" data-accion="gen-editar" data-k="${esc(f.clave)}" title="Cambiar el nombre" aria-label="Cambiar el nombre de ${esc(f.nombre)}">✎</button>` : ''}`;
       const det = `${esc(f.rasgos)}${f.viaje ? `<span class="gen-viaje">${esc(capitalizar(f.viaje))}</span>` : ''}${f.gancho ? `<span class="gen-gancho"><b>Gancho:</b> ${esc(f.gancho)}</span>` : ''}`;
-      return `<tr class="${ya ? 'gen-ya' : ''}${marcado ? ' gen-sel' : ''}"><td>${ya ? '<span class="tag" title="Ya hay una entrada de Lugares con este nombre">En la Historia</span>' : `<input type="checkbox" aria-label="Pasar ${esc(f.nombre)} a la Historia" data-cambio="gen-lugar" data-k="${esc(f.clave)}"${fuera.has(f.clave) ? '' : ' checked'}>`}</td><td>${nombre}</td><td>${esc(f.tipo)}</td><td class="num">${f.pob != null ? esc(pobTxt(f.pob)) : '—'}</td><td>${det}</td><td class="gen-acciones">${baja && f.ref ? `<button type="button" class="btn btn-peq" data-accion="gen-acercar" data-t="${f.ref.t}" data-n="${f.ref.k}" title="Generar ${baja} alrededor de ${esc(f.nombre)}">Acercar</button>` : ''}${f.mano ? `<button type="button" class="btn btn-peq" data-accion="gen-mover" data-id="${esc(f.mano)}" title="Haz clic después en el mapa">Mover</button><button type="button" class="btn btn-peq" data-accion="gen-quitar-mano" data-id="${esc(f.mano)}">Quitar</button>` : f.ruina ? `<button type="button" class="btn btn-peq" data-accion="gen-quitar" data-v="${esc(f.nombre)}" title="Quitar esta ruina del mapa">Quitar</button>` : ''}</td></tr>`;
+      return `<tr class="${ya ? 'gen-ya' : ''}${marcado ? ' gen-sel' : ''}"><td>${ya ? '<span class="tag" title="Ya hay una entrada de Lugares con este nombre">En la Historia</span>' : `<input type="checkbox" aria-label="Pasar ${esc(f.nombre)} a la Historia" data-cambio="gen-lugar" data-k="${esc(f.clave)}"${fuera.has(f.clave) ? '' : ' checked'}>`}</td><td>${nombre}</td><td>${esc(f.tipo)}</td><td class="num">${f.pob != null ? esc(pobTxt(f.pob)) : '—'}</td><td>${det}</td><td class="gen-acciones">${baja && f.ref ? `<button type="button" class="btn btn-peq" data-accion="gen-acercar" data-t="${f.ref.t}" data-n="${f.ref.k}" title="Generar ${baja} alrededor de ${esc(f.nombre)}">Acercar</button>` : ''}${f.mano ? `<button type="button" class="btn btn-peq" data-accion="gen-mover" data-id="${esc(f.mano)}" title="Haz clic después en el mapa">Mover</button><button type="button" class="btn btn-peq" data-accion="gen-secreto" data-id="${esc(f.mano)}" title="${f.secreto ? 'Dibujarlo en el mapa para todos' : 'Que solo lo veas tú'}">${f.secreto ? 'Mostrar' : 'Ocultar'}</button><button type="button" class="btn btn-peq" data-accion="gen-quitar-mano" data-id="${esc(f.mano)}">Quitar</button>` : f.ruina ? `<button type="button" class="btn btn-peq" data-accion="gen-quitar" data-v="${esc(f.nombre)}" title="Quitar esta ruina del mapa">Quitar</button>` : ''}</td></tr>`;
     }).join('')}</tbody></table></div>
     ${nuevos.length ? `<div class="gen-historia">
       <div class="gen-fld"><label class="etq" for="gen-grupo">Agrupar en la Historia</label><select class="campo" id="gen-grupo" data-cambio="gen-grupo">${opciones}</select></div>
@@ -3672,6 +3727,19 @@ const ACCIONES = {
   },
   'ver-imagen'(d) { const c = $('#capa'); c.innerHTML = `<button type="button" class="btn cerrar" data-accion="cerrar-capa">Cerrar</button><img src="${esc(d.src)}" alt="">`; c.hidden = false; },
   'cerrar-capa'() { const c = $('#capa'); c.hidden = true; c.innerHTML = ''; },
+  'ent-mapa'(d) { abrirPonerEnMapa(d.id); },
+  'ent-poner-en'(d) {
+    const x = ((E.enciclopedia || {}).lugares || {})[d.id]; if (!x) return; ACCIONES['cerrar-capa']();
+    if (d.k) ACCIONES['gen-abrir']({ k: d.k }); else { ui.dmTab = 'generador'; }
+    const g = genEstado(), previo = g.manos.find((q) => q.lugar === d.id);
+    if (previo) { g.moviendo = previo.id; g.poniendo = null; aviso(`«${x.titulo}» ya está en este mapa: haz clic para moverlo`); }
+    else { g.poniendo = { tipo: tipoManoDe(x), nombre: x.titulo, secreto: !!x.oculto, lugar: d.id }; g.moviendo = null; }
+    render(); window.scrollTo(0, 0);
+  },
+  'ent-ver-mapa'(d) {
+    const x = ((E.enciclopedia || {}).lugares || {})[d.id], mp = x && x.mapa; if (!mp || !imgs()[mp.img]) { aviso('Ese mapa ya no está en la Biblioteca'); return; }
+    ACCIONES.mapa({ k: mp.img }); guardarVista(mp.img, { z: 3, x: +mp.x, y: +mp.y }); ui.dmTab = 'mesa'; render(); setTimeout(() => { const el = $('#mapa'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+  },
 
   /* ficha */
   pv(d) { const f = F(d.id); if (!tienePv(d.id)) return; escribirEstado(d.id, 'pv', Math.max(0, Math.min(+f.pvMax, pvDe(d.id) + +d.d))); },
@@ -3970,20 +4038,21 @@ const ACCIONES = {
   },
   'gen-amb'(d) { const g = genEstado(); if (g.P.amb === d.a) return; g.P.amb = d.a; genGenerar(); },
   // Otra semilla es otro mundo: se olvida el lugar al que se había acercado y los nombres cambiados a mano
-  'gen-usar'() { const g = genEstado(), s = (($('#gen-seed') || {}).value || '').trim(); if (s && s !== g.P.seed) { g.P.seed = s; g.P.ancla = ''; g.pila = []; g.renombres = {}; g.manos = []; g.quitados = []; } genGenerar(); },
-  'gen-nuevo'() { const g = genEstado(), r = (l) => l[Math.floor(Math.random() * l.length)]; g.P.seed = `${r(GEN_PAL1)} ${r(GEN_PAL2)} ${100 + Math.floor(Math.random() * 900)}`; g.P.ancla = ''; g.pila = []; g.renombres = {}; g.manos = []; g.quitados = []; g.nombreEditado = false; genGenerar(); },
+  'gen-usar'() { const g = genEstado(), s = (($('#gen-seed') || {}).value || '').trim(); if (s && s !== g.P.seed) { g.P.seed = s; g.P.ancla = ''; g.pila = []; g.renombres = {}; g.manos = []; g.quitados = []; g.origen = null; } genGenerar(); },
+  'gen-nuevo'() { const g = genEstado(), r = (l) => l[Math.floor(Math.random() * l.length)]; g.P.seed = `${r(GEN_PAL1)} ${r(GEN_PAL2)} ${100 + Math.floor(Math.random() * 900)}`; g.P.ancla = ''; g.pila = []; g.renombres = {}; g.manos = []; g.quitados = []; g.origen = null; g.nombreEditado = false; genGenerar(); },
   'gen-restablecer'() { const g = genEstado(); for (const k of ['forma', 'agua', 'mont', 'clima', 'lluvia', 'rios', 'pueblos']) g.P[k] = GEN_DEF[k]; g.P.ancla = ''; g.pila = []; genGenerar(); },
   // «Acercar a este lugar»: la escala de abajo, centrada en ese lugar y con su mismo nombre, lengua, río y clima
   'gen-acercar'(d) {
     const g = genEstado(), m = g.mundo; if (!m) return;
     const r = acercarA(g.P, m, { t: d.t, k: +d.n }); if (!r) { aviso('No se puede acercar a ese lugar'); return; }
     g.pila = [...g.pila, { P: { ...g.P }, estilo: g.estilo, titulo: m.titulo, escala: nombreEscala(g.P.km), lugar: r.nombre, renombres: { ...g.renombres }, manos: g.manos.map((q) => ({ ...q })), quitados: [...g.quitados] }].slice(-6);
-    g.P = { ...GEN_DEF, ...r.P }; g.renombres = {}; g.manos = []; g.quitados = []; g.pendiente = r.mano; g.poniendo = null; g.moviendo = null; g.nombreEditado = false; genGenerar(); window.scrollTo(0, 0);
+    g.P = { ...GEN_DEF, ...r.P }; g.renombres = {}; g.manos = []; g.quitados = []; g.origen = null; g.pendiente = r.mano; g.poniendo = null; g.moviendo = null; g.nombreEditado = false; genGenerar(); window.scrollTo(0, 0);
   },
   'gen-volver'() { const g = genEstado(), x = g.pila.pop(); if (!x) return; g.P = x.P; g.estilo = x.estilo; g.renombres = x.renombres || {}; g.manos = x.manos || []; g.quitados = x.quitados || []; g.pendiente = null; g.nombreEditado = false; genGenerar(); },
   'gen-poner'() { const g = genEstado(); const el = $('#gen-nuevo-nombre'); const nombre = ((el && el.value) || '').replace(/[;~|]/g, ' ').replace(/\s+/g, ' ').trim(); g.poniendo = { tipo: g.nuevoTipo || 'castillo', nombre, secreto: !!g.nuevoSecreto }; g.moviendo = null; delete ui.borradores['gen-nuevo-nombre']; const mk = $('.gen-marco'); if (mk) mk.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   'gen-poner-cancelar'() { const g = genEstado(); g.poniendo = null; g.moviendo = null; },
   'gen-mover'(d) { const g = genEstado(); g.moviendo = d.id; g.poniendo = null; const mk = $('.gen-marco'); if (mk) mk.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+  'gen-secreto'(d) { const g = genEstado(), q = g.manos.find((x) => x.id === d.id); if (!q) return; if (q.secreto) delete q.secreto; else q.secreto = true; genRedibujar(); },
   'gen-quitar-mano'(d) { const g = genEstado(), q = g.manos.find((x) => x.id === d.id); g.manos = g.manos.filter((x) => x.id !== d.id); if (g.marca && q && g.marca.k === norm(q.nombre)) g.marca = null; genRedibujar(); if (q) aviso(`«${q.nombre}» quitado del mapa`); },
   'gen-quitar'(d) { const g = genEstado(); if (!g.quitados.includes(d.v)) g.quitados = [...g.quitados, d.v]; g.marca = null; genRedibujar(); aviso(`«${d.v}» quitada del mapa`); },
   'gen-restaurar'() { const g = genEstado(); g.quitados = []; if (g.mundo && g.mundo._ruinas) g.mundo.ruinas = g.mundo._ruinas; genRedibujar(); },
@@ -4003,35 +4072,15 @@ const ACCIONES = {
     if (g.mundo) { aplicarRenombres(g.mundo, { [viejo]: nuevo }); if (!g.nombreEditado) g.nombre = g.mundo.titulo; }
     genRedibujar(); aviso(`«${viejo}» ahora se llama «${nuevo}»`);
   },
-  async 'gen-guardar'() {
-    const g = genEstado(); if (!g.mundo || ui.ocupado) return;
-    const nombre = (g.nombre || g.mundo.titulo || 'Mapa generado').trim();
-    ui.ocupado = true; render();
-    try {
-      // Se guarda sin la cuadrícula: la mesa la dibuja encima y se puede quitar durante la partida
-      const lienzo = document.createElement('canvas'); lienzo.width = ANCHO_MAPA; lienzo.height = ALTO_MAPA;
-      const nombres = [];
-      dibujarMapa(lienzo, g.mundo, g.estilo, { ...g.capas, grid: false, registro: nombres }); // los nombres no van en la imagen: se guardan aparte
-      const src = lienzo.toDataURL('image/jpeg', 0.84), cas = casillaDe(g.mundo), id = nuevoId('im');
-      const generado = { codigo: codigoMapa(g.P, g.estilo), version: VERSION_GENERADOR, escala: g.mundo.esc, estilo: g.estilo };
-      if (cas) generado.casilla = +cas.toFixed(5);
-      const hx = hexMapa(g.mundo); if (hx) { generado.hex = +hx.ancho.toFixed(5); generado.hexKm = hx.km; } // hexágonos de viaje que la mesa dibuja encima
-      if (Object.keys(g.renombres || {}).length) generado.renombres = { ...g.renombres };
-      if (g.manos.length) generado.manos = g.manos.map((q) => ({ ...q }));
-      if (g.quitados.length) generado.quitados = [...g.quitados];
-      if (g.mundo.mazmorra && g.mundo.escaleras[0]) { const w = g.mundo, e = w.escaleras[0]; generado.inicio = { x: +(((w.ox + (e.x + 0.5) * w.cel) / ANCHO_MAPA) * 100).toFixed(2), y: +(((w.oy + (e.y + 0.5) * w.cel) / ALTO_MAPA) * 100).toFixed(2) }; } // las fichas empiezan junto a la escalera de entrada
-      await sync.escribir({ [`imagenes/${id}`]: { nombre, tipo: 'mapa', src, visible: false, generado, ...(nombres.length ? { nombres } : {}) } });
-      g.guardado = id; aviso(`«${nombre}» quedó en la Biblioteca como mapa`); avisarEspacio();
-    } catch (e) { console.error(e); aviso('No se pudo guardar el mapa'); }
-    finally { ui.ocupado = false; render(); }
-  },
+  async 'gen-guardar'() { await genGuardar(false); },
+  async 'gen-actualizar'() { await genGuardar(true); },
   'gen-marcar'(d) { const g = genEstado(); g.fuera = d.v === '1' ? new Set() : new Set(genLugares(g.mundo || {}).map((f) => f.clave)); render(); },
   async 'gen-historia'() { await genPasarHistoria(); },
   'gen-mesa'() { const g = genEstado(); if (g.guardado && imgs()[g.guardado]) ACCIONES.mapa({ k: g.guardado }); },
   'gen-abrir'(d) {
     const i = imgs()[d.k], c = i && i.generado && leerCodigo(i.generado.codigo);
     if (!c) { aviso('Ese mapa no tiene código del generador'); return; }
-    const g = genEstado(); g.P = { ...GEN_DEF, ...c.P }; g.estilo = c.estilo; g.nombre = i.nombre; g.nombreEditado = true; g.mundo = null; g.error = ''; g.guardado = null; g.renombres = { ...(i.generado.renombres || {}) }; g.manos = (i.generado.manos || []).map((q) => ({ ...q })); g.quitados = [...(i.generado.quitados || [])]; g.pila = []; g.poniendo = null; g.moviendo = null;
+    const g = genEstado(); g.P = { ...GEN_DEF, ...c.P }; g.estilo = c.estilo; g.nombre = i.nombre; g.nombreEditado = true; g.mundo = null; g.error = ''; g.guardado = null; g.renombres = { ...(i.generado.renombres || {}) }; g.manos = (i.generado.manos || []).map((q) => ({ ...q })); g.quitados = [...(i.generado.quitados || [])]; g.pila = []; g.poniendo = null; g.moviendo = null; g.origen = d.k;
     if (i.generado.version !== VERSION_GENERADOR) aviso('Ese mapa se hizo con otra versión del generador: puede verse algo distinto');
     ui.dmTab = 'generador'; render(); window.scrollTo(0, 0);
   },
@@ -5137,7 +5186,7 @@ const CAMBIOS = {
   'gen-nuevo-secreto'(t) { genEstado().nuevoSecreto = t.checked; },
   'gen-hist'(t) {
     const g = genEstado(), h = g.hist[+t.value], c = h && leerCodigo(h.c); if (!c) return;
-    g.P = { ...GEN_DEF, ...c.P }; g.estilo = c.estilo; g.pila = []; g.renombres = {}; g.manos = []; g.quitados = []; g.nombreEditado = false; genGenerar();
+    g.P = { ...GEN_DEF, ...c.P }; g.estilo = c.estilo; g.pila = []; g.renombres = {}; g.manos = []; g.quitados = []; g.origen = null; g.nombreEditado = false; genGenerar();
   },
   'ms-plantilla'(t) { const pl = plDe(t.value); if (!pl) return; const b = ui.borradores; const ui0 = {}; const img = imgParaCampana(pl.img, t.value, pl.nombre, ui0); if (Object.keys(ui0).length) sync.escribir(ui0); Object.assign(b, { 'ms-especie': pl.nombre, 'ms-img': img, 'ms-ca': pl.ca ?? '', 'ms-pvMax': pl.pv ?? '', 'ms-velocidad': pl.velocidad || '', 'ms-ini': pl.ini || '', 'ms-ataques': listaATexto('ataques', pl.ataques), 'ms-notas': (pl.rasgos || []).map((r) => `${r.nombre}: ${r.texto}`).join('\n') }); if (!b['ms-nombre']) b['ms-nombre'] = pl.nombre; render(); },
   'sn-mejora'(t) { if (!ui.sn) return; ui.sn.mejora[t.dataset.c] = t.value; if (ui.sn.mejora.a1 === ui.sn.mejora.a2) ui.sn.mejora.a2 = ''; guardarSn(); render(); },
