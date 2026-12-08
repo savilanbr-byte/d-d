@@ -122,6 +122,12 @@ const fmtViaje=km=>{if(km<.6)return 'unos minutos';const h=km/KM_HORA;if(km<KM_D
 const limpiaAncla=t=>String(t??'').replace(/[~;|]/g,' ').trim();
 function leerAncla(s){if(!s)return null;const p=String(s).split('~');if(!p[0])return null;return{nombre:p[0],lengua:p[1]||'',tipo:p[2]||'',pob:+p[3]||0,rio:p[4]||'',costa:p[5]==='1',reino:p[6]||''}}
 const anclaTexto=a=>[a.nombre,a.lengua,a.tipo,a.pob||'',a.rio||'',a.costa?'1':'',a.reino||''].map(limpiaAncla).join('~').replace(/~+$/,'');
+// Lugares puestos a mano por el DM («Poner lugar»): tipo → nombre, prefijo del nombre y escena a la que lleva «Acercar»
+const TIPOS_MANO={castillo:{n:'Castillo',pre:'Castillo de ',esc:'castillo'},torre:{n:'Torre',pre:'Torre de ',esc:'castillo'},mago:{n:'Torre de mago',pre:'Torre del mago ',esc:'castillo'},
+  templo:{n:'Templo',pre:'Templo de ',esc:'claro'},santuario:{n:'Santuario',pre:'Santuario de ',esc:'claro'},cueva:{n:'Cueva',pre:'Cueva de ',esc:'mazmorra'},mina:{n:'Mina',pre:'Mina de ',esc:'mazmorra'},
+  campamento:{n:'Campamento',pre:'Campamento de ',esc:'claro'},aldea:{n:'Aldea',pre:'',esc:'aldea'},posada:{n:'Posada',pre:'Posada ',esc:'cruce'},ruinas:{n:'Ruinas',pre:'Ruinas de ',esc:'ruinas'},marca:{n:'Lugar',pre:'',esc:'azar'}};
+const MANO_POR_NOMBRE=Object.fromEntries(Object.entries(TIPOS_MANO).map(([k,t])=>[t.n,k]));
+const preMano=(k,amb)=>k==='castillo'?(amb==='nordico'?'Fortaleza de ':amb==='apocaliptico'?'Bastión de ':amb==='steampunk'?'Fuerte de ':'Castillo de '):(TIPOS_MANO[k]||TIPOS_MANO.marca).pre;
 // Ganchos de aventura: uno por pueblo y por ruina, fijo para cada nombre (material del DM, no se dibuja)
 const GANCHOS={
   pueblo:{base:['Buscan quien escolte la carreta del diezmo hasta {otro}.','Un forastero paga en monedas que nadie reconoce y pregunta por las ruinas cercanas.','La feria empieza en tres días y faltan guardias: algo ronda los establos de noche.','Dos familias se disputan el molino; la vieja rencilla está a punto de acabar en sangre.','Desapareció la hija del herrero; la vieron por última vez camino de {otro}.','El templo perdió su reliquia y culpa a la gente de {otro}.','Un recaudador del señor exige un impuesto nuevo que nadie entiende.','Los perros aúllan cada noche hacia el mismo cerro.'],
@@ -168,7 +174,7 @@ function generar(P){
   if(esMazmorra(P))return generarMazmorra(P);
   if(escalaDe(P.km)==='lugar')return P.km<KM_BASE_ESCENA?encuadrar(generarEscena({...P,km:KM_BASE_ESCENA}),P):generarEscena(P);
   const t0=performance.now(),esc=escalaDe(P.km),local=esc==='comarca'||esc==='lugar';
-  const AN=leerAncla(P.ancla);
+  const AN=leerAncla(P.ancla),anMano=!!(AN&&MANO_POR_NOMBRE[AN.tipo]);
   const amb=ambDe(P),AMB=AMBIENTES[amb],nord=amb==='nordico',apoc=amb==='apocaliptico',steam=amb==='steampunk';
   const lk=Math.log10(P.km),rf=clamp(lk/2.4,.05,1.2),cellA=(P.km/W)*(P.km/W),mpp=P.km*1000/CW;
   const rT=rngOf(P.seed,'terreno');
@@ -380,7 +386,7 @@ function generar(P){
     else if(esc==='comarca'){t.tipo=k===0?'Aldea':q<=.4?'Caserío':'Granja';t.pob=k===0?pobDe('Aldea',.3+r*.7):pobDe(t.tipo,r)}
     else{t.casas=4+P.pueblos*2;t.tipo=t.casas>24?'Aldea':'Caserío';t.pob=Math.round(t.casas*(4+r*2))}});
   // «Acercar a este lugar»: el lugar principal hereda nombre, tipo y población del mapa grande
-  if(AN&&towns[0]&&esc!=='lugar'){const t=towns[0],tA=AN.tipo;
+  if(AN&&!anMano&&towns[0]&&esc!=='lugar'){const t=towns[0],tA=AN.tipo;
     if(esc==='comarca'&&/^(Ciudad|Capital|Metrópoli|Pueblo)$/.test(tA)){t.tipo=tA==='Pueblo'?'Pueblo':'Ciudad';t.tipoTxt=tA==='Pueblo'?undefined:tA}
     else if(esc==='comarca'&&/^(Caserío|Granja)$/.test(tA))t.tipo='Caserío';
     else if(esc==='region'&&/^(Capital|Metrópoli)$/.test(tA))t.tipo='Capital';
@@ -434,7 +440,7 @@ function generar(P){
   const lenguaEn=(x,y)=>LG(lenguaK(x,y));
   // con ancla, el lugar principal se llama como en el mapa grande (se reserva primero para que nadie más lo use)
   for(const t of towns){t.cult=culturaDe(t.x,t.y);const lk=lenguaK(t.x,t.y);t.lenguaK=lk;t.lengua=LG(lk).n;
-    t.nombre=t===towns[0]&&AN?AN.nombre:nom(LG(lk),esc+'|t|'+zona(t.x,t.y))}
+    t.nombre=t===towns[0]&&AN&&!anMano?AN.nombre:nom(LG(lk),esc+'|t|'+zona(t.x,t.y))}
   const nomEn=(x,y,clave)=>nom(lenguaEn(x,y),esc+'|'+clave+'|'+zona(x,y));
   if(estados){const mayor=estados.lista[0];
     const pre=nord?[['Alto Reino de ','Reino de '],['Reino de ','Jarlazgo de ','Tierras del Jarl de ','Clan de ']]:apoc?[['Dominio de ','Imperio Caído de '],['Bastión de ','Feudo de ','Hermandad de ','Horda de ','Tierras del Señor de la Guerra de ']]:steam?[['Imperio de ','Gran Compañía de '],['República de ','Ducado de ','Liga de ','Consorcio de ','Compañía de ','Protectorado de ']]:[['Imperio de ','Reino de '],['Reino de ','Principado de ','Ducado de ','Condado de ','Marca de ','Señorío de ']];
@@ -559,6 +565,9 @@ function generar(P){
         if(c){especiales.push({tipo:nord?'Salón':apoc?'Refugio':steam?'Taberna':'Posada',nombre:steam?'Taberna '+hpick(TABERNAS,P.seed,'posada'):nord?'Salón '+hpick(['del Camino','del Jarl','del Cuervo','del Oso','de la Loba'],P.seed,'posada'):apoc?'Refugio '+hpick(['del Camino','de la Ceniza','del Último Fuego','de la Loba'],P.seed,'posada'):'Posada '+hpick(['del Camino','del Cuervo','del Jabalí','de la Loba','del Caminante','de la Herradura'],P.seed,'posada'),x:c.x,y:c.y,rasgos:'en el camino real'});break}}}
   }
 
+  let sitioAncla=null;
+  if(anMano){let b=null,bs=1e9;for(const c of cand){const x=c.i%W,y=(c.i/W)|0;if(road[c.i]||towns.some(t=>Math.hypot(t.x-x,t.y-y)<10))continue;let mojado=false;for(let j=-3;j<=3&&!mojado;j++)for(let k=-3;k<=3;k++){const X=x+k,Y=y+j;if(X>=0&&Y>=0&&X<W&&Y<H&&(rioM[Y*W+X]||lake[Y*W+X]||ocean[Y*W+X])){mojado=true;break}}if(mojado)continue;const sc=Math.hypot(x-W/2,(y-H/2)*1.3)-c.s*12;if(sc<bs){bs=sc;b=c.i}}
+    if(b!=null)sitioAncla={x:px(b),y:py(b)}}
   // ruinas y lugares olvidados
   const ruinas=[];
   const nR=esc==='pais'?2+Math.floor(rS()*4):esc==='region'?1+Math.floor(rS()*3):esc==='comarca'?1+Math.floor(rS()*2):(rS()<.6?1:0);
@@ -642,7 +651,7 @@ function generar(P){
   for(const r of riosN){const q=r.traza[Math.floor(r.traza.length*.45)]||{x:px(r.path[0]),y:py(r.path[0])};r.px=q.x;r.py=q.y}
   if(estados)for(const e of estados.lista){e.px=px(e.centro);e.py=py(e.centro)}
   let nAgua=0;for(let i=0;i<N;i++)if(ocean[i]||lake[i])nAgua++;
-  return{P,amb,esc,local,mpp,rf,trazosR,E,T,M,B,GM,ocean,lake,acc,isR,rioM,rwC,thr,rios,accMax,anchoPx,towns,caminos,caminosPx,caminosTipo,caminosN,salidas,roadPx,puentes,rutas,ruinas,casas,campos,especiales,rasgos,riosN,titulo,dist,road,estados,aguaReal:Math.round(nAgua/N*100),kmCel,ms:Math.round(performance.now()-t0)};
+  return{P,amb,esc,local,mpp,rf,trazosR,E,T,M,B,GM,ocean,lake,acc,isR,rioM,rwC,thr,rios,accMax,anchoPx,towns,caminos,caminosPx,caminosTipo,caminosN,salidas,roadPx,puentes,rutas,ruinas,casas,campos,especiales,rasgos,riosN,titulo,dist,road,estados,sitioAncla,aguaReal:Math.round(nAgua/N*100),kmCel,ms:Math.round(performance.now()-t0)};
 }
 
 /* ---------- escena de encuentro (paraje, < 1 km): vista cenital a tamaño real ---------- */
@@ -659,7 +668,7 @@ function puntoEn(L,frac){let tot=0;const ac=[0];for(let i=1;i<L.length;i++){tot+
 function cruces(A,B){const out=[];for(let i=0;i<A.length-1;i++){const a=A[i],b=A[i+1];for(let j=0;j<B.length-1;j++){const c=B[j],d=B[j+1];
   const den=(b.x-a.x)*(d.y-c.y)-(b.y-a.y)*(d.x-c.x);if(!den)continue;const t=((c.x-a.x)*(d.y-c.y)-(c.y-a.y)*(d.x-c.x))/den,u=((c.x-a.x)*(b.y-a.y)-(c.y-a.y)*(b.x-a.x))/den;
   if(t>=0&&t<=1&&u>=0&&u<=1)out.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,ang:Math.atan2(b.y-a.y,b.x-a.x)})}}return out}
-const TIPOS_ESCENA={puente:'Puente',vado:'Vado',cruce:'Encrucijada',aldea:'Aldea',claro:'Claro del bosque',orilla:'Orilla y muelle',ruinas:'Ruinas',puente_roto:'Puente roto',emboscada:'Emboscada en el camino',mazmorra:'Entrada de mazmorra',granja:'Granja con cercas',cementerio:'Cementerio'};
+const TIPOS_ESCENA={puente:'Puente',vado:'Vado',cruce:'Encrucijada',aldea:'Aldea',claro:'Claro del bosque',orilla:'Orilla y muelle',ruinas:'Ruinas',puente_roto:'Puente roto',emboscada:'Emboscada en el camino',mazmorra:'Entrada de mazmorra',granja:'Granja con cercas',cementerio:'Cementerio',castillo:'Castillo'};
 
 // Suelo rocoso de la escena (0–1) en coordenadas del paraje (u, v de 0 a 1); lo usan la generación y el dibujo
 const rocosoEn=(nz2,nz3,m,u,v)=>m>.15?sstep(.3,.42,fbm(nz3,u*2.6+7,v*2.6*.5625+7,4)+.25*fbm(nz2,u*16+5,v*.5625*16,3))*clamp((m-.15)*1.6,0,1):0;
@@ -691,6 +700,7 @@ function encuadrar(w,P){
   for(const mz of w.marismas||[])cosa(mz,['rx','ry']);
   if(w.claro)cosa(w.claro,['rx','ry']);
   if(w.plaza)cosa(w.plaza);
+  if(w.castillo)cosa(w.castillo,['R','grosor','gate']);
   for(const g of[w.mar,w.lago])if(g)linea(g.pts);
   // fuera del encuadre no se dibuja nada
   const dentro=(o,mg=0)=>o.x>-mg&&o.y>-mg&&o.x<CW+mg&&o.y<CH+mg;
@@ -819,6 +829,28 @@ function generarEscena(P0){
     caminos.push({L:atraves({x:X.x+nx*off,y:X.y+ny*off},a,.25),w:sendero*1.3,sendero:true});
     const pts=rectPts(X.x,X.y,a,cw,cd);bloque(pts.map(q=>({x:X.x+(q.x-X.x)*1.06,y:X.y+(q.y-X.y)*1.06})));
     recinto={x:X.x,y:X.y,ang:a,w:cw,d:cd,pts,puerta:{x:X.x+nx*cd/2,y:X.y+ny*cd/2},nx,ny,grosor:Math.max(6,mt(.7))}}
+  // castillo: muralla con torres, puerta hacia el camino, foso si hay agua; dentro, torre del homenaje y patio
+  // (con ancla «Torre» o poca gente: solo una torre con su cerca)
+  let castillo=null;
+  if(tipo==='castillo'){
+    const sola=(AN&&/^Torre/.test(AN.tipo))||gente<.12,empal=nord,Rc=sola?clamp(mt(10+gente*8),110,CH*.24):clamp(mt(20+gente*16),190,CH*.4);
+    const nV=empal?16:sola?4:4+Math.floor(r()*3),ph=r()*Math.PI*2,jit=Array.from({length:nV},()=>[(r()-.5)*.35,.86+.26*r()]);
+    const forma=c=>jit.map(([da,k],i)=>{const a=ph+i/nV*Math.PI*2+(empal?0:da),rr=Rc*(empal?.95+.1*k-.1:k);return{x:c.x+Math.cos(a)*rr,y:c.y+Math.sin(a)*rr*.9}});
+    let C={x:X.x,y:X.y},pts=forma(C);
+    for(let t=0;t<50;t++){const c=t?{x:CW*(.3+.4*r()),y:CH*(.32+.36*r())}:C,L=forma(c),mu=L.concat(L.map((q,i)=>({x:(q.x+L[(i+1)%nV].x)/2,y:(q.y+L[(i+1)%nV].y)/2})),[c]);
+      if(!dentroAgua(mu)&&!fueraMapa(L,50)){C=c;pts=L;break}}
+    X.x=C.x;X.y=C.y;
+    // la puerta, en el lado que mira hacia donde llega el camino
+    const aG=r()*Math.PI*2;let lado=0,bd=1e9;pts.forEach((a,i)=>{const b=pts[(i+1)%nV],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,d=Math.abs(((Math.atan2(my-C.y,mx-C.x)-aG)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);if(d<bd){bd=d;lado=i}});
+    const A=pts[lado],B=pts[(lado+1)%nV],puerta={x:(A.x+B.x)/2,y:(A.y+B.y)/2},nl=Math.hypot(puerta.x-C.x,puerta.y-C.y)||1,nx=(puerta.x-C.x)/nl,ny=(puerta.y-C.y)/nl;
+    const grosor=empal?Math.max(6,mt(.8)):Math.max(9,mt(2)),gate=Math.max(sola?18:26,mt(sola?2.4:3.6));
+    const foso=!empal&&!sola&&!apoc&&ag>.38;
+    const salida=foso?Rc*.2+mt(6):mt(2);
+    caminos.push({L:atraves({x:puerta.x+nx*(grosor/2+mt(.5)),y:puerta.y+ny*(grosor/2+mt(.5))},Math.atan2(ny,nx)+Math.PI,.35,0,true),w:sola?sendero*1.3:ancho});
+    bloque(pts.map(q=>({x:C.x+(q.x-C.x)*1.08,y:C.y+(q.y-C.y)*1.08})));
+    castillo={x:C.x,y:C.y,R:Rc,pts,ladoP:lado,puerta,nx,ny,grosor,gate,sola,empal,foso,salida};
+    if(foso){const k=1+(mt(4.5)+grosor)/Rc,loop=pts.map(q=>({x:C.x+(q.x-C.x)*k,y:C.y+(q.y-C.y)*k}));const L=catmull([...loop,loop[0],loop[1]],10).slice(0,-10);
+      const fo={L:[...L,L[0]],w:Math.max(12,mt(3.4)),foso:true};aguas.push(fo);castillo.fosoL=fo}}
   if(tipo==='granja'){
     const cam=caminos[0];
     for(let t=0;t<80&&campos.length<2+Math.round(gente*2);t++){const f=.15+.7*r(),p=puntoEn(cam.L,f),s0=r()<.5?1:-1,w2=clamp(mt(22+22*r()),130,CW*.3),d2=clamp(mt(16+16*r()),100,CH*.32),off=cam.w/2+mt(3)+d2/2;
@@ -827,7 +859,8 @@ function generarEscena(P0){
       if(bloques.some(b=>pts.some(q=>enPoligono(b.pts,q.x,q.y))||enPoligono(pts,b.cx,b.cy)))continue;
       campos.push({x:cx,y:cy,ang:p.ang,w:w2,d:d2,pts,cultivo:pick(apoc?['barbecho','barbecho','trigo']:['trigo','huerta','barbecho','trigo','pasto'],r)});bloque(pts);cercas.push({pts:[...pts,pts[0]]})}}
   // vados donde un camino cruza un arroyo
-  for(const a of aguas)if(!a.principal)for(const c of caminos){for(const q of cruces(c.L,a.L))pasos.push(c.via?{x:q.x,y:q.y,ang:q.ang,len:a.w+2*orillaW+mt(3),w:c.w+mt(1),tipo:'hierro',via:c.via,rioW:a.w}:{x:q.x,y:q.y,ang:q.ang,len:a.w+2*orillaW+mt(2),w:c.w+mt(1),tipo:'vado',rioW:a.w})}
+  if(castillo&&castillo.fosoL){const c=caminos[caminos.length-1];for(const q of cruces(c.L,castillo.fosoL.L)){pasos.push({x:q.x,y:q.y,ang:q.ang,len:castillo.fosoL.w+2*orillaW+mt(2),w:c.w+mt(1),tipo:'madera',levadizo:true,rioW:castillo.fosoL.w});break}}
+  for(const a of aguas)if(!a.principal&&!a.foso)for(const c of caminos){for(const q of cruces(c.L,a.L))pasos.push(c.via?{x:q.x,y:q.y,ang:q.ang,len:a.w+2*orillaW+mt(3),w:c.w+mt(1),tipo:'hierro',via:c.via,rioW:a.w}:{x:q.x,y:q.y,ang:q.ang,len:a.w+2*orillaW+mt(2),w:c.w+mt(1),tipo:'vado',rioW:a.w})}
   if(via&&rioP&&rioP.principal)for(const q of cruces(via.L,rioP.L))pasos.push({x:q.x,y:q.y,ang:q.ang,len:rioP.w+2*orillaW+mt(4),w:via.w+mt(1.2),tipo:'hierro',via:true,rioW:rioP.w});
   // rejillas de distancia
   const {LW,LH,S4,dA,dC,mM}=rejillasEscena(aguas,caminos,orillaW,enMar);
@@ -852,7 +885,7 @@ function generarEscena(P0){
   const junto=(cam,frac,lado,tipoE,wM,dM,extra)=>{const p=puntoEn(cam.L,frac),dpx=Math.max(6,mt(dM)),off=cam.w/2+Math.max(4,mt(2+r()*2.5))+dpx/2;return crear(tipoE,p.x-Math.sin(p.ang)*off*lado,p.y+Math.cos(p.ang)*off*lado,p.ang,wM,dM,extra)};
   const fracCerca=(cam,pt)=>{let b=0,bd=1e9;cam.L.forEach((q,i)=>{const d=Math.hypot(q.x-pt.x,q.y-pt.y);if(d<bd){bd=d;b=i}});return b/(cam.L.length-1)};
   const largoDe=cam=>{let t=0;for(let i=1;i<cam.L.length;i++)t+=Math.hypot(cam.L[i].x-cam.L[i-1].x,cam.L[i].y-cam.L[i-1].y);return t};
-  const nCasasObj=tipo==='aldea'?5+Math.round(gente*16):(tipo==='claro'||tipo==='ruinas'||tipo==='mazmorra'||tipo==='cementerio')?(gente>.6?1:0):(tipo==='emboscada'||tipo==='puente_roto')?0:tipo==='granja'?Math.round(gente*3):Math.round(gente*14);
+  const nCasasObj=tipo==='castillo'?(castillo&&!castillo.sola&&gente>.45?Math.round((gente-.3)*10):0):tipo==='aldea'?5+Math.round(gente*16):(tipo==='claro'||tipo==='ruinas'||tipo==='mazmorra'||tipo==='cementerio')?(gente>.6?1:0):(tipo==='emboscada'||tipo==='puente_roto')?0:tipo==='granja'?Math.round(gente*3):Math.round(gente*14);
   const casaDim=()=>[14+r()*8,6+r()*1.5];
   const ref=pasoPrincipal||X,principal=caminos.find(c=>!c.sendero)||caminos[0];
   const intentar=(tipoE,wM,dM,dmin,dmax,extra)=>{if(!principal)return null;const f0=fracCerca(principal,ref),Lt=largoDe(principal);
@@ -862,6 +895,25 @@ function generarEscena(P0){
   if(tipo==='granja'){for(let t=0;t<120&&!granjaCasa;t++){granjaCasa=junto(principal,clamp(fracCerca(principal,X)+(r()-.5)*(t<60?.12:.5),0,1),r()<.5?1:-1,'casa',nord?18:12,nord?7:8)}
     for(let t=0;t<80&&!granjaCasa;t++){const a=r()*Math.PI*2,d=mt(8+r()*20);granjaCasa=crear('casa',X.x+Math.cos(a)*d,X.y+Math.sin(a)*d,r()*Math.PI,nord?18:12,nord?7:8)}
     if(granjaCasa){granjaCasa.principal=true;for(let t=0;t<80&&!granero;t++){const a=granjaCasa.ang+(r()<.5?0:Math.PI/2)+(r()<.5?0:Math.PI),d=granjaCasa.R+mt(9+r()*6),gx=granjaCasa.x+Math.cos(a)*d,gy=granjaCasa.y+Math.sin(a)*d;granero=crear('granero',gx,gy,granjaCasa.ang+(r()<.5?0:Math.PI/2),15,10)}}}
+  if(castillo){const cs=castillo,C={x:cs.x,y:cs.y},nV=cs.pts.length,dentro=(x,y,R)=>enPoligono(cs.pts,x,y)&&cs.pts.every((a,i)=>distPoly([a,cs.pts[(i+1)%nV]],x,y)>R+cs.grosor);
+    const libreE=(x,y,R)=>dentro(x,y,R)&&!edif.some(b=>Math.hypot(b.x-x,b.y-y)<b.R+R+mt(1))&&Math.hypot(x-cs.puerta.x,y-cs.puerta.y)>R+cs.gate;
+    // un edificio cabe si sus cuatro esquinas quedan dentro, separadas del muro, y no pisa a otro ni tapa la puerta
+    const poner=(tipoE,x,y,ang,wM,dM,extra={})=>{const wpx=Math.max(10,mt(wM)),dpx=Math.max(8,mt(dM)),R=Math.max(wpx,dpx)*.6,esq=rectPts(x,y,ang,wpx,dpx),mg=cs.grosor/2+mt(.6);
+      if(!esq.every(q=>enPoligono(cs.pts,q.x,q.y)&&cs.pts.every((a,i)=>distPoly([a,cs.pts[(i+1)%nV]],q.x,q.y)>mg)))return null;
+      if(edif.some(b=>rectPts(b.x,b.y,b.ang,b.w+mt(2),b.d+mt(2)).some(q=>enPoligono(esq,q.x,q.y))||esq.some(q=>enPoligono(rectPts(b.x,b.y,b.ang,b.w+mt(2),b.d+mt(2)),q.x,q.y)))||Math.hypot(x-cs.puerta.x,y-cs.puerta.y)<R+cs.gate)return null;
+      const b={tipo:tipoE,x,y,w:wpx,d:dpx,ang,R,...extra};edif.push(b);return b};
+    const aP=Math.atan2(cs.ny,cs.nx),hk=cs.sola?(nord?11:9):(nord?16:13)+gente*3;
+    // la torre del homenaje, al fondo (o en el centro si es una torre sola)
+    let keep=null;for(let t=0;t<30&&!keep;t++){const f=cs.sola?0:(.3-t*.008)*cs.R,x=C.x-cs.nx*f+(t?(r()-.5)*mt(3):0),y=C.y-cs.ny*f+(t?(r()-.5)*mt(3):0);keep=poner('torre',x,y,aP,nord?hk*1.5:hk,hk,{principal:true})}
+    if(!keep){keep={tipo:'torre',x:C.x,y:C.y,w:Math.max(10,mt(hk)),d:Math.max(10,mt(hk)),ang:aP,R:Math.max(10,mt(hk))*.6,principal:true};edif.push(keep)}
+    cs.keep=keep;
+    if(!cs.sola){
+      // junto a las murallas: cuartel, establos, capilla y herrería, de espaldas al muro
+      const lista=[['cuartel',nord?18:16,7],['granero',14,8,{establo:true}],[nord?'capilla':'capilla',10,7],['herreria',8,7]];
+      const lados=cs.pts.map((a,i)=>i).filter(i=>i!==cs.ladoP).sort(()=>r()-.5);let li=0;
+      for(const [tE,wM,dM,ex] of lista){let hecho=null;for(let t=0;t<lados.length*6&&!hecho;t++){const i=lados[(li+t)%lados.length],a=cs.pts[i],b=cs.pts[(i+1)%nV],f=.25+.5*r(),qx=a.x+(b.x-a.x)*f,qy=a.y+(b.y-a.y)*f,ang=Math.atan2(b.y-a.y,b.x-a.x);
+          let ix=C.x-qx,iy=C.y-qy;const l=Math.hypot(ix,iy)||1;ix/=l;iy/=l;const d=cs.grosor/2+Math.max(8,mt(dM))/2+mt(1.2);hecho=poner(tE,qx+ix*d,qy+iy*d,ang,wM,dM,ex||{})}li++}
+      if(gente>.55)for(let t=0;t<20;t++){const a=r()*Math.PI*2,d=cs.R*(.25+.3*r()),x=C.x+Math.cos(a)*d,y=C.y+Math.sin(a)*d;if(libreE(x,y,mt(2))){cs.pozo={x,y};break}}}}
   if(['puente','vado','cruce'].includes(tipo)&&gente>.25)intentar('posada',15,10,10,35);
   if(tipo==='cruce'){const p=caminos[0];const f=fracCerca(p,X);for(let t=0;t<30;t++){const a=r()*Math.PI*2,d=Math.max(ancho*1.4,mt(5));const x=X.x+Math.cos(a)*d,y=X.y+Math.sin(a)*d;if(libreCam(x,y,2)&&seco(x,y,0)){edif.push({tipo:'poste',x,y,ang:a,w:6,d:6,R:8});break}}}
   let molino=null;
@@ -880,7 +932,13 @@ function generarEscena(P0){
     for(let t=0;t<60;t++){const lado=r()<.5?1:-1,f=clamp(f0+mt((r()-.5)*(t<30?50:140))/Lt,.08,.92),b=junto(via,f,lado,'estacion',20,11);if(b){b.ladoVia=lado;break}}}
   // elementos especiales del tipo
   const extras=[];let rasgoTipo='';
-  if(tipo==='claro'){if(r()<.62){const n=2+Math.round(gente*4+r()*2),R=Math.max(mt(5),40);extras.push({tipo:'fogata',x:claro.x,y:claro.y});
+  if(castillo){const cs=castillo,nV=cs.pts.length,Rt=cs.empal?Math.max(9,mt(1.6)):Math.max(14,mt(cs.sola?2:2.8));
+    extras.push({tipo:'muralla',pts:cs.pts,puerta:cs.puerta,ladoP:cs.ladoP,nx:cs.nx,ny:cs.ny,grosor:cs.grosor,gate:cs.gate,madera:cs.empal,brechas:apoc?cs.pts.map((a,i)=>i).filter(i=>i!==cs.ladoP&&r()<.4):[],R:1});
+    cs.pts.forEach((q,i)=>{if(cs.empal&&i%4)return;extras.push({tipo:'torreon',x:q.x,y:q.y,R:Rt,madera:cs.empal,rota:apoc&&r()<.35})});
+    const A=cs.pts[cs.ladoP],B=cs.pts[(cs.ladoP+1)%nV],ux=(B.x-A.x)/Math.hypot(B.x-A.x,B.y-A.y),uy=(B.y-A.y)/Math.hypot(B.x-A.x,B.y-A.y);
+    for(const sg of[-1,1])extras.push({tipo:'torreon',x:cs.puerta.x+ux*sg*(cs.gate/2+Rt*.8),y:cs.puerta.y+uy*sg*(cs.gate/2+Rt*.8),R:Rt*.85,madera:cs.empal,puerta:true});
+    if(cs.pozo)extras.push({tipo:'pozo',x:cs.pozo.x,y:cs.pozo.y})}
+  if(tipo==='claro'){const q0=r();if(AN&&/Campamento/.test(AN.tipo)?true:AN&&/Santuario|Templo/.test(AN.tipo)?false:q0<.62){const n=2+Math.round(gente*4+r()*2),R=Math.max(mt(5),40);extras.push({tipo:'fogata',x:claro.x,y:claro.y});
       for(let k=0;k<n;k++){const a=k/n*Math.PI*2+r()*.4,x=claro.x+Math.cos(a)*R*1.4,y=claro.y+Math.sin(a)*R*1.4;if(libreCam(x,y,4))edif.push({tipo:'tienda',x,y,ang:a+Math.PI/2,w:Math.max(12,mt(3.2)),d:Math.max(10,mt(2.6)),R:Math.max(12,mt(3.2))*.7})}
       for(let k=0;k<3;k++){const a=r()*Math.PI*2;extras.push({tipo:'tronco',x:claro.x+Math.cos(a)*R*.6,y:claro.y+Math.sin(a)*R*.6,ang:a+Math.PI/2})}rasgoTipo='campamento'}
     else{const n=7+Math.floor(r()*6),R=Math.max(mt(6),50);for(let k=0;k<n;k++){const a=k/n*Math.PI*2;extras.push({tipo:'menhir',x:claro.x+Math.cos(a)*R,y:claro.y+Math.sin(a)*R,ang:a,roto:r()<.25})}extras.push({tipo:'altar',x:claro.x,y:claro.y});rasgoTipo='círculo de piedras'}}
@@ -961,6 +1019,10 @@ function generarEscena(P0){
   if(tipo==='emboscada'){const c=extras.find(e=>e.tipo==='carrovolcado');especiales.push({tipo:'Paso',nombre:'Paso de '+lugar,x:c.x,y:c.y,rasgos:'camino estrecho entre árboles; un árbol caído y un carro volcado cortan el paso',paso:true})}
   if(entrada)especiales.push(steam?{tipo:'Mina',nombre:'Mina de '+lugar,x:entrada.x,y:entrada.y,rasgos:'bocamina con raíles y vagonetas que entran en el peñasco',paso:true}:{tipo:'Mazmorra',nombre:(nord?'Túmulo de ':apoc?'Búnker de ':'Puerta de ')+lugar,x:entrada.x,y:entrada.y,rasgos:'escaleras de piedra que bajan bajo el peñasco',paso:true});
   if(recinto){especiales.push({tipo:'Cementerio',nombre:'Cementerio de '+lugar,x:recinto.x,y:recinto.y,rasgos:'tapia de piedra'+(extras.some(e=>e.tipo==='mausoleo')?', tumbas y un mausoleo':' y tumbas'),paso:true});const mz=extras.find(e=>e.tipo==='mausoleo');if(mz){mz.nombre='Cripta de los '+nom(L,'escena|cripta');especiales.push({tipo:'Cripta',nombre:mz.nombre,x:mz.x,y:mz.y,rasgos:'mausoleo de piedra'})}}
+  let nomCast='';
+  if(castillo){const cs=castillo;nomCast=(cs.sola?(AN&&/mago/i.test(AN.tipo)?'Torre del mago ':'Torre de '):nord?'Fortaleza de ':apoc?'Bastión de ':steam?'Fuerte de ':'Castillo de ')+lugar;
+    especiales.push({tipo:cs.sola?'Torre':nord?'Fortaleza':apoc?'Bastión':steam?'Fuerte':'Castillo',nombre:nomCast,x:cs.x,y:cs.y,rasgos:(cs.empal?'empalizada de troncos con torres de madera':apoc?'murallas con brechas y torres medio caídas':cs.sola?'torre de piedra con su cerca':'muralla de piedra con '+cs.pts.length+' torres')+(cs.foso?', foso y puente levadizo':'')+'; la puerta mira al camino',paso:true});
+    if(!cs.sola)especiales.push({tipo:'Puerta',nombre:'Puerta de '+lugar,x:cs.puerta.x,y:cs.puerta.y,rasgos:'cuerpo de guardia entre dos torres'+(cs.foso?', tras el puente levadizo':'')})}
   if(granjaCasa){granjaCasa.nombre='Granja de '+lugar;especiales.push({tipo:'Granja',nombre:granjaCasa.nombre,x:granjaCasa.x,y:granjaCasa.y,rasgos:(campos.length===1?'un campo cercado':campos.length+' campos cercados')+(granero?', granero':'')+(cercas.some(c=>c.corral)?' y corral':'')})}
   if(muelle)especiales.push({tipo:'Muelle',nombre:'Muelle de '+lugar,x:muelle.x+Math.cos(muelle.ang)*muelle.largo/2,y:muelle.y+Math.sin(muelle.ang)*muelle.largo/2,rasgos:'muelle de madera con barcas'+(nLago?', en el '+nLago:'')});
   for(const b of edif){if(b.tipo==='posada'){b.nombre=steam?'Taberna '+hpick(TABERNAS,P.seed,'posada'):(nord?'Salón ':apoc?'Refugio ':'Posada ')+hpick(nombresPosada(tipo,nord,apoc),P.seed,'posada');especiales.push({tipo:steam?'Taberna':nord?'Salón':apoc?'Refugio':'Posada',nombre:b.nombre,x:b.x,y:b.y,rasgos:'junto al camino'})}
@@ -969,15 +1031,19 @@ function generarEscena(P0){
     else if(b.tipo==='capilla'){b.nombre=(nord?'Hof de ':'Capilla de ')+lugar;especiales.push({tipo:nord?'Hof':'Capilla',nombre:b.nombre,x:b.x,y:b.y,rasgos:nord?'templo de madera junto a la plaza':'junto a la plaza'})}
     else if(b.tipo==='fabrica'){b.nombre='Fábrica de '+lugar;especiales.push({tipo:'Fábrica',nombre:b.nombre,x:b.x,y:b.y,rasgos:'naves de ladrillo y una chimenea humeante'})}
     else if(b.tipo==='estacion'){b.nombre=(tipo==='aldea'?'Estación de ':'Apeadero de ')+lugar;especiales.push({tipo:'Estación',nombre:b.nombre,x:b.x,y:b.y,rasgos:'andén junto a la vía del tren'})}
+    else if(b.tipo==='torre'&&castillo){b.nombre=castillo.sola?nomCast:nord?'Salón del jarl':'Torre del homenaje';if(!castillo.sola)especiales.push({tipo:nord?'Salón del jarl':'Torre del homenaje',nombre:b.nombre,x:b.x,y:b.y,rasgos:nord?'gran salón con el trono del jarl y el hogar':'gran salón con el trono, chimenea y escalera a las almenas'})}
+    else if(b.tipo==='cuartel'){b.nombre='Cuartel';especiales.push({tipo:'Cuartel',nombre:b.nombre,x:b.x,y:b.y,rasgos:'literas de la guardia y armero'})}
+    else if(b.tipo==='herreria'){b.nombre='Herrería';especiales.push({tipo:'Herrería',nombre:b.nombre,x:b.x,y:b.y,rasgos:'fragua, yunque y armas a medio hacer'})}
+    else if(b.tipo==='granero'&&b.establo){b.nombre='Establos';especiales.push({tipo:'Establos',nombre:b.nombre,x:b.x,y:b.y,rasgos:'caballos de la guardia y heno'})}
     else if(b.tipo==='cabaña'){b.nombre='Cabaña del leñador';especiales.push({tipo:'Cabaña',nombre:b.nombre,x:b.x,y:b.y,rasgos:'al borde del claro'})}}
   const nCasas=edif.filter(b=>b.tipo==='casa').length;
   const techo=steam?'pizarra':nord?'turba':cl<-.35?'pizarra':(cl>.4&&ll<0)?'adobe':r()<.55?'teja':'paja';
   const towns=(nCasas>=2||plaza)&&tipo!=='granja'?[{nombre:lugar,tipo:AN&&/^(Ciudad|Capital|Metrópoli|Pueblo)$/.test(AN.tipo)?'Arrabal':nCasas>=10?'Aldea':'Caserío',tipoTxt:apoc?'Asentamiento en ruinas':undefined,pob:apoc?Math.max(2,Math.round(nCasas*1.5)):Math.max(4,nCasas*5),rasgos:[nCasas===1?'1 casa':nCasas+' casas',nRio?'cerca del '+nRio:'tierra adentro',apoc?'casas en ruinas':techo==='paja'?'tejados de paja':techo==='teja'?'tejados de teja':techo==='pizarra'?'tejados de pizarra':techo==='turba'?'casas largas con techo de turba':'casas de adobe','lengua '+L.n]}]:[];
-  const titulo=(apoc&&tipo==='aldea'?'Restos de ':{puente:'Puente de ',vado:'Vado de ',cruce:steam?'Paso a nivel de ':'Encrucijada de ',aldea:AN&&/^(Ciudad|Capital|Metrópoli|Pueblo)$/.test(AN.tipo)?'Arrabal de ':nCasas>=10?'Aldea de ':'Caserío de ',claro:'Claro de ',orilla:'Muelle de ',ruinas:'Ruinas de ',puente_roto:'Puente roto de ',emboscada:'Paso de ',mazmorra:nord?'Túmulo de ':apoc?'Búnker de ':steam?'Mina de ':'Colina de ',granja:'Granja de ',cementerio:'Cementerio de '}[tipo])+lugar;
+  const titulo=castillo?nomCast:((apoc&&tipo==='aldea'?'Restos de ':{puente:'Puente de ',vado:'Vado de ',cruce:steam?'Paso a nivel de ':'Encrucijada de ',aldea:AN&&/^(Ciudad|Capital|Metrópoli|Pueblo)$/.test(AN.tipo)?'Arrabal de ':nCasas>=10?'Aldea de ':'Caserío de ',claro:'Claro de ',orilla:'Muelle de ',ruinas:'Ruinas de ',puente_roto:'Puente roto de ',emboscada:'Paso de ',mazmorra:nord?'Túmulo de ':apoc?'Búnker de ':steam?'Mina de ':'Colina de ',granja:'Granja de ',cementerio:'Cementerio de '}[tipo])+lugar);
   const ppal=especiales.find(e=>e.paso),mc=muelle&&{x:muelle.x+Math.cos(muelle.ang)*muelle.largo*.3,y:muelle.y+Math.sin(muelle.ang)*muelle.largo*.3};
-  const foco=plaza?{x:plaza.x,y:plaza.y}:pasoPrincipal?{x:pasoPrincipal.x,y:pasoPrincipal.y}:ppal?{x:ppal.x,y:ppal.y}:granjaCasa?{x:granjaCasa.x,y:granjaCasa.y}:mc||{x:X.x,y:X.y};
+  const foco=castillo?(castillo.sola?{x:castillo.x,y:castillo.y}:{x:castillo.puerta.x*.7+castillo.x*.3,y:castillo.puerta.y*.7+castillo.y*.3}):plaza?{x:plaza.x,y:plaza.y}:pasoPrincipal?{x:pasoPrincipal.x,y:pasoPrincipal.y}:ppal?{x:ppal.x,y:ppal.y}:granjaCasa?{x:granjaCasa.x,y:granjaCasa.y}:mc||{x:X.x,y:X.y};
   return{P,amb,esc:'lugar',escena:true,tipo,mpp,foco,campos,cercas,mt,cl,ll,m,ag,dens:dn,nz,nz2,nz3,aguas,canal,orillaW,caminos,pasos,mar,lago,plaza,claro,estanques,marismas,edif,extras,arboles,rocas,arbustos,juncos,matas,techo,
-    dA,dC,LW,LH,S4,towns,especiales,ruinas:[],B:[],nRio,nLago,lugar,enMar,titulo,ms:Math.round(performance.now()-t0)};
+    dA,dC,LW,LH,S4,towns,especiales,ruinas:[],B:[],nRio,nLago,lugar,enMar,titulo,castillo,ms:Math.round(performance.now()-t0)};
 }
 
 function dibujarEscena(w,estilo,capas){
@@ -1008,6 +1074,7 @@ function dibujarEscena(w,estilo,capas){
     const dw=dA[k];if(dw<mt(9)&&!w.canal)c=mix(c,humedo,(1-Math.max(0,dw)/mt(9))*.45);
     for(const mz of w.marismas){const ca=Math.cos(mz.a),sa=Math.sin(mz.a),dx=px0-mz.x,dy=py0-mz.y,u=(dx*ca+dy*sa)/mz.rx,v=(-dx*sa+dy*ca)/mz.ry,q=u*u+v*v;if(q<1.4)c=mix(c,tone([96,122,72]),sstep(1.4,.5,q+.25*n)*.5)}
     if(w.plaza){const q=Math.hypot(px0-w.plaza.x,py0-w.plaza.y)/w.plaza.R;if(q<1.15)c=mix(c,tierra,sstep(1.15,.85,q+.15*n2))}
+    if(w.castillo&&enPoligono(w.castillo.pts,px0,py0))c=mix(c,tierra,.55+.2*sstep(-.3,.3,n2)); // patio de armas de tierra pisada
     if(w.claro){const q=((px0-w.claro.x)/w.claro.rx)**2+((py0-w.claro.y)/w.claro.ry)**2;if(q<1.2)c=mix(c,claro,sstep(1.2,.6,q)*.4)}
     const gx=(Hh[j*LW+Math.min(LW-1,i+1)]-Hh[j*LW+Math.max(0,i-1)]),gy=(Hh[Math.min(LH-1,j+1)*LW+i]-Hh[Math.max(0,j-1)*LW+i]);
     const s=clamp(1+(-gx-gy)*.7,.9,1.08);c=tone(c);d[k*4]=c[0]*s;d[k*4+1]=c[1]*s;d[k*4+2]=c[2]*s;d[k*4+3]=255}
@@ -1126,6 +1193,32 @@ function dibujarEscena(w,estilo,capas){
     for(const [dx,dy,s] of[[-.4,.1,.7],[.4,.15,.7],[0,-.3,.75]]){ctx.beginPath();ctx.arc(b.x+dx*b.R,b.y+dy*b.R,b.R*s,0,Math.PI*2);ctx.fillStyle=css(tone(desierto>.3?[140,140,80]:[70,116,58]));ctx.fill();if(perg){ctx.strokeStyle=tinta;ctx.lineWidth=1;ctx.stroke()}}}
   // muelle, barcas, ruinas, menhires, fogata
   const hueso=(x,y,a,L2)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.strokeStyle=css(tone([232,226,206]));ctx.lineWidth=Math.max(2,L2*.18);ctx.beginPath();ctx.moveTo(-L2/2,0);ctx.lineTo(L2/2,0);ctx.stroke();ctx.fillStyle=css(tone([232,226,206]));for(const s0 of[-1,1])for(const t of[-1,1]){ctx.beginPath();ctx.arc(s0*L2/2,t*L2*.1,L2*.12,0,Math.PI*2);ctx.fill()}ctx.restore()};
+  // castillo: muralla (piedra con almenas, empalizada de troncos o con brechas) y torreones
+  const piedraC=tone(apoc?[150,140,128]:[168,162,150]),piedraO=tone(apoc?[112,104,94]:[128,122,112]),maderaC=tone([132,96,60]);
+  for(const e of w.extras){if(e.tipo!=='muralla')continue;const P2=e.pts,n=P2.length,g=e.grosor,tramos=[];
+    for(let i=0;i<n;i++){const a=P2[i],b=P2[(i+1)%n],L2=Math.hypot(b.x-a.x,b.y-a.y),ux=(b.x-a.x)/L2,uy=(b.y-a.y)/L2,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+      const hueco=i===e.ladoP?e.gate:e.brechas.includes(i)?Math.max(20,L2*.22):0;
+      if(hueco){const c0=i===e.ladoP?.5:.35+((i*37)%30)/100;const hx=a.x+(b.x-a.x)*c0,hy=a.y+(b.y-a.y)*c0;tramos.push([a,{x:hx-ux*hueco/2,y:hy-uy*hueco/2}],[{x:hx+ux*hueco/2,y:hy+uy*hueco/2},b])}else tramos.push([a,b])}
+    ctx.lineCap='butt';
+    for(const [a,b] of tramos){ctx.beginPath();ctx.moveTo(a.x+sdx*1.6,a.y+sdy*1.6);ctx.lineTo(b.x+sdx*1.6,b.y+sdy*1.6);ctx.strokeStyle=sombra;ctx.lineWidth=g+4;ctx.stroke()}
+    for(const [a,b] of tramos){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=tinta;ctx.lineWidth=g+2.5;ctx.stroke();ctx.strokeStyle=css(e.madera?maderaC:piedraC);ctx.lineWidth=g;ctx.stroke()}
+    for(const [a,b] of tramos){const L2=Math.hypot(b.x-a.x,b.y-a.y);if(L2<2)continue;const ux=(b.x-a.x)/L2,uy=(b.y-a.y)/L2;
+      if(e.madera){const st=Math.max(5,mt(.4));ctx.fillStyle=css(tone([104,74,46]));for(let d=st/2;d<L2;d+=st){ctx.beginPath();ctx.arc(a.x+ux*d,a.y+uy*d,g*.42,0,Math.PI*2);ctx.fill()}}
+      else{// almenas: por fuera del adarve
+        const st=Math.max(6,mt(1)),ox=-uy,oy=ux,cx0=(a.x+b.x)/2-e.pts.reduce((t,q)=>t+q.x,0)/n,cy0=(a.y+b.y)/2-e.pts.reduce((t,q)=>t+q.y,0)/n,sg=ox*cx0+oy*cy0>0?1:-1;
+        ctx.fillStyle=css(piedraO);for(let d=st*.25;d<L2-st*.5;d+=st){const x=a.x+ux*d+ox*sg*g*.3,y=a.y+uy*d+oy*sg*g*.3;ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(uy,ux));ctx.fillRect(0,-g*.2,st*.5,g*.4);ctx.restore()}
+        ctx.strokeStyle=css(piedraO,.6);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x-ox*sg*g*.1,a.y-oy*sg*g*.1);ctx.lineTo(b.x-ox*sg*g*.1,b.y-oy*sg*g*.1);ctx.stroke()}}
+    // rastrillo de la puerta (levantado: una reja fina en el umbral)
+    {const a=P2[e.ladoP],b=P2[(e.ladoP+1)%n],L2=Math.hypot(b.x-a.x,b.y-a.y),ux=(b.x-a.x)/L2,uy=(b.y-a.y)/L2,p=e.puerta;ctx.strokeStyle=css(tone([60,56,52]));ctx.lineWidth=Math.max(2,mt(.12));ctx.setLineDash([Math.max(3,mt(.25)),Math.max(3,mt(.25))]);ctx.beginPath();ctx.moveTo(p.x-ux*e.gate/2,p.y-uy*e.gate/2);ctx.lineTo(p.x+ux*e.gate/2,p.y+uy*e.gate/2);ctx.stroke();ctx.setLineDash([])}
+    ctx.lineCap='round'}
+  for(const e of w.extras){if(e.tipo!=='torreon')continue;const R=e.R;
+    ctx.beginPath();ctx.arc(e.x+sdx*2,e.y+sdy*2,R*1.04,0,Math.PI*2);ctx.fillStyle=sombra;ctx.fill();
+    ctx.beginPath();ctx.arc(e.x,e.y,R,0,Math.PI*2);ctx.fillStyle=css(e.madera?maderaC:e.rota?piedraO:piedraC);ctx.fill();ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(1.6,mt(.12));ctx.stroke();
+    if(e.madera){ctx.strokeStyle=css(tone([96,68,42]));ctx.lineWidth=1;for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(e.x-R*.85,e.y+k*R*.32);ctx.lineTo(e.x+R*.85,e.y+k*R*.32);ctx.stroke()}continue}
+    if(e.rota){const rr=mulberry(Math.floor(e.x*7+e.y*3));for(let k=0;k<6;k++){ctx.beginPath();ctx.arc(e.x+(rr()-.5)*R*1.6,e.y+(rr()-.5)*R*1.6,Math.max(2,R*.18),0,Math.PI*2);ctx.fillStyle=css(piedraC);ctx.fill()}continue}
+    if(capas.interiores!=null?!!capas.interiores:w.P.km<KM_BASE_ESCENA){ctx.beginPath();ctx.arc(e.x,e.y,R*.72,0,Math.PI*2);ctx.fillStyle=css(tone([150,144,134]));ctx.fill();ctx.strokeStyle=css(piedraO);ctx.lineWidth=1;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;ctx.beginPath();ctx.moveTo(e.x+Math.cos(a)*R*.18,e.y+Math.sin(a)*R*.18);ctx.lineTo(e.x+Math.cos(a+.5)*R*.7,e.y+Math.sin(a+.5)*R*.7);ctx.stroke()}ctx.beginPath();ctx.arc(e.x,e.y,R*.18,0,Math.PI*2);ctx.fillStyle=css(piedraO);ctx.fill();continue} // escalera de caracol
+    const nA=Math.max(8,Math.round(R*2*Math.PI/Math.max(8,mt(1))));ctx.fillStyle=css(piedraO);for(let k=0;k<nA;k+=2){const a0=k/nA*Math.PI*2,a1=(k+1)/nA*Math.PI*2;ctx.beginPath();ctx.arc(e.x,e.y,R*.98,a0,a1);ctx.arc(e.x,e.y,R*.72,a1,a0,true);ctx.closePath();ctx.fill()}
+    ctx.beginPath();ctx.arc(e.x,e.y,R*.55,0,Math.PI*2);ctx.fillStyle=css(mix(piedraC,[255,255,255],.12));ctx.fill();ctx.strokeStyle=css(piedraO);ctx.lineWidth=1;ctx.stroke()}
   for(const e of w.extras){
     if(e.tipo==='crater'){const g=ctx.createRadialGradient(e.x,e.y,e.R*.1,e.x,e.y,e.R*1.25);g.addColorStop(0,'rgba(28,24,20,.75)');g.addColorStop(.7,'rgba(70,60,50,.45)');g.addColorStop(1,'rgba(70,60,50,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,e.y,e.R*1.25,0,Math.PI*2);ctx.fill();
       ctx.beginPath();ctx.arc(e.x,e.y,e.R,0,Math.PI*2);ctx.strokeStyle=css(tone([170,160,140]),.55);ctx.lineWidth=Math.max(3,e.R*.12);ctx.stroke();ctx.beginPath();ctx.arc(e.x,e.y,e.R*1.08,Math.PI*.9,Math.PI*1.9);ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=Math.max(2,e.R*.06);ctx.stroke();
@@ -1243,7 +1336,7 @@ function dibujarEscena(w,estilo,capas){
   // edificios y tiendas
   const roofCol={teja:[170,86,58],paja:[198,168,104],pizarra:[104,108,118],adobe:[196,150,104],turba:[104,122,70]}[w.techo];
   // Interiores (sin tejado): por defecto en los mapas de combate. Puertas: en el lado que mira al camino o a la plaza.
-  const inter=capas.interiores!=null?!!capas.interiores:w.P.km<KM_BASE_ESCENA,CON_INTERIOR={casa:1,posada:1,capilla:1,granero:1,caseta:1,'cabaña':1,molino:1};
+  const inter=capas.interiores!=null?!!capas.interiores:w.P.km<KM_BASE_ESCENA,CON_INTERIOR={casa:1,posada:1,capilla:1,granero:1,caseta:1,'cabaña':1,molino:1,torre:1,cuartel:1,herreria:1};
   const ladoPuerta=b=>{let best=null,bd=1e18;for(const c of w.caminos){if(c.via)continue;for(let i=0;i<c.L.length;i+=2){const q=c.L[i],d=(q.x-b.x)**2+(q.y-b.y)**2;if(d<bd){bd=d;best=q}}}
     if(w.plaza&&(b.tipo==='capilla'||!best||Math.hypot(w.plaza.x-b.x,w.plaza.y-b.y)-w.plaza.R<Math.sqrt(bd)))best={x:w.plaza.x,y:w.plaza.y};
     const h=((Math.sin(b.ang*7919+b.w/b.d*31)*43758.5453)%1+1)%1;if(!best)return{s:'y',sg:1,u:0,h};
@@ -1264,7 +1357,7 @@ function dibujarEscena(w,estilo,capas){
   const barril=(x,y)=>{disco(x,y,.32,[128,88,52]);ctx.beginPath();ctx.arc(x,y,M(.2),0,Math.PI*2);ctx.strokeStyle=css(tone([70,60,50]));ctx.lineWidth=Math.max(1,mt(.05));ctx.stroke()};
   const fardo=(x,y,a)=>{caja(x,y,1.1,.6,[214,186,104],a);ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.strokeStyle=css(tone([168,136,64]));ctx.lineWidth=Math.max(1,mt(.05));for(const f of[-.25,.25]){ctx.beginPath();ctx.moveTo(M(1.1)*f,-M(.3));ctx.lineTo(M(1.1)*f,M(.3));ctx.stroke()}ctx.restore()};
   function dibujarInterior(b,P2){const mpp=w.mpp;
-    const t=Math.max(4,mt(.4)),W2=b.w/2,D2=b.d/2,rr=mulberry(Math.floor(P2.h*1e6)+3),piedra=b.tipo==='capilla',tierra=b.tipo==='granero';
+    const t=b.tipo==='torre'?Math.max(7,mt(1)):Math.max(4,mt(.4)),W2=b.w/2,D2=b.d/2,rr=mulberry(Math.floor(P2.h*1e6)+3),piedra=b.tipo==='capilla'||b.tipo==='torre'||b.tipo==='herreria',tierra=b.tipo==='granero';
     // suelo
     const suelo=piedra?[170,164,152]:tierra?[150,124,84]:[150,112,72];ctx.fillStyle=css(tone(suelo));ctx.fillRect(-W2,-D2,b.w,b.d);
     ctx.strokeStyle=css(mix(tone(suelo),[0,0,0],.22),.55);ctx.lineWidth=1;
@@ -1292,6 +1385,18 @@ function dibujarEscena(w,estilo,capas){
     else if(b.tipo==='granero'){
       for(let k=0;k<Math.round(b.w*b.d/(M(1.6)*M(1.6))*.35);k++){const x=(rr()-.5)*(iW*2-M(1.2)),y=(rr()-.5)*(iD*2-M(1.2));if(!puertaEn(x,y,M(.8)))fardo(x,y,rr()<.5?0:Math.PI/2)}
       ctx.strokeStyle=css(tone(mdO));ctx.lineWidth=Math.max(2,mt(.12));for(let x=-iW+M(2.4);x<iW;x+=M(2.4)){const y0=(P2.s==='y'?-P2.sg:1)*iD;ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x,y0*(1-M(2.4)/iD));ctx.stroke()}}
+    else if(b.tipo==='torre'){// gran salón: alfombra de la puerta al trono, mesa larga, chimenea y escalera de caracol
+      const ay=P2.s==='y',sg=P2.sg,iA=ay?iD:iW,iC=ay?iW:iD,Q=(c,a)=>ay?[c,a]:[a,c];
+      ctx.fillStyle=css(tone([140,40,42]),.85);if(ay)ctx.fillRect(P2.u-M(.9),-iA,M(1.8),iA*2);else ctx.fillRect(-iA,P2.u-M(.9),iA*2,M(1.8));
+      const [tx,ty]=Q(0,-sg*(iA-M(1.3)));caja(tx,ty,1.6,1.6,[110,74,40]);caja(tx,ty,1.1,1.1,[200,160,60]);
+      const largo=Math.max(2,iA*2*mpp*.45),[lx,ly]=Q(iC*.45,0);caja(lx,ly,ay?1.1:largo,ay?largo:1.1,mdO);
+      for(let k=-2;k<=2;k++)for(const s2 of[-1,1]){const [x,y]=Q(iC*.45+s2*M(.9),k*M(largo)*.2);disco(x,y,.22,mdC)}
+      const [hx,hy]=Q(-(iC-M(.5)),0);hogar(hx,hy,ay?.9:2,ay?2:.9);
+      const [sx,sy]=Q(iC-M(1.3),-sg*(iA-M(1.3)));disco(sx,sy,1.1,[150,144,136]);ctx.strokeStyle=tinta;ctx.lineWidth=1;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.cos(a)*M(1.1),sy+Math.sin(a)*M(1.1));ctx.stroke()}}
+    else if(b.tipo==='cuartel'){const yb=iD-M(.65);for(let x=-iW+M(1.2);x<iW-M(1);x+=M(1.7))for(const sg of[-1,1]){if(!puertaEn(x,sg*yb,M(.6)))cama(x,sg*yb,Math.PI/2)}
+      caja(0,0,2.2,.9,mdO);for(const sx of[-1,1])disco(sx*M(1.5),0,.22,mdC);for(let k=0;k<4;k++)caja(ex*(iW-M(.4)),(k-1.5)*M(.6),.3,.5,[120,120,126])}
+    else if(b.tipo==='herreria'){hogar(ex*(iW-M(.9)),0,1.4,1.6);caja(ex*(iW-M(2.6)),0,.9,.45,[70,70,76]);caja(ex*(iW-M(2.6)),0,.5,.3,[110,110,118]);barril(-ex*(iW-M(.6)),-iD+M(.6));barril(-ex*(iW-M(.6)),iD-M(.6));
+      for(let k=0;k<3;k++)caja(-ex*iW*.2+k*M(.5),(P2.s==='y'?-P2.sg:1)*(iD-M(.4)),.15,.9,[150,150,160],.2)}
     else if(b.tipo==='molino'){disco(0,0,1.3,[168,164,156]);disco(0,0,.25,[90,86,80]);for(let k=0;k<4;k++)caja(ex*(iW-M(.6)),-iD+M(.6)+k*M(.8),.7,.5,[196,180,140],rr()*.4)}
     else{caja(0,0,1.2,.7,mdO);disco(M(1),0,.22,mdC);caja(-ex*(iW-M(.5)),0,.8,.5,[96,66,42])}
     // paredes, ventanas y puerta
@@ -1316,6 +1421,13 @@ function dibujarEscena(w,estilo,capas){
       for(const [a1,b1,a2,b2] of lados){const t0=rr()*.35,t1=.55+rr()*.45;const x1=a1*b.w/2+(a2-a1)*b.w/2*t0,y1=b1*b.d/2+(b2-b1)*b.d/2*t0,x2=a1*b.w/2+(a2-a1)*b.w/2*t1,y2=b1*b.d/2+(b2-b1)*b.d/2*t1;
         if(rr()<.15)continue;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=tinta;ctx.lineWidth=g+2;ctx.stroke();ctx.strokeStyle=css(tone([176,168,152]));ctx.lineWidth=g;ctx.stroke()}
       ctx.lineCap='round';ctx.restore();continue}
+    if(b.tipo==='torre'&&!inter){const pc=tone(apoc?[146,136,124]:[164,158,146]),po=tone(apoc?[108,100,90]:[124,118,108]),W2=b.w/2,D2=b.d/2,st=Math.max(6,mt(1.1)),t=Math.max(5,mt(.9));
+      ctx.fillStyle=css(pc);ctx.fillRect(-W2,-D2,b.w,b.d);ctx.strokeStyle=css(po,.6);ctx.lineWidth=1;const lo=Math.max(6,mt(1.2));for(let x=-W2+lo;x<W2;x+=lo){ctx.beginPath();ctx.moveTo(x,-D2+t);ctx.lineTo(x,D2-t);ctx.stroke()}for(let y=-D2+lo;y<D2;y+=lo){ctx.beginPath();ctx.moveTo(-W2+t,y);ctx.lineTo(W2-t,y);ctx.stroke()}
+      ctx.fillStyle=css(po);for(let x=-W2;x<W2-1;x+=st){ctx.fillRect(x,-D2,st*.55,t*.7);ctx.fillRect(x,D2-t*.7,st*.55,t*.7)}for(let y=-D2;y<D2-1;y+=st){ctx.fillRect(-W2,y,t*.7,st*.55);ctx.fillRect(W2-t*.7,y,t*.7,st*.55)}
+      ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(1.6,mt(.14));ctx.strokeRect(-W2,-D2,b.w,b.d);ctx.strokeRect(-W2+t,-D2+t,b.w-2*t,b.d-2*t);
+      const tr=Math.max(5,mt(1.3));ctx.beginPath();ctx.arc(W2-t-tr,-D2+t+tr,tr,0,Math.PI*2);ctx.fillStyle=css(po);ctx.fill();ctx.stroke();
+      ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(1.5,mt(.1));ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-Math.max(10,mt(2.2)));ctx.stroke();ctx.fillStyle=apoc?'#3a3430':nord?'#2f4f7a':'#a3262a';ctx.beginPath();ctx.moveTo(0,-Math.max(10,mt(2.2)));ctx.lineTo(Math.max(9,mt(1.8)),-Math.max(8,mt(1.8)));ctx.lineTo(0,-Math.max(6,mt(1.4)));ctx.closePath();ctx.fill();
+      ctx.restore();continue}
     if(b.tipo==='fabrica'){const lad=tone([150,72,54]),n=Math.max(3,Math.round(b.w/Math.max(10,mt(4)))),bw=b.w/n;ctx.fillStyle=css(lad);ctx.fillRect(-b.w/2,-b.d/2,b.w,b.d);
       for(let k=0;k<n;k++){const x=-b.w/2+k*bw,g2=ctx.createLinearGradient(x,0,x+bw,0);g2.addColorStop(0,css(tone([76,80,88])));g2.addColorStop(.62,css(tone([120,124,132])));g2.addColorStop(.64,css(tone([170,196,210]),.9));g2.addColorStop(1,css(tone([150,176,192]),.9));ctx.fillStyle=g2;ctx.fillRect(x+1,-b.d/2+1,bw-1,b.d-2);ctx.strokeStyle=tinta;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,-b.d/2);ctx.lineTo(x,b.d/2);ctx.stroke()}
       ctx.strokeStyle=tinta;ctx.lineWidth=Math.max(1.4,mt(.14));ctx.strokeRect(-b.w/2,-b.d/2,b.w,b.d);
@@ -1378,7 +1490,7 @@ function dibujarEscena(w,estilo,capas){
     for(const e of w.extras)if(e.tipo==='barca'&&e.vapor)pluma(e.x+Math.cos(e.ang)*e.largo*.08,e.y+Math.sin(e.ang)*e.largo*.08,Math.max(4,e.largo*.07),8,.7)}
   // Luces de noche: ventanas encendidas, faroles en la posada, la estación y los puentes, antorchas en la mazmorra y el cementerio
   if(noche){const luz=(x,y,R,a)=>{const g=ctx.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,`rgba(255,196,120,${a})`);g.addColorStop(.35,`rgba(255,180,100,${a*.45})`);g.addColorStop(1,'rgba(255,170,90,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.fill()};
-    const faroles=[],ventanas=[],LUZ_EN=['casa','posada','capilla','molino','cabaña','estacion','fabrica','caseta'];
+    const faroles=[],ventanas=[],LUZ_EN=['casa','posada','capilla','molino','cabaña','estacion','fabrica','caseta','torre','cuartel','herreria'];
     for(const b of w.edif){if(b.ruina||!LUZ_EN.includes(b.tipo))continue;const c=Math.cos(b.ang),sn=Math.sin(b.ang),P2=ladoPuerta(b),L=(u,v)=>({x:b.x+u*c-v*sn,y:b.y+u*sn+v*c});
       if(!(inter&&CON_INTERIOR[b.tipo]))for(const sg of[-1,1])for(const f of[-.28,.28]){if(P2.s==='y'&&sg===P2.sg&&Math.abs(f*b.w-P2.u)<M(2))continue;ventanas.push({b,f,sg,q:L(f*b.w,sg*(b.d/2+M(.7)))})}
       if(b.tipo==='posada'||b.tipo==='estacion'||b.tipo==='capilla')faroles.push(P2.s==='y'?L(P2.u+M(1.2),P2.sg*(b.d/2+M(.5))):L(P2.sg*(b.w/2+M(.5)),P2.u+M(1.2)))}
@@ -1876,6 +1988,38 @@ function estiloAmb(S,amb){
 
 /* ---------- dibujo ---------- */
 let cv=null, ctx=null;
+// Icono de un lugar puesto a mano, dibujado con la tinta del estilo (s ≈ medio ancho en px)
+function iconoMano(k,x,y,s,S){
+  const ink=S.id==='noche'?'#e9dfc6':S.tinta||'#241d18',fill=S.id==='noche'?'#3c3a38':S.id==='pergamino'?'#efe3c3':'#f3e9d2',osc=S.id==='noche'?'#0c1018':'#2a2420';
+  ctx.save();ctx.translate(x,y);ctx.lineJoin='round';ctx.lineCap='round';ctx.setLineDash([]);ctx.strokeStyle=ink;ctx.fillStyle=fill;ctx.lineWidth=Math.max(1.6,s/7);const u=s/12;
+  const P=(pts,cerrar=true)=>{ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a*u,b*u):ctx.moveTo(a*u,b*u));if(cerrar)ctx.closePath()};
+  const sombra=()=>{ctx.save();ctx.globalAlpha=.25;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(1.5*u,9*u,13*u,3.2*u,0,0,Math.PI*2);ctx.fill();ctx.restore()};
+  sombra();
+  if(k==='castillo'){P([[-13,9],[-13,-9],[-10,-9],[-10,-6],[-7,-6],[-7,-9],[-4,-9],[-4,-3],[4,-3],[4,-9],[7,-9],[7,-6],[10,-6],[10,-9],[13,-9],[13,9]]);ctx.fill();ctx.stroke();
+    P([[-2.6,9],[-2.6,3],[0,.6],[2.6,3],[2.6,9]]);ctx.fillStyle=osc;ctx.fill();ctx.beginPath();ctx.moveTo(0,-3*u);ctx.lineTo(0,-15*u);ctx.stroke();P([[0,-15],[7,-13],[0,-11]]);ctx.fillStyle='#b3302c';ctx.fill()}
+  else if(k==='torre'){P([[-6,9],[-6,-12],[-3.5,-12],[-3.5,-9.5],[-1,-9.5],[-1,-12],[1,-12],[1,-9.5],[3.5,-9.5],[3.5,-12],[6,-12],[6,9]]);ctx.fill();ctx.stroke();ctx.fillStyle=osc;ctx.fillRect(-1.4*u,-5*u,2.8*u,4*u);P([[-2,9],[-2,4],[0,2.5],[2,4],[2,9]]);ctx.fill()}
+  else if(k==='mago'){P([[-5,9],[-5,-4],[5,-4],[5,9]]);ctx.fill();ctx.stroke();P([[-7,-4],[0,-17],[7,-4]]);ctx.fillStyle=S.id==='noche'?'#6a5aa0':'#5b4a8f';ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ffd76a';ctx.beginPath();for(let q=0;q<10;q++){const a=q*Math.PI/5-Math.PI/2,rr=(q%2?1.1:2.6)*u;ctx.lineTo(rr*Math.cos(a),-10*u+rr*Math.sin(a))}ctx.closePath();ctx.fill();ctx.fillStyle=osc;ctx.fillRect(-1.2*u,0,2.4*u,3.5*u)}
+  else if(k==='templo'){P([[-12,-3],[0,-11],[12,-3]]);ctx.fill();ctx.stroke();P([[-12,9],[12,9],[12,6.5],[-12,6.5]]);ctx.fill();ctx.stroke();for(const cx of[-8,-2.7,2.7,8]){ctx.beginPath();ctx.moveTo(cx*u,-3*u);ctx.lineTo(cx*u,6.5*u);ctx.lineWidth=Math.max(2,s/5);ctx.stroke()}}
+  else if(k==='santuario'){for(let q=0;q<7;q++){const a=q/7*Math.PI*2;ctx.beginPath();ctx.ellipse(Math.cos(a)*9*u,Math.sin(a)*6*u,1.9*u,3*u,0,0,Math.PI*2);ctx.fill();ctx.stroke()}ctx.beginPath();ctx.arc(0,0,2.4*u,0,Math.PI*2);ctx.fillStyle=ink;ctx.fill()}
+  else if(k==='cueva'||k==='mina'){ctx.beginPath();ctx.moveTo(-14*u,9*u);ctx.quadraticCurveTo(-8*u,-12*u,0,-11*u);ctx.quadraticCurveTo(9*u,-11*u,14*u,9*u);ctx.closePath();ctx.fillStyle=S.id==='noche'?'#4a5864':S.mLight||'#d4c3a1';ctx.fill();ctx.stroke();
+    P([[-5,9],[-5,2],[0,-3],[5,2],[5,9]]);ctx.fillStyle=osc;ctx.fill();if(k==='mina'){ctx.beginPath();ctx.moveTo(-9*u,-1*u);ctx.lineTo(9*u,-12*u);ctx.moveTo(9*u,-1*u);ctx.lineTo(-9*u,-12*u);ctx.lineWidth=Math.max(2,s/6);ctx.stroke()}}
+  else if(k==='campamento'){P([[-12,9],[-3,-9],[6,9]]);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-3*u,-9*u);ctx.lineTo(-3*u,9*u);ctx.stroke();ctx.beginPath();ctx.arc(10*u,6*u,3*u,0,Math.PI*2);ctx.fillStyle='#e8742a';ctx.fill();ctx.beginPath();ctx.arc(10*u,6*u,1.4*u,0,Math.PI*2);ctx.fillStyle='#ffd36b';ctx.fill()}
+  else if(k==='aldea'){for(const [dx,dy,k2] of[[-7,2,.85],[5,4,.8],[-1,-5,1]]){ctx.save();ctx.translate(dx*u,dy*u);ctx.scale(k2,k2);P([[-5,6],[-5,-1],[0,-6],[5,-1],[5,6]]);ctx.fillStyle=fill;ctx.fill();ctx.stroke();ctx.restore()}}
+  else if(k==='posada'){P([[-9,9],[-9,-2],[0,-10],[9,-2],[9,9]]);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(9*u,0);ctx.lineTo(15*u,0);ctx.stroke();ctx.fillStyle='#b98a3a';ctx.fillRect(11*u,1*u,4*u,4.5*u);ctx.strokeRect(11*u,1*u,4*u,4.5*u);ctx.fillStyle=osc;ctx.fillRect(-2*u,3*u,4*u,6*u)}
+  else if(k==='ruinas'){ctx.lineWidth=Math.max(2,s/5);ctx.beginPath();ctx.moveTo(-9*u,9*u);ctx.lineTo(-9*u,-7*u);ctx.moveTo(9*u,9*u);ctx.lineTo(9*u,-2*u);ctx.moveTo(-12*u,-8*u);ctx.lineTo(2*u,-10*u);ctx.moveTo(-13*u,9*u);ctx.lineTo(13*u,9*u);ctx.moveTo(-2*u,9*u);ctx.lineTo(-2*u,2*u);ctx.stroke()}
+  else{ctx.lineWidth=Math.max(2,s/6);ctx.beginPath();ctx.moveTo(-4*u,9*u);ctx.lineTo(-4*u,-13*u);ctx.stroke();P([[-4,-13],[10,-9],[-4,-5]]);ctx.fillStyle='#b3302c';ctx.fill();ctx.stroke()}
+  ctx.restore()}
+// Lugares a mano: icono en el mapa y nombre (siempre visible). Los secretos van solo en la capa del DM (nunca en la imagen).
+function dibujarManos(w,S,et,F,conNombres){
+  if(!w.manos||!w.manos.length)return;const AL='px Alegreya,Georgia,serif',s=w.escena||w.mazmorra?F(16):F(13);
+  for(const m of w.manos){const k=TIPOS_MANO[m.tipo]?m.tipo:'marca',sec=!!m.secreto;
+    if(sec&&registro){if(conNombres){soloDM=true;ctx.font=`italic 700 ${F(19)}${AL}`;try{ctx.letterSpacing='.5px'}catch(e){}texto('✦ '+m.nombre,{x:m.x-F(8),y:m.y+F(6)},'#7a1d14','rgba(255,250,235,.92)',F(5));soloDM=false}continue}
+    if(sec){ctx.save();ctx.setLineDash([6,5]);ctx.strokeStyle='#c0392b';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(m.x,m.y-s*.1,s*1.55,0,Math.PI*2);ctx.stroke();ctx.restore()}
+    iconoMano(k,m.x,m.y,s,S);et.reservar(m.x-s*1.25,m.y-s*1.5,m.x+s*1.25,m.y+s*1)}
+  if(!conNombres)return;
+  for(const m of w.manos){if(m.secreto&&registro)continue;const g=s*1.3,font=`italic 700 ${F(19)}${AL}`;
+    const p=et.poner(m.nombre,m.x,m.y,font,.5,[[g,F(6),'left'],[-g,F(6),'right'],[0,-g-F(6),'center'],[0,g+F(16),'center'],[g,-g,'left'],[-g,-g,'right']],true);if(p)texto(m.nombre,p,S.lab||'#201a16',S.halo||'rgba(255,255,255,.82)',F(4.5))}}
 
 // El relieve pintado (lo más lento) se guarda por estilo: cambiar una capa o los nombres no lo vuelve a calcular
 function raster(w,S){
@@ -2014,8 +2158,8 @@ function etiquetador(){
 }
 // Nombres aparte: con capas.registro (una lista), los nombres no se pintan en el mapa sino que se anotan ahí
 // (texto, posición en px del lienzo, letra, colores, alineación y giro) para dibujarlos encima en la mesa solo a quien deba verlos.
-let registro=null;
-const anotar=(txt,x,y,color,halo,hw,al,bl,a)=>registro.push({t:txt,x:+x.toFixed(1),y:+y.toFixed(1),f:ctx.font,c:color,h:halo||'',hw:hw||4,al,bl,ls:ctx.letterSpacing||'0px',a:a?+a.toFixed(4):0});
+let registro=null,soloDM=false;
+const anotar=(txt,x,y,color,halo,hw,al,bl,a)=>registro.push({t:txt,x:+x.toFixed(1),y:+y.toFixed(1),f:ctx.font,c:color,h:halo||'',hw:hw||4,al,bl,ls:ctx.letterSpacing||'0px',a:a?+a.toFixed(4):0,...(soloDM?{dm:true}:{})});
 function textoGirado(txt,x,y,ang,color,halo,hw,base){if(registro){anotar(txt,x,y,color,halo,hw,'center',base||'alphabetic',ang);return}
   ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.textAlign='center';ctx.textBaseline=base||'alphabetic';ctx.lineJoin='round';ctx.strokeStyle=halo;ctx.lineWidth=hw||4;ctx.strokeText(txt,0,0);ctx.fillStyle=color;ctx.fillText(txt,0,0);ctx.restore()}
 function texto(txt,p,color,halo,hw){ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineJoin='round';
@@ -2130,6 +2274,7 @@ function dibujar(w,estilo,capas){
   // marco, rosa, escala y cartela (en las esquinas más vacías)
   const et=etiquetador(),fz=capas.letra==='normal'?1:1.3,F=n=>Math.round(n*fz),AL='px Alegreya,Georgia,serif';
   marcoYCartela(w,S,estilo,et,capas);
+  if(!capas.nombres)dibujarManos(w,S,et,F,false);
   // etiquetas, por orden de importancia: lo que nombra el título y el lugar principal nunca se pierden
   if(capas.nombres){
     if(!local)towns.forEach((t,k)=>{const x=px(t.i),y=py(t.i),r=k===0?10:t.tipo==='Capital'?9:t.tipo==='Aldea'||(esc==='pais'&&t.tipo==='Pueblo')?5:7;et.reservar(x-r,y-r,x+r,y+r)});
@@ -2151,6 +2296,7 @@ function dibujar(w,estilo,capas){
       const p=et.poner(txt,x,y,f,cap&&!local?3:.5,offs,cap||capE||enTitulo(t.nombre));if(p)texto(txt,p,S.lab,S.halo,F(cap?6:4.5))};
     // 1) lugar principal y río del título
     if(towns[0])rotPueblo(towns[0],0);
+    dibujarManos(w,S,et,F,true);
     for(const r of w.riosN)if(enTitulo(r.nombre))rotRio(r,true);
     // 2) reinos y capitales
     if(w.estados)for(const e of w.estados.lista){const txt=e.nombre.toUpperCase();const p=et.poner(txt,px(e.centro),py(e.centro),`700 ${F(24)}${AL}`,F(8),[[0,0,'center'],[0,-34,'center'],[0,34,'center'],[0,-68,'center'],[0,68,'center'],[-80,0,'center'],[80,0,'center']]);if(p)texto(txt,p,S.labEst,S.halo,F(5))}
@@ -2237,7 +2383,26 @@ export const NOMBRES_ESTILO = { atlas: 'Atlas vívido', pergamino: 'Pergamino', 
 export const NOMBRES_AMBIENTE = Object.fromEntries(Object.entries(AMBIENTES).map(([k, a]) => [k, a.n]));
 export const generarMapa = (P) => generar(P);
 // Dibuja el mundo en el lienzo dado (1920×1080) y devuelve los milisegundos que tardó
-export function dibujarMapa(lienzo, mundo, estilo, capas) { cv = lienzo; ctx = lienzo.getContext('2d'); registro = capas && Array.isArray(capas.registro) ? capas.registro : null; try { return dibujar(mundo, estilo, capas); } finally { registro = null; } }
+export function dibujarMapa(lienzo, mundo, estilo, capas) {
+  cv = lienzo; ctx = lienzo.getContext('2d'); registro = capas && Array.isArray(capas.registro) ? capas.registro : null;
+  try {
+    const ms = dibujar(mundo, estilo, capas);
+    if ((mundo.escena || mundo.mazmorra) && mundo.manos && mundo.manos.length) { const fz = capas.letra === 'normal' ? 1 : 1.15; dibujarManos(mundo, estiloAmb(ESTILOS[estilo] || ESTILOS.atlas, mundo.amb), etiquetador(), (n) => Math.round(n * fz), !!capas.nombres); }
+    return ms;
+  } finally { registro = null; soloDM = false; try { ctx.letterSpacing = '0px'; } catch (e) { /* */ } }
+}
+// Lugares a mano: lista [{ id, tipo, nombre, x, y (0–1), secreto }] → se dibujan con el mapa
+export function ponerManos(mundo, lista) { if (mundo) mundo.manos = (lista || []).map((m) => ({ ...m, x: m.x * CW, y: m.y * CH })); }
+export const TIPOS_LUGAR_MANO = Object.fromEntries(Object.entries(TIPOS_MANO).map(([k, t]) => [k, t.n]));
+// Nombre sugerido para un lugar puesto a mano, en la lengua del sitio (el pueblo más cercano)
+export function nombreLugarMano(mundo, tipo, fx, fy, n) {
+  const w = mundo || {}, P = w.P || { seed: 'mano' }, x = fx * W, y = fy * H;
+  const cerca = (w.towns || []).filter((t) => t.lenguaK).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+  const L = LG(cerca ? cerca.lenguaK : ((AMBIENTES[w.amb] || {}).lenguas || ['meridional'])[0]);
+  const base = crearNombrador(P.seed, null)(L, 'mano|' + tipo + '|' + zona(x, y) + '|' + (n || 0));
+  if (tipo === 'posada') return 'Posada ' + hpick(nombresPosada('', w.amb === 'nordico', w.amb === 'apocaliptico'), P.seed, 'mano|' + zona(x, y) + n);
+  return preMano(tipo, w.amb) + base;
+}
 // Casilla de 1,5 m como fracción del ancho del mapa (solo en parajes)
 // Hexágono de viaje (región, país, comarca): { km, ancho } con ancho = lado a lado como fracción del ancho del mapa
 export const hexMapa = (mundo) => hexDe(mundo);
@@ -2260,7 +2425,7 @@ export function leerCodigo(texto) {
 export function acercarA(P, w, ref) {
   if (!w || w.escena || w.mazmorra || w.ciudad) return null;
   const destino = { pais: 'region', region: 'comarca', comarca: 'lugar' }[w.esc]; if (!destino) return null;
-  const lista = ref.t === 'town' ? w.towns : ref.t === 'esp' ? w.especiales : ref.t === 'ruina' ? w.ruinas : null, it = lista && lista[ref.k];
+  const lista = ref.t === 'town' ? w.towns : ref.t === 'esp' ? w.especiales : ref.t === 'ruina' ? w.ruinas : ref.t === 'mano' ? w.manos : null, it = lista && lista[ref.k];
   if (!it) return null;
   const i = it.i != null ? it.i : Math.min(H - 1, Math.max(0, Math.floor(it.y / SY))) * W + Math.min(W - 1, Math.max(0, Math.floor(it.x / SX)));
   const x = i % W, y = (i / W) | 0, AMB = AMBIENTES[w.amb] || AMBIENTES.fantasia;
@@ -2271,9 +2436,10 @@ export function acercarA(P, w, ref) {
   const rio = riv ? ((w.riosN || []).find((r) => r.path.some((c) => Math.abs(c % W - x) <= 3 && Math.abs(((c / W) | 0) - y) <= 3)) || {}).nombre || '' : '';
   const e = Math.max(0, w.E[i]);
   const base = (n) => String(n).replace(/^.*\s(?:de la|de las|de los|del|de)\s/, '').replace(/^(Fuerte|Montes|Río)\s/, '');
-  const nombre = ref.t === 'town' ? it.nombre : ref.t === 'ruina' ? base(it.nombre) : it.puente || it.pasoMonte ? base(it.nombre) : cerca.nombre || base(it.nombre);
+  const km0 = ref.t === 'mano' ? (TIPOS_MANO[it.tipo] ? it.tipo : 'marca') : null, sinPre = (n) => { const p = preMano(km0, w.amb); return p && n.startsWith(p) ? n.slice(p.length) : base(n); };
+  const nombre = ref.t === 'mano' ? (km0 === 'aldea' || km0 === 'marca' ? it.nombre : sinPre(it.nombre)) : ref.t === 'town' ? it.nombre : ref.t === 'ruina' ? base(it.nombre) : it.puente || it.pasoMonte ? base(it.nombre) : cerca.nombre || base(it.nombre);
   const reino = w.estados ? (w.estados.lista[w.estados.st[i]] || {}).nombre || '' : '';
-  const An = { nombre, lengua: cerca.lenguaK || '', tipo: ref.t === 'town' ? it.tipo : '', pob: ref.t === 'town' ? it.pob : 0, rio, costa: port, reino };
+  const An = { nombre, lengua: cerca.lenguaK || '', tipo: ref.t === 'town' ? it.tipo : ref.t === 'mano' ? TIPOS_MANO[km0].n : '', pob: ref.t === 'town' ? it.pob : 0, rio, costa: port, reino };
   const Q = { ...P, km: destino === 'region' ? 200 : destino === 'comarca' ? (/^(Ciudad|Capital)$/.test(it.tipo) ? 12 : 8) : 0.144, tipo: 'azar' };
   Q.clima = r5(((w.T[i] - 0.5) / 0.36 - AMB.dCl) * 100);
   Q.lluvia = r5(((w.M[i] - (riv || lk ? 0.25 : 0) - 0.62) / 0.45 - AMB.dLl) * 100);
@@ -2283,12 +2449,13 @@ export function acercarA(P, w, ref) {
   Q.agua = lk ? 60 : port ? 38 : Math.min(P.agua, 42);
   if (destino === 'lugar') {
     const t = it.tipo;
-    Q.tipo = ref.t === 'town' ? (t === 'Granja' ? 'granja' : 'aldea') : ref.t === 'ruina' ? (/Túmulo|Mina|Osario|Hof|Cráter/.test(t) ? 'mazmorra' : /Santuario|Piedra/.test(t) ? 'claro' : 'ruinas')
-      : /Puente/.test(t) ? 'puente' : /Molino/.test(t) ? 'vado' : /Posada|Salón|Taberna|Refugio/.test(t) ? 'cruce' : 'azar';
-    Q.pueblos = ref.t === 'town' ? (t === 'Aldea' || t === 'Pueblo' || t === 'Ciudad' ? 18 : t === 'Caserío' ? 9 : 6) : P.pueblos;
+    Q.tipo = ref.t === 'mano' ? TIPOS_MANO[km0].esc : ref.t === 'town' ? (t === 'Granja' ? 'granja' : 'aldea') : ref.t === 'ruina' ? (/Túmulo|Mina|Osario|Hof|Cráter/.test(t) ? 'mazmorra' : /Santuario|Piedra/.test(t) ? 'claro' : 'ruinas')
+      : /Castillo|Fortaleza|Bastión|Fuerte/.test(t) ? 'castillo' : /Puente/.test(t) ? 'puente' : /Molino/.test(t) ? 'vado' : /Posada|Salón|Taberna|Refugio/.test(t) ? 'cruce' : 'azar';
+    if (ref.t === 'mano') Q.pueblos = km0 === 'torre' || km0 === 'mago' ? 3 : km0 === 'castillo' ? 16 : km0 === 'aldea' ? 16 : P.pueblos;
+    else Q.pueblos = ref.t === 'town' ? (t === 'Aldea' || t === 'Pueblo' || t === 'Ciudad' ? 18 : t === 'Caserío' ? 9 : 6) : P.pueblos;
     if (Q.tipo === 'puente' || Q.tipo === 'vado') Q.rios = Math.max(Q.rios, 45);
   }
   Q.ancla = anclaTexto(An); Q.seed = `${String(P.seed).split(' › ')[0]} › ${it.nombre}`;
-  return { P: Q, destino, nombre: it.nombre };
+  return { P: Q, destino, nombre: it.nombre, mano: ref.t === 'mano' && destino !== 'lugar' ? { tipo: km0, nombre: it.nombre, secreto: !!it.secreto } : null };
 }
 export { ESTILOS_MAZMORRA, esMazmorra, ESCALAS, escalaDe, nombreEscala, KM_MIN, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, KM_DIA, KM_HORA, TIPOS_ESCENA, BIOMAS, CW as ANCHO_MAPA, CH as ALTO_MAPA };

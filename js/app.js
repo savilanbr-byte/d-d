@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208a';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208a';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261208a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208a';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208b';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208b';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208b';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261208b';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208b';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208b';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208b';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -870,7 +870,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261208a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261208b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -972,7 +972,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261208a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261208b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -3129,6 +3129,14 @@ function dmAjustes() {
 const genLienzo = document.createElement('canvas');
 genLienzo.width = ANCHO_MAPA; genLienzo.height = ALTO_MAPA; genLienzo.className = 'gen-img';
 genLienzo.setAttribute('aria-label', 'Mapa generado');
+genLienzo.addEventListener('click', (ev) => {
+  const g = ui.gen; if (!g || !g.mundo || (!g.poniendo && !g.moviendo)) return;
+  const r = genLienzo.getBoundingClientRect(), x = Math.max(0.01, Math.min(0.99, (ev.clientX - r.left) / r.width)), y = Math.max(0.01, Math.min(0.99, (ev.clientY - r.top) / r.height));
+  if (g.moviendo) { const m = g.manos.find((q) => q.id === g.moviendo); if (m) { m.x = +x.toFixed(4); m.y = +y.toFixed(4); aviso(`«${m.nombre}» movido`); } g.moviendo = null; }
+  else { const p = g.poniendo, n = g.manos.length, nombre = p.nombre || nombreLugarMano(g.mundo, p.tipo, x, y, n);
+    g.manos = [...g.manos, { id: nuevoId('lm'), tipo: p.tipo, nombre, x: +x.toFixed(4), y: +y.toFixed(4), ...(p.secreto ? { secreto: true } : {}) }]; g.poniendo = null; aviso(`«${nombre}» puesto en el mapa`); }
+  genRedibujar();
+});
 const GEN_DEF = { seed: 'Mesa del DM', tipo: 'azar', amb: 'fantasia', ancla: '', forma: 'interior', agua: 42, mont: 55, clima: 0, lluvia: 0, rios: 50, pueblos: 11, km: 0.045 };
 const GEN_PAL1 = ['Bruma', 'Ceniza', 'Cuervo', 'Plata', 'Roble', 'Marea', 'Hierro', 'Niebla', 'Lobo', 'Espino', 'Ámbar', 'Sal', 'Escarcha', 'Brasa', 'Sauce', 'Grajo'];
 const GEN_PAL2 = ['del Norte', 'Hundida', 'Rota', 'Antigua', 'Perdida', 'Dormida', 'de los Reyes', 'Salvaje', 'Eterna', 'Olvidada', 'del Alba', 'Gris'];
@@ -3160,11 +3168,17 @@ function genEstado() {
   if (!ui.gen) {
     let g0 = null, h0 = []; try { g0 = JSON.parse(ls.get('mesa-gen') || 'null'); } catch (e) { g0 = null; }
     try { h0 = JSON.parse(ls.get('mesa-gen-hist') || '[]'); } catch (e) { h0 = []; }
-    ui.gen = { P: { ...GEN_DEF, ...((g0 && g0.P) || {}) }, estilo: (g0 && NOMBRES_ESTILO[g0.estilo] && g0.estilo) || 'atlas', capas: { nombres: true, caminos: true, relieve: true, marco: true, cartela: true, grid: true, hex: false, letra: 'tv', ...((g0 && g0.capas) || {}) }, renombres: (g0 && g0.renombres) || {}, pila: (g0 && g0.pila) || [], hist: Array.isArray(h0) ? h0 : [], mundo: null, generando: false, error: '', nombre: '', nombreEditado: false, guardado: null, ms: 0, marca: null, editando: null };
+    ui.gen = { P: { ...GEN_DEF, ...((g0 && g0.P) || {}) }, estilo: (g0 && NOMBRES_ESTILO[g0.estilo] && g0.estilo) || 'atlas', capas: { nombres: true, caminos: true, relieve: true, marco: true, cartela: true, grid: true, hex: false, letra: 'tv', ...((g0 && g0.capas) || {}) }, renombres: (g0 && g0.renombres) || {}, manos: (g0 && g0.manos) || [], quitados: (g0 && g0.quitados) || [], pila: (g0 && g0.pila) || [], poniendo: null, moviendo: null, pendiente: null, nuevoTipo: 'castillo', nuevoSecreto: false, hist: Array.isArray(h0) ? h0 : [], mundo: null, generando: false, error: '', nombre: '', nombreEditado: false, guardado: null, ms: 0, marca: null, editando: null };
   }
   return ui.gen;
 }
-const genGuardarLocal = () => { const g = ui.gen; ls.set('mesa-gen', JSON.stringify({ P: g.P, estilo: g.estilo, capas: g.capas, renombres: g.renombres, pila: g.pila })); };
+const genGuardarLocal = () => { const g = ui.gen; ls.set('mesa-gen', JSON.stringify({ P: g.P, estilo: g.estilo, capas: g.capas, renombres: g.renombres, manos: g.manos, quitados: g.quitados, pila: g.pila })); };
+// Lo que el DM puso o quitó a mano se aplica sobre el mapa generado (antes de los nombres cambiados)
+function genAplicarMano(g) {
+  const m = g.mundo; if (!m) return;
+  if (m.ruinas && g.quitados.length) { if (!m._ruinas) m._ruinas = m.ruinas; m.ruinas = m._ruinas.filter((r) => !g.quitados.includes(r.nombre)); }
+  ponerManos(m, g.manos);
+}
 // Nombres cambiados a mano: se aplican después de generar (también dentro de otros nombres: «Linar» → «Puente de Linar»)
 const escRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function aplicarRenombres(m, ren) {
@@ -3185,7 +3199,9 @@ function genAlHistorial(g) {
 function genGenerar() {
   const g = genEstado(); clearTimeout(genGenerar.t); g.generando = true; render();
   setTimeout(() => {
-    try { const t = performance.now(); g.mundo = generarMapa(g.P); aplicarRenombres(g.mundo, g.renombres); dibujarMapa(genLienzo, g.mundo, g.estilo, g.capas); g.ms = Math.round(performance.now() - t); g.error = ''; if (!g.nombreEditado) g.nombre = g.mundo.titulo; g.guardado = null; g.marca = null; g.editando = null;
+    try { const t = performance.now(); g.mundo = generarMapa(g.P);
+      if (g.pendiente) { if (g.mundo.sitioAncla) g.manos = [{ id: nuevoId('lm'), ...g.pendiente, x: +(g.mundo.sitioAncla.x / ANCHO_MAPA).toFixed(4), y: +(g.mundo.sitioAncla.y / ALTO_MAPA).toFixed(4) }]; g.pendiente = null; }
+      genAplicarMano(g); aplicarRenombres(g.mundo, g.renombres); dibujarMapa(genLienzo, g.mundo, g.estilo, g.capas); g.ms = Math.round(performance.now() - t); g.error = ''; if (!g.nombreEditado) g.nombre = g.mundo.titulo; g.guardado = null; g.marca = null; g.editando = null;
       g.fuera = new Set(genLugares(g.mundo).filter((f) => f.tipo === 'Camino').map((f) => f.clave)); genAlHistorial(g); }
     catch (e) { console.error(e); g.error = e.message || String(e); }
     g.generando = false; genGuardarLocal(); render();
@@ -3197,7 +3213,7 @@ function genRedibujar() {
   const g = genEstado(); if (!g.mundo) { genGenerar(); return; }
   g.generando = true; render();
   setTimeout(() => {
-    try { dibujarMapa(genLienzo, g.mundo, g.estilo, g.capas); g.error = ''; } catch (e) { console.error(e); g.error = e.message || String(e); }
+    try { genAplicarMano(g); dibujarMapa(genLienzo, g.mundo, g.estilo, g.capas); g.error = ''; } catch (e) { console.error(e); g.error = e.message || String(e); }
     g.generando = false; genGuardarLocal(); render();
   }, 20);
 }
@@ -3220,9 +3236,16 @@ function dmGenerador() {
         ${recientes}
       </div>
       ${desde ? `<div class="gen-enlace"><span>Acercado desde <b>${esc(desde.titulo || 'el mapa anterior')}</b>: hereda nombre, lengua, río y clima de <b>${esc(desde.lugar || '')}</b>.</span><button type="button" class="btn btn-peq" data-accion="gen-volver">← Volver a ${esc(desde.escala || 'el mapa grande')}</button></div>` : ''}
-      <div class="gen-marco"><div id="gen-lienzo" class="gen-ranura" aria-describedby="gen-lugares-titulo"></div>${marca}${g.generando ? '<div class="gen-ocupado" role="status">Generando…</div>' : ''}</div>
+      <div class="gen-marco${g.poniendo || g.moviendo ? ' poniendo' : ''}"><div id="gen-lienzo" class="gen-ranura" aria-describedby="gen-lugares-titulo"></div>${marca}${g.generando ? '<div class="gen-ocupado" role="status">Generando…</div>' : ''}${g.poniendo || g.moviendo ? `<div class="gen-aviso-clic" role="status">Haz clic en el mapa donde va ${g.moviendo ? `«${esc((g.manos.find((q) => q.id === g.moviendo) || {}).nombre || '')}»` : `${g.poniendo.nombre ? `«${esc(g.poniendo.nombre)}»` : `el ${esc((TIPOS_LUGAR_MANO[g.poniendo.tipo] || 'lugar').toLowerCase())}`}`}</div>` : ''}</div>
       <p class="tenue gen-estado" aria-live="polite">${g.error ? `No se pudo generar: ${esc(g.error)}` : m ? (m.mazmorra ? `${esc(m.titulo)} · ${m.rooms.length} cuartos · ${esc(ESTILOS_MAZMORRA[m.base] || '')} · ${esc(NOMBRES_AMBIENTE[P.amb] || NOMBRES_AMBIENTE.fantasia)} · ${g.ms} ms` : `${esc(m.titulo)} · ${esc(fmtKm(P.km))} de ancho · ${esc(NOMBRES_AMBIENTE[P.amb] || NOMBRES_AMBIENTE.fantasia)}${m.escena ? ` · escena: ${esc(TIPOS_ESCENA[m.tipo] || '')}` : ''}${m.hex && g.capas.hex ? ` · hexágono de ${esc(fmtKm(m.hex.km))}` : ''} · ${g.ms} ms`) : 'Preparando el mapa…'}</p>
-      ${m && !maz && m.escena && m.tipo === 'mazmorra' ? `<div class="gen-enlace"><span>Esta escena tiene una entrada: <b>${esc((m.especiales.find((x) => x.tipo === 'Mazmorra' || x.tipo === 'Mina') || {}).nombre || 'la mazmorra')}</b>.</span><button type="button" class="btn btn-oro btn-peq" data-accion="gen-modo" data-m="maz">Generar su mazmorra →</button></div>` : ''}${maz && g.volver && g.volver.tipo === 'mazmorra' ? '<div class="gen-enlace"><span>Es la mazmorra de la entrada que estabas viendo (misma semilla y mismo nombre).</span><button type="button" class="btn btn-peq" data-accion="gen-modo" data-m="terreno">← Volver a la entrada</button></div>' : ''}
+      ${m && !maz ? `<div class="gen-poner">
+        <div class="gen-fld"><label class="etq" for="gen-nuevo-tipo">Poner un lugar a mano</label><select class="campo" id="gen-nuevo-tipo" data-cambio="gen-nuevo-tipo">${Object.entries(TIPOS_LUGAR_MANO).map(([k, n]) => `<option value="${k}"${g.nuevoTipo === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+        <div class="gen-fld gen-poner-nombre"><label class="etq" for="gen-nuevo-nombre">Nombre</label><input class="campo" id="gen-nuevo-nombre" placeholder="Vacío: se inventa uno" data-borrador data-enter="gen-poner" value="${esc(ui.borradores['gen-nuevo-nombre'] ?? '')}"></div>
+        <label class="check"><input type="checkbox" data-cambio="gen-nuevo-secreto"${g.nuevoSecreto ? ' checked' : ''}> Secreto (solo lo ves tú)</label>
+        ${g.poniendo || g.moviendo ? '<button type="button" class="btn" data-accion="gen-poner-cancelar">Cancelar</button>' : '<button type="button" class="btn btn-oro" data-accion="gen-poner">Poner en el mapa</button>'}
+      </div>` : ''}
+      ${m && !maz && m.escena && m.tipo === 'castillo' ? `<div class="gen-enlace"><span>Bajo <b>${esc(m.titulo)}</b> puede haber mazmorras.</span><button type="button" class="btn btn-oro btn-peq" data-accion="gen-modo" data-m="maz" data-v="dg-clasica">Generar sus mazmorras →</button></div>` : ''}
+      ${m && !maz && m.escena && m.tipo === 'mazmorra' ? `<div class="gen-enlace"><span>Esta escena tiene una entrada: <b>${esc((m.especiales.find((x) => x.tipo === 'Mazmorra' || x.tipo === 'Mina') || {}).nombre || 'la mazmorra')}</b>.</span><button type="button" class="btn btn-oro btn-peq" data-accion="gen-modo" data-m="maz">Generar su mazmorra →</button></div>` : ''}${maz && g.volver && (g.volver.tipo === 'mazmorra' || g.volver.tipo === 'castillo') ? `<div class="gen-enlace"><span>${g.volver.tipo === 'castillo' ? 'Son las mazmorras del castillo que estabas viendo (misma semilla y mismo nombre).' : 'Es la mazmorra de la entrada que estabas viendo (misma semilla y mismo nombre).'}</span><button type="button" class="btn btn-peq" data-accion="gen-modo" data-m="terreno">← Volver ${g.volver.tipo === 'castillo' ? 'al castillo' : 'a la entrada'}</button></div>` : ''}
       <div class="gen-guardar">
         <div class="gen-nombre"><label class="etq" for="gen-nombre">Nombre en la Biblioteca</label><input class="campo" id="gen-nombre" value="${esc(g.nombre || (m && m.titulo) || '')}" placeholder="Nombre del mapa"></div>
         <button type="button" class="btn btn-oro" data-accion="gen-guardar" ${!m || ui.ocupado || g.generando ? 'disabled' : ''}>${ui.ocupado ? 'Guardando…' : 'Guardar en la Biblioteca'}</button>
@@ -3272,7 +3295,12 @@ const pobTxt = (n) => Number(n).toLocaleString('es-CO');
 // Cada fila lleva su posición (para resaltarla en el mapa) y, si se puede, a qué acercarse.
 function genLugares(m) {
   const l = [], bioma = (i) => BIOMAS[(m.B || [])[i]] || '', grande = !m.escena && !m.mazmorra && ['pais', 'region', 'comarca'].includes(m.esc);
-  const foco = m.plaza || m.foco || null;
+  const foco = m.plaza || m.foco || null, t0 = (m.towns || [])[0], kmPx = (m.P && m.P.km ? m.P.km : 0) / ANCHO_MAPA;
+  (m.manos || []).forEach((q, k) => {
+    const tipo = TIPOS_LUGAR_MANO[q.tipo] || 'Lugar', d = t0 && !m.escena && t0.px != null && kmPx ? Math.hypot(q.x - t0.px, q.y - t0.py) * kmPx * 1.3 : 0;
+    const viaje = d >= 1 && t0.nombre !== q.nombre ? `a ${fmtViaje(d)} de ${t0.nombre}, campo a través` : '';
+    l.push({ nombre: q.nombre, tipo, mano: q.id, rasgos: `puesto a mano${q.secreto ? ' · secreto: solo lo ves tú' : ''}`, viaje, texto: `${tipo}.${viaje ? ` Está ${viaje}.` : ''}`, x: q.x, y: q.y, ref: grande ? { t: 'mano', k } : null });
+  });
   (m.towns || []).forEach((t, k) => {
     const rs = t.rasgos || [], lengua = rs.find((x) => /^lengua /.test(x)), resto = rs.filter((x) => x !== lengua && !/^\d+ casas?$/.test(x));
     const casas = rs.find((x) => /^\d+ casas?$/.test(x));
@@ -3284,7 +3312,7 @@ function genLugares(m) {
     l.push({ nombre: t.nombre, tipo: t.tipoTxt || t.tipo, pob: t.pob, rasgos: rs.join(', '), viaje: t.viaje || '', gancho: t.gancho || '', texto, x: t.px ?? (foco && foco.x), y: t.py ?? (foco && foco.y), ref: grande ? { t: 'town', k } : null });
   });
   (m.especiales || []).forEach((x, k) => l.push({ nombre: x.nombre, tipo: x.tipo, rasgos: x.rasgos || '', texto: x.rasgos ? `${capitalizar(x.rasgos)}.` : '', x: x.x, y: x.y, ref: grande ? { t: 'esp', k } : null }));
-  (m.ruinas || []).forEach((r, k) => { const b = bioma(r.i); l.push({ nombre: r.nombre, tipo: r.tipo, rasgos: `${b ? b + ', ' : ''}lugar abandonado`, viaje: r.viaje || '', gancho: r.gancho || '', texto: `${r.tipo === 'Ruinas' ? 'Restos' : r.tipo === 'Túmulo' ? 'Túmulo' : r.tipo === 'Santuario' ? 'Santuario' : r.tipo} de un lugar abandonado${b ? `, en tierras de ${b}` : ''}.${r.viaje ? ` Está ${r.viaje}.` : ''}`, x: r.px, y: r.py, ref: grande ? { t: 'ruina', k } : null }); });
+  (m.ruinas || []).forEach((r, k) => { const b = bioma(r.i); l.push({ nombre: r.nombre, tipo: r.tipo, ruina: true, rasgos: `${b ? b + ', ' : ''}lugar abandonado`, viaje: r.viaje || '', gancho: r.gancho || '', texto: `${r.tipo === 'Ruinas' ? 'Restos' : r.tipo === 'Túmulo' ? 'Túmulo' : r.tipo === 'Santuario' ? 'Santuario' : r.tipo} de un lugar abandonado${b ? `, en tierras de ${b}` : ''}.${r.viaje ? ` Está ${r.viaje}.` : ''}`, x: r.px, y: r.py, ref: grande ? { t: 'ruina', k } : null }); });
   if (m.estados) for (const e of m.estados.lista || []) {
     const rel = (e.rel || []).map((r) => `${r.tipo} con ${r.con.nombre}`);
     l.push({ nombre: e.nombre, tipo: 'Reino', rasgos: `capital: ${e.cap.nombre}${rel.length ? ' · ' + rel.join('; ') : ''}`, texto: `Su capital es ${e.cap.nombre}.${rel.length ? ` Relaciones: ${rel.join('; ')}.` : ''}`, x: e.px, y: e.py });
@@ -3307,13 +3335,14 @@ function htmlGenLugares(g, filas) {
   const baja = g.mundo && GEN_ESC_BAJA[g.mundo.esc];
   return `<section class="panel gen-lugares">
     <div class="fila-sep"><h2 class="panel-titulo" id="gen-lugares-titulo">Lugares del mapa</h2>${nuevos.length ? `<span class="fila"><button type="button" class="btn btn-peq" data-accion="gen-marcar" data-v="1">Marcar todos</button><button type="button" class="btn btn-peq" data-accion="gen-marcar" data-v="0">Ninguno</button></span>` : ''}</div>
+    ${g.quitados.length ? `<p class="ayuda" style="margin:0 0 8px">Quitaste ${g.quitados.length} ${g.quitados.length === 1 ? 'ruina' : 'ruinas'} del mapa. <button type="button" class="btn btn-peq" data-accion="gen-restaurar">Volver a ponerlas</button></p>` : ''}
     <p class="ayuda" style="margin:0 0 8px">Pulsa un nombre para verlo en el mapa y ✎ para cambiarlo (cambia también donde aparezca, como «Puente de…»). ${baja ? `<b>Acercar</b> genera ${baja} alrededor de ese lugar con su mismo nombre, lengua, río y clima. ` : ''}Los marcados pasan a la Historia como <b>Lugares sin revelar</b>; el gancho va en tus notas secretas.</p>
-    <div class="gen-tabla-env"><table class="gen-tabla"><thead><tr><th><span class="sr">Pasar a la Historia</span></th><th>Nombre</th><th>Tipo</th><th>Población</th><th>Rasgos</th>${baja ? '<th><span class="sr">Acercar</span></th>' : ''}</tr></thead><tbody>${filas.map((f) => {
+    <div class="gen-tabla-env"><table class="gen-tabla"><thead><tr><th><span class="sr">Pasar a la Historia</span></th><th>Nombre</th><th>Tipo</th><th>Población</th><th>Rasgos</th><th><span class="sr">Acciones</span></th></tr></thead><tbody>${filas.map((f) => {
       const ya = lugarEnHistoria(f.nombre), editando = g.editando === f.clave, marcado = g.marca && g.marca.k === f.clave;
       const nombre = editando ? `<span class="gen-renombrar"><label class="sr" for="gen-ren">Nuevo nombre para ${esc(f.nombre)}</label><input class="campo" id="gen-ren" value="${esc(f.nombre)}" data-enter="gen-renombrar" data-k="${esc(f.clave)}" data-v="${esc(f.nombre)}"><button type="button" class="btn btn-peq btn-oro" data-accion="gen-renombrar" data-k="${esc(f.clave)}" data-v="${esc(f.nombre)}">Cambiar</button></span>`
         : `${f.x != null ? `<button type="button" class="gen-ir" data-accion="gen-ver" data-k="${esc(f.clave)}" aria-pressed="${!!marcado}" title="Ver en el mapa">${esc(f.nombre)}</button>` : `<b>${esc(f.nombre)}</b>`}${f.tipo !== 'Camino' ? ` <button type="button" class="gen-lapiz" data-accion="gen-editar" data-k="${esc(f.clave)}" title="Cambiar el nombre" aria-label="Cambiar el nombre de ${esc(f.nombre)}">✎</button>` : ''}`;
       const det = `${esc(f.rasgos)}${f.viaje ? `<span class="gen-viaje">${esc(capitalizar(f.viaje))}</span>` : ''}${f.gancho ? `<span class="gen-gancho"><b>Gancho:</b> ${esc(f.gancho)}</span>` : ''}`;
-      return `<tr class="${ya ? 'gen-ya' : ''}${marcado ? ' gen-sel' : ''}"><td>${ya ? '<span class="tag" title="Ya hay una entrada de Lugares con este nombre">En la Historia</span>' : `<input type="checkbox" aria-label="Pasar ${esc(f.nombre)} a la Historia" data-cambio="gen-lugar" data-k="${esc(f.clave)}"${fuera.has(f.clave) ? '' : ' checked'}>`}</td><td>${nombre}</td><td>${esc(f.tipo)}</td><td class="num">${f.pob != null ? esc(pobTxt(f.pob)) : '—'}</td><td>${det}</td>${baja ? `<td>${f.ref ? `<button type="button" class="btn btn-peq" data-accion="gen-acercar" data-t="${f.ref.t}" data-n="${f.ref.k}" title="Generar ${baja} alrededor de ${esc(f.nombre)}">Acercar</button>` : ''}</td>` : ''}</tr>`;
+      return `<tr class="${ya ? 'gen-ya' : ''}${marcado ? ' gen-sel' : ''}"><td>${ya ? '<span class="tag" title="Ya hay una entrada de Lugares con este nombre">En la Historia</span>' : `<input type="checkbox" aria-label="Pasar ${esc(f.nombre)} a la Historia" data-cambio="gen-lugar" data-k="${esc(f.clave)}"${fuera.has(f.clave) ? '' : ' checked'}>`}</td><td>${nombre}</td><td>${esc(f.tipo)}</td><td class="num">${f.pob != null ? esc(pobTxt(f.pob)) : '—'}</td><td>${det}</td><td class="gen-acciones">${baja && f.ref ? `<button type="button" class="btn btn-peq" data-accion="gen-acercar" data-t="${f.ref.t}" data-n="${f.ref.k}" title="Generar ${baja} alrededor de ${esc(f.nombre)}">Acercar</button>` : ''}${f.mano ? `<button type="button" class="btn btn-peq" data-accion="gen-mover" data-id="${esc(f.mano)}" title="Haz clic después en el mapa">Mover</button><button type="button" class="btn btn-peq" data-accion="gen-quitar-mano" data-id="${esc(f.mano)}">Quitar</button>` : f.ruina ? `<button type="button" class="btn btn-peq" data-accion="gen-quitar" data-v="${esc(f.nombre)}" title="Quitar esta ruina del mapa">Quitar</button>` : ''}</td></tr>`;
     }).join('')}</tbody></table></div>
     ${nuevos.length ? `<div class="gen-historia">
       <div class="gen-fld"><label class="etq" for="gen-grupo">Agrupar en la Historia</label><select class="campo" id="gen-grupo" data-cambio="gen-grupo">${opciones}</select></div>
@@ -3930,7 +3959,7 @@ const ACCIONES = {
   'gen-estilo'(d) { genEstado().estilo = d.e; genRedibujar(); },
   'gen-modo'(d) {
     const g = genEstado(), P = g.P, maz = esMazmorra(P);
-    if (d.m === 'maz' && !maz) { g.volver = { tipo: P.tipo, km: P.km }; P.tipo = 'dg'; }
+    if (d.m === 'maz' && !maz) { g.volver = { tipo: P.tipo, km: P.km }; P.tipo = d.v || 'dg'; }
     else if (d.m === 'terreno' && maz) { P.tipo = g.volver ? g.volver.tipo : 'azar'; if (g.volver) P.km = g.volver.km; g.volver = null; }
     else return;
     g.nombreEditado = false; genGenerar();
@@ -3941,17 +3970,23 @@ const ACCIONES = {
   },
   'gen-amb'(d) { const g = genEstado(); if (g.P.amb === d.a) return; g.P.amb = d.a; genGenerar(); },
   // Otra semilla es otro mundo: se olvida el lugar al que se había acercado y los nombres cambiados a mano
-  'gen-usar'() { const g = genEstado(), s = (($('#gen-seed') || {}).value || '').trim(); if (s && s !== g.P.seed) { g.P.seed = s; g.P.ancla = ''; g.pila = []; g.renombres = {}; } genGenerar(); },
-  'gen-nuevo'() { const g = genEstado(), r = (l) => l[Math.floor(Math.random() * l.length)]; g.P.seed = `${r(GEN_PAL1)} ${r(GEN_PAL2)} ${100 + Math.floor(Math.random() * 900)}`; g.P.ancla = ''; g.pila = []; g.renombres = {}; g.nombreEditado = false; genGenerar(); },
+  'gen-usar'() { const g = genEstado(), s = (($('#gen-seed') || {}).value || '').trim(); if (s && s !== g.P.seed) { g.P.seed = s; g.P.ancla = ''; g.pila = []; g.renombres = {}; g.manos = []; g.quitados = []; } genGenerar(); },
+  'gen-nuevo'() { const g = genEstado(), r = (l) => l[Math.floor(Math.random() * l.length)]; g.P.seed = `${r(GEN_PAL1)} ${r(GEN_PAL2)} ${100 + Math.floor(Math.random() * 900)}`; g.P.ancla = ''; g.pila = []; g.renombres = {}; g.manos = []; g.quitados = []; g.nombreEditado = false; genGenerar(); },
   'gen-restablecer'() { const g = genEstado(); for (const k of ['forma', 'agua', 'mont', 'clima', 'lluvia', 'rios', 'pueblos']) g.P[k] = GEN_DEF[k]; g.P.ancla = ''; g.pila = []; genGenerar(); },
   // «Acercar a este lugar»: la escala de abajo, centrada en ese lugar y con su mismo nombre, lengua, río y clima
   'gen-acercar'(d) {
     const g = genEstado(), m = g.mundo; if (!m) return;
     const r = acercarA(g.P, m, { t: d.t, k: +d.n }); if (!r) { aviso('No se puede acercar a ese lugar'); return; }
-    g.pila = [...g.pila, { P: { ...g.P }, estilo: g.estilo, titulo: m.titulo, escala: nombreEscala(g.P.km), lugar: r.nombre, renombres: { ...g.renombres } }].slice(-6);
-    g.P = { ...GEN_DEF, ...r.P }; g.renombres = {}; g.nombreEditado = false; genGenerar(); window.scrollTo(0, 0);
+    g.pila = [...g.pila, { P: { ...g.P }, estilo: g.estilo, titulo: m.titulo, escala: nombreEscala(g.P.km), lugar: r.nombre, renombres: { ...g.renombres }, manos: g.manos.map((q) => ({ ...q })), quitados: [...g.quitados] }].slice(-6);
+    g.P = { ...GEN_DEF, ...r.P }; g.renombres = {}; g.manos = []; g.quitados = []; g.pendiente = r.mano; g.poniendo = null; g.moviendo = null; g.nombreEditado = false; genGenerar(); window.scrollTo(0, 0);
   },
-  'gen-volver'() { const g = genEstado(), x = g.pila.pop(); if (!x) return; g.P = x.P; g.estilo = x.estilo; g.renombres = x.renombres || {}; g.nombreEditado = false; genGenerar(); },
+  'gen-volver'() { const g = genEstado(), x = g.pila.pop(); if (!x) return; g.P = x.P; g.estilo = x.estilo; g.renombres = x.renombres || {}; g.manos = x.manos || []; g.quitados = x.quitados || []; g.pendiente = null; g.nombreEditado = false; genGenerar(); },
+  'gen-poner'() { const g = genEstado(); const el = $('#gen-nuevo-nombre'); const nombre = ((el && el.value) || '').replace(/[;~|]/g, ' ').replace(/\s+/g, ' ').trim(); g.poniendo = { tipo: g.nuevoTipo || 'castillo', nombre, secreto: !!g.nuevoSecreto }; g.moviendo = null; delete ui.borradores['gen-nuevo-nombre']; const mk = $('.gen-marco'); if (mk) mk.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+  'gen-poner-cancelar'() { const g = genEstado(); g.poniendo = null; g.moviendo = null; },
+  'gen-mover'(d) { const g = genEstado(); g.moviendo = d.id; g.poniendo = null; const mk = $('.gen-marco'); if (mk) mk.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+  'gen-quitar-mano'(d) { const g = genEstado(), q = g.manos.find((x) => x.id === d.id); g.manos = g.manos.filter((x) => x.id !== d.id); if (g.marca && q && g.marca.k === norm(q.nombre)) g.marca = null; genRedibujar(); if (q) aviso(`«${q.nombre}» quitado del mapa`); },
+  'gen-quitar'(d) { const g = genEstado(); if (!g.quitados.includes(d.v)) g.quitados = [...g.quitados, d.v]; g.marca = null; genRedibujar(); aviso(`«${d.v}» quitada del mapa`); },
+  'gen-restaurar'() { const g = genEstado(); g.quitados = []; if (g.mundo && g.mundo._ruinas) g.mundo.ruinas = g.mundo._ruinas; genRedibujar(); },
   'gen-ver'(d) {
     const g = genEstado(), f = g.mundo && genLugares(g.mundo).find((x) => x.clave === d.k); if (!f || f.x == null) return;
     g.marca = g.marca && g.marca.k === d.k ? null : { k: d.k, x: f.x, y: f.y };
@@ -3961,6 +3996,7 @@ const ACCIONES = {
   'gen-renombrar'(d) {
     const g = genEstado(), el = $('#gen-ren'), nuevo = ((el && el.value) || '').replace(/[;~|]/g, ' ').replace(/\s+/g, ' ').trim(), viejo = d.v;
     g.editando = null; if (!nuevo || nuevo === viejo) return;
+    const q = g.manos.find((x) => x.nombre === viejo); if (q) { q.nombre = nuevo; genRedibujar(); aviso(`«${viejo}» ahora se llama «${nuevo}»`); return; }
     // si ese nombre ya venía de otro cambio, se actualiza el original
     const orig = Object.keys(g.renombres).find((k) => g.renombres[k] === viejo);
     g.renombres = { ...g.renombres, [orig || viejo]: nuevo };
@@ -3981,6 +4017,8 @@ const ACCIONES = {
       if (cas) generado.casilla = +cas.toFixed(5);
       const hx = hexMapa(g.mundo); if (hx) { generado.hex = +hx.ancho.toFixed(5); generado.hexKm = hx.km; } // hexágonos de viaje que la mesa dibuja encima
       if (Object.keys(g.renombres || {}).length) generado.renombres = { ...g.renombres };
+      if (g.manos.length) generado.manos = g.manos.map((q) => ({ ...q }));
+      if (g.quitados.length) generado.quitados = [...g.quitados];
       if (g.mundo.mazmorra && g.mundo.escaleras[0]) { const w = g.mundo, e = w.escaleras[0]; generado.inicio = { x: +(((w.ox + (e.x + 0.5) * w.cel) / ANCHO_MAPA) * 100).toFixed(2), y: +(((w.oy + (e.y + 0.5) * w.cel) / ALTO_MAPA) * 100).toFixed(2) }; } // las fichas empiezan junto a la escalera de entrada
       await sync.escribir({ [`imagenes/${id}`]: { nombre, tipo: 'mapa', src, visible: false, generado, ...(nombres.length ? { nombres } : {}) } });
       g.guardado = id; aviso(`«${nombre}» quedó en la Biblioteca como mapa`); avisarEspacio();
@@ -3993,7 +4031,7 @@ const ACCIONES = {
   'gen-abrir'(d) {
     const i = imgs()[d.k], c = i && i.generado && leerCodigo(i.generado.codigo);
     if (!c) { aviso('Ese mapa no tiene código del generador'); return; }
-    const g = genEstado(); g.P = { ...GEN_DEF, ...c.P }; g.estilo = c.estilo; g.nombre = i.nombre; g.nombreEditado = true; g.mundo = null; g.error = ''; g.guardado = null; g.renombres = { ...(i.generado.renombres || {}) }; g.pila = [];
+    const g = genEstado(); g.P = { ...GEN_DEF, ...c.P }; g.estilo = c.estilo; g.nombre = i.nombre; g.nombreEditado = true; g.mundo = null; g.error = ''; g.guardado = null; g.renombres = { ...(i.generado.renombres || {}) }; g.manos = (i.generado.manos || []).map((q) => ({ ...q })); g.quitados = [...(i.generado.quitados || [])]; g.pila = []; g.poniendo = null; g.moviendo = null;
     if (i.generado.version !== VERSION_GENERADOR) aviso('Ese mapa se hizo con otra versión del generador: puede verse algo distinto');
     ui.dmTab = 'generador'; render(); window.scrollTo(0, 0);
   },
@@ -5095,9 +5133,11 @@ const CAMBIOS = {
     g.P[k] = k === 'km' ? vToKm(+t.value) : k === 'forma' || k === 'tipo' ? t.value : +t.value;
     if (t.type === 'range') genGenerarPronto(); else genGenerar();
   },
+  'gen-nuevo-tipo'(t) { genEstado().nuevoTipo = t.value; },
+  'gen-nuevo-secreto'(t) { genEstado().nuevoSecreto = t.checked; },
   'gen-hist'(t) {
     const g = genEstado(), h = g.hist[+t.value], c = h && leerCodigo(h.c); if (!c) return;
-    g.P = { ...GEN_DEF, ...c.P }; g.estilo = c.estilo; g.pila = []; g.renombres = {}; g.nombreEditado = false; genGenerar();
+    g.P = { ...GEN_DEF, ...c.P }; g.estilo = c.estilo; g.pila = []; g.renombres = {}; g.manos = []; g.quitados = []; g.nombreEditado = false; genGenerar();
   },
   'ms-plantilla'(t) { const pl = plDe(t.value); if (!pl) return; const b = ui.borradores; const ui0 = {}; const img = imgParaCampana(pl.img, t.value, pl.nombre, ui0); if (Object.keys(ui0).length) sync.escribir(ui0); Object.assign(b, { 'ms-especie': pl.nombre, 'ms-img': img, 'ms-ca': pl.ca ?? '', 'ms-pvMax': pl.pv ?? '', 'ms-velocidad': pl.velocidad || '', 'ms-ini': pl.ini || '', 'ms-ataques': listaATexto('ataques', pl.ataques), 'ms-notas': (pl.rasgos || []).map((r) => `${r.nombre}: ${r.texto}`).join('\n') }); if (!b['ms-nombre']) b['ms-nombre'] = pl.nombre; render(); },
   'sn-mejora'(t) { if (!ui.sn) return; ui.sn.mejora[t.dataset.c] = t.value; if (ui.sn.mejora.a1 === ui.sn.mejora.a2) ui.sn.mejora.a2 = ''; guardarSn(); render(); },
