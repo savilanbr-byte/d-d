@@ -68,21 +68,77 @@ const TIPO_STEAM={Capital:'Metrópolis',Ciudad:'Ciudad fabril',Pueblo:'Pueblo fa
 const PUNTOS_GRANDES=[-.5,-.25,0,.25,.5].flatMap(u=>[-.5,-.25,0,.25,.5].map(v=>[u,v]));
 const TABERNAS=['del Engranaje','de la Caldera','del Vapor','del Fogonero','de la Locomotora','del Remache','del Dirigible'];
 const TIPO_APOC={Capital:'Bastión',Ciudad:'Ciudad en ruinas',Pueblo:'Asentamiento',Aldea:'Refugio',Caserío:'Refugio',Granja:'Granja fortificada'};
-function crearNombrador(r){
+// Nombres que se puedan decir en voz alta: como mucho 3 sílabas y 2 vocales seguidas (salvo «aia», «eya»…),
+// sin sílabas repetidas («Thaththedal»), sin 4 consonantes seguidas y sin palabras malsonantes.
+const VOCAL='aeiouyáéíóúö';
+const VETADOS=['puta','puto','caca','culo','pene','mierda','pedo','nazi','cago','teta','pija','polla','coño','joder','verga','mamon','orto','ojete','pis'];
+function pronunciable(s,L){
+  if(s.length<4||s.length>10)return false;
+  if(/[aeiouyáéíóúö]{4,}/.test(s))return false;
+  const v3=s.match(/[aeiouyáéíóúö]{3}/g);if(v3&&v3.some(t=>!/^[aeouáéó][iy][aeouáéó]$/.test(t)))return false;
+  if(/(ii|uu|yy|iy|yi|ee|oo|öö)/.test(s))return false;
+  if(L.n!=='desértica'&&/aa/.test(s))return false;
+  if(/(.{2,})\1/.test(s)||/([^aeiouyáéíóúö])\1[^aeiouyáéíóúö]/.test(s))return false;
+  if(/[^aeiouyáéíóúö]{4,}/.test(s)||/^[^aeiouyáéíóúö]{3}/.test(s))return false;
+  const sil=(s.match(/[aeiouyáéíóúö]+/g)||[]).length;if(sil<1||sil>3)return false;
+  return !VETADOS.some(b=>s.includes(b));
+}
+// Cada nombre sale de su propia clave (escala, tipo de lugar y zona del mapa): tocar un control no renombra el mundo entero.
+// Sin clave se usa el dado en secuencia (r).
+function crearNombrador(seed,r){
   const usados=new Set();
-  return (L)=>{
-    let s='';
-    for(let t=0;t<30;t++){
-      s='';const k=r()<.55?1:2;
-      for(let i=0;i<k;i++){s+=pick(L.on,r)+pick(L.vo,r);if(i<k-1)s+=pick(L.co,r)}
-      s+=pick(L.fin,r);
+  return (L,clave)=>{
+    const rr=clave!=null?rngOf(seed,'n|'+clave):r;
+    let s='',alt='';
+    for(let t=0;t<80;t++){
+      s='';const k=rr()<.55?1:2;
+      for(let i=0;i<k;i++){s+=pick(L.on,rr)+pick(L.vo,rr);if(i<k-1)s+=pick(L.co,rr)}
+      s+=pick(L.fin,rr);
       s=s.replace(/([aeiouy])\1\1/g,'$1$1').replace(/([^aeiouy])\1\1/g,'$1$1');
-      if(s.length>=4&&s.length<=11&&!usados.has(s))break;
+      if(usados.has(s))continue;
+      if(!alt&&s.length>=4&&s.length<=11)alt=s;
+      if(pronunciable(s,L)){alt=s;break}
     }
-    usados.add(s);
+    s=alt||s;usados.add(s);
     return s.charAt(0).toUpperCase()+s.slice(1);
   };
 }
+// Elección fija por clave (no gasta el dado del mapa): así un control que no toca algo no cambia su nombre
+const hpick=(arr,seed,clave)=>arr[Math.floor(rngOf(seed,'p|'+clave)()*arr.length)];
+// Zona del mapa (rejilla de 16 × 16 celdas) para las claves de los nombres
+const zona=(x,y)=>Math.round(x/16)+','+Math.round(y/16);
+// Artículos según el título del reino: «capital de la Marca de X», «en el Reino de X»
+const FEM=/^(Marca|Liga|República|Compañía|Gran Compañía|Horda|Hermandad|Confederación|Casa)\b/,PLU=/^(Tierras|Marcas|Islas)\b/;
+const delDe=n=>(PLU.test(n)?'de las ':FEM.test(n)?'de la ':'del ')+n;
+const enEl=n=>(PLU.test(n)?'en las ':FEM.test(n)?'en la ':'en el ')+n;
+// Poblaciones según la Guía del DM y las mismas en todas las escalas
+const POB={Granja:[4,14],Caserío:[20,90],Aldea:[60,900],Pueblo:[1000,6000],Ciudad:[6000,25000],Capital:[15000,45000],Metrópoli:[40000,100000]};
+const redondeaPob=v=>v>=10000?Math.round(v/1000)*1000:v>=1000?Math.round(v/100)*100:v>=100?Math.round(v/10)*10:Math.round(v);
+const pobDe=(tipo,r,k=1)=>{const [a,b]=POB[tipo]||POB.Aldea;return redondeaPob(a+(b-a)*Math.pow(r,1.4)*k)};
+// Viaje a pie en D&D: ritmo normal ≈ 38 km al día (24 millas), unos 4,8 km por hora
+const KM_DIA=38.4,KM_HORA=4.8;
+const fmtViaje=km=>{if(km<.6)return 'unos minutos';const h=km/KM_HORA;if(km<KM_DIA*.75){const hh=Math.max(1,Math.round(h*2)/2);return (hh<1.5?'1 hora':String(hh).replace('.5','½')+' horas')}const d=Math.round(km/KM_DIA*2)/2;return (d===1?'1 día':String(d).replace('.5','½')+' días')};
+// Ancla: el lugar del mapa grande al que se acercó el DM («Acercar a este lugar»). Texto 'nombre~lengua~tipo~población~río~costa~reino'
+const limpiaAncla=t=>String(t??'').replace(/[~;|]/g,' ').trim();
+function leerAncla(s){if(!s)return null;const p=String(s).split('~');if(!p[0])return null;return{nombre:p[0],lengua:p[1]||'',tipo:p[2]||'',pob:+p[3]||0,rio:p[4]||'',costa:p[5]==='1',reino:p[6]||''}}
+const anclaTexto=a=>[a.nombre,a.lengua,a.tipo,a.pob||'',a.rio||'',a.costa?'1':'',a.reino||''].map(limpiaAncla).join('~').replace(/~+$/,'');
+// Ganchos de aventura: uno por pueblo y por ruina, fijo para cada nombre (material del DM, no se dibuja)
+const GANCHOS={
+  pueblo:{base:['Buscan quien escolte la carreta del diezmo hasta {otro}.','Un forastero paga en monedas que nadie reconoce y pregunta por las ruinas cercanas.','La feria empieza en tres días y faltan guardias: algo ronda los establos de noche.','Dos familias se disputan el molino; la vieja rencilla está a punto de acabar en sangre.','Desapareció la hija del herrero; la vieron por última vez camino de {otro}.','El templo perdió su reliquia y culpa a la gente de {otro}.','Un recaudador del señor exige un impuesto nuevo que nadie entiende.','Los perros aúllan cada noche hacia el mismo cerro.'],
+    rio:['El {rio} baja turbio desde hace una semana y los peces aparecen muertos río abajo.','Un barquero jura que algo grande nada bajo el {rio} al anochecer.'],
+    frio:['El paso quedará cerrado por la nieve en pocos días; alguien tiene que llevar medicinas al otro lado.','Encontraron huellas enormes en la nieve, junto a los rediles.'],
+    seco:['El pozo se está secando y el zahorí dice que el agua «se la bebe algo» bajo la tierra.','Una caravana no llegó y sus camellos volvieron solos.'],
+    humedo:['La ciénaga avanza sobre los campos y trae luces que se mueven de noche.','Una fiebre de los pantanos tiene en cama a medio pueblo.'],
+    bosque:['Los leñadores no vuelven a la parte vieja del bosque desde que alguien talló runas en los troncos.','Un cazador vende pieles de un animal que nadie ha visto nunca.'],
+    apoc:['El agua potable dura una semana más; dicen que en {otro} queda un filtro que funciona.','Una banda de saqueadores exige tributo cada luna llena.','Alguien emite una señal de radio desde las ruinas, siempre a la misma hora.'],
+    steam:['La fábrica despidió a medio pueblo y alguien sabotea las calderas.','Un dirigible correo se estrelló cerca y su carga sellada ha desaparecido.','Los mineros hablan de un túnel que no está en ningún plano.']},
+  ruina:{base:['Los pastores evitan el lugar desde que desapareció allí un niño.','En luna nueva se ve una luz verde entre los muros.','Un erudito de {otro} paga bien por calcos de sus inscripciones.','Unos bandidos la usan de escondite; hay recompensa por su jefe.','Bajo el suelo hay una cripta sellada con un nombre borrado a cincel.','Un culto ha vuelto a encender el altar.','Un derrumbe reciente dejó al descubierto una escalera que baja.','Un espíritu atado espera a que alguien termine su juramento.'],
+    apoc:['Dicen que dentro queda un generador intacto y raciones de antes de la caída.','Las paredes brillan de noche: nadie que haya dormido allí ha vuelto sano.'],
+    steam:['Las máquinas abandonadas a veces se ponen en marcha solas.','La compañía que la cerró paga por que nadie entre; otros pagan más por lo que hay dentro.']}};
+function ganchoDe(tipo,nombre,P,c){const G=GANCHOS[tipo];let l=[...G.base];const b=c.bio;
+  if(c.amb==='apocaliptico'&&G.apoc)l=[...G.apoc,...G.apoc,...l.slice(0,4)];else if(c.amb==='steampunk'&&G.steam)l=[...G.steam,...l];
+  if(G.rio&&c.rio)l.push(...G.rio);if(G.frio&&(b<=2||b===12))l.push(...G.frio);if(G.seco&&(b===8||b===3||b===9))l.push(...G.seco);if(G.humedo&&b===7)l.push(...G.humedo);if(G.bosque&&(b===5||b===6||b===2||b===11))l.push(...G.bosque);
+  return hpick(l,P.seed,'gancho|'+nombre).replace('{otro}',c.otro||'la ciudad').replace('{rio}',c.rio||'río')}
 
 /* ---------- escala y biomas ---------- */
 const ESCALAS={pais:'país',region:'región',comarca:'comarca',lugar:'paraje'};
@@ -90,7 +146,10 @@ const escalaDe=km=>km>=350?'pais':km>=40?'region':km>=1?'comarca':'lugar';
 // Mapas de combate (< 100 m): son un acercamiento del paraje de 100 m con la misma semilla
 const KM_MIN=.03,KM_MAX=2000,KM_BASE_ESCENA=.1;
 const nombreEscala=km=>km<KM_BASE_ESCENA?'combate':ESCALAS[escalaDe(km)];
-const vToKm=v=>{const k=KM_MIN*Math.pow(KM_MAX/KM_MIN,v/100);return k<.1?Math.round(k*1000)/1000:k<1?Math.round(k*200)/200:k<10?Math.round(k*10)/10:k<100?Math.round(k):Math.round(k/10)*10};
+// Por debajo de 1 km el ancho se ajusta a un divisor de 2880 m: así la casilla de 1,5 m mide un número entero de píxeles
+// en 1920 px (45 m → 64 px, 144 m → 20 px), y la cuadrícula cuadra al llevar el mapa a un tablero virtual.
+const KM_CASILLA=[30,32,36,40,45,48,60,64,72,80,90,96,120,144,160,180,192,240,288,320,360,480,576,720,960].map(m=>m/1000);
+const vToKm=v=>{const k=KM_MIN*Math.pow(KM_MAX/KM_MIN,v/100);if(k<1)return KM_CASILLA.reduce((a,b)=>Math.abs(Math.log(b/k))<Math.abs(Math.log(a/k))?b:a);return k<10?Math.round(k*10)/10:k<100?Math.round(k):Math.round(k/10)*10};
 const kmToV=km=>Math.round(clamp(Math.log(km/KM_MIN)/Math.log(KM_MAX/KM_MIN)*100,0,100)*4)/4;
 const fmtKm=km=>km<1?Math.round(km*1000)+' m':km<10?String(km.toFixed(1)).replace('.',',')+' km':Math.round(km)+' km';
 const BIOMAS=['glaciar','tundra','taiga','estepa','pradera','bosque templado','bosque húmedo','ciénaga','desierto','sabana','bosque tropical','selva','roca alpina'];
@@ -109,6 +168,7 @@ function generar(P){
   if(esMazmorra(P))return generarMazmorra(P);
   if(escalaDe(P.km)==='lugar')return P.km<KM_BASE_ESCENA?encuadrar(generarEscena({...P,km:KM_BASE_ESCENA}),P):generarEscena(P);
   const t0=performance.now(),esc=escalaDe(P.km),local=esc==='comarca'||esc==='lugar';
+  const AN=leerAncla(P.ancla);
   const amb=ambDe(P),AMB=AMBIENTES[amb],nord=amb==='nordico',apoc=amb==='apocaliptico',steam=amb==='steampunk';
   const lk=Math.log10(P.km),rf=clamp(lk/2.4,.05,1.2),cellA=(P.km/W)*(P.km/W),mpp=P.km*1000/CW;
   const rT=rngOf(P.seed,'terreno');
@@ -129,7 +189,8 @@ function generar(P){
     if(P.forma==='isla')s=.5-.95*d2;else if(P.forma==='archi')s=.18-.55*d2;
     else if(P.forma==='costa'){const t=side===0?nx:side===1?1-nx:side===2?ny:1-ny;s=(t-.33)*1.25}else s=.3;
     e=e*.85+s*.75;
-    if(valle){const t=tvF(nx,ny),d=Math.abs(uvF(nx,ny)-curva(t)),vw=1-sstep(0,.2,d),piso=.02+.34*(.5-t);e=e*(1-.95*vw)+.95*vw*piso+(1-vw)*.12*(.5-t)+.3*sstep(.1,.5,d);VW[i]=vw}
+    // el fondo del valle baja también hacia el centro: el agua se junta en un solo río en vez de correr en paralelo
+    if(valle){const t=tvF(nx,ny),d=Math.abs(uvF(nx,ny)-curva(t)),vw=1-sstep(0,.2,d),piso=.02+.34*(.5-t)+.75*d;e=e*(1-.95*vw)+.95*vw*piso+(1-vw)*.12*(.5-t)+.3*sstep(.1,.5,d);VW[i]=vw}
     E0[i]=e;
     const rg=ridge(n3,wx*f*1.05+o2,wy*f*1.05+o1,4),zona=sstep(.05,.35,fbm(n4,wx*f*.6+o1,wy*f*.6+o2,2)+(m-.5)*.6);
     RG[i]=Math.pow(rg,2.2)*zona;
@@ -146,12 +207,14 @@ function generar(P){
         for(let k=0;k<4;k++){const X=x+DX[k],Y=y+DY[k];if(X<0||Y<0||X>=W||Y>=H)continue;const n=Y*W+X;if(id[n]<0&&mask(n)){id[n]=c;st.push(n)}}}
       sizes.push(sz);touch.push(tb);c++}
     return{id,sizes,touch}};
+  // sin polvo de islotes ni charcos sueltos (en la comarca se notan mucho más)
   let L=comp(i=>E[i]>=0);
-  for(let i=0;i<N;i++)if(E[i]>=0&&L.sizes[L.id[i]]<7)E[i]=-.03;
+  const minIsla=local?40:7,minAgua=local?30:9;
+  for(let i=0;i<N;i++)if(E[i]>=0&&L.sizes[L.id[i]]<minIsla)E[i]=-.03;
   const Wc=comp(i=>E[i]<0);
   const ocean=new Uint8Array(N),lake=new Uint8Array(N);
   for(let i=0;i<N;i++){if(E[i]>=0)continue;const c=Wc.id[i];
-    if(P.forma!=='interior'&&Wc.touch[c])ocean[i]=1;else if(Wc.sizes[c]<9)E[i]=.008;else lake[i]=1}
+    if(P.forma!=='interior'&&Wc.touch[c])ocean[i]=1;else if(Wc.sizes[c]<minAgua)E[i]=.008;else lake[i]=1}
   L=comp(i=>E[i]>=0);
   const land=i=>E[i]>=0;
 
@@ -179,9 +242,10 @@ function generar(P){
     else if(x===0||y===0||x===W-1||y===H-1){if(valle&&tvF(x/W,y/H)<.95)continue;done[i]=1;F[i]=E[i];hp.push(i,E[i])}}
   while(hp.size){const c=hp.pop(),x=c%W,y=(c/W)|0;
     for(let k=0;k<8;k++){const X=x+DX[k],Y=y+DY[k];if(X<0||Y<0||X>=W||Y>=H)continue;const n=Y*W+X;if(done[n])continue;done[n]=1;F[n]=Math.max(E[n],F[c]+1e-5);hp.push(n,F[n])}}
-  {const hondo=new Uint8Array(N);const hU=local?.045:.006;for(let i=0;i<N;i++)if(E[i]>=0&&F[i]-E[i]>hU&&VW[i]<.35)hondo[i]=1;
+  // lagos en las cuencas cerradas (solo las hondas y grandes: menos lagos y más creíbles)
+  {const hondo=new Uint8Array(N);const hU=local?.05:.009;for(let i=0;i<N;i++)if(E[i]>=0&&F[i]-E[i]>hU&&VW[i]<.35)hondo[i]=1;
    const C=comp(i=>hondo[i]===1);
-   for(let i=0;i<N;i++)if(hondo[i]&&C.sizes[C.id[i]]>=(local?20:6)){lake[i]=1;E[i]=-Math.min(.5,(F[i]-E[i])*1.5)-.002}
+   for(let i=0;i<N;i++)if(hondo[i]&&C.sizes[C.id[i]]>=(local?30:14)){lake[i]=1;E[i]=-Math.min(.5,(F[i]-E[i])*1.5)-(local?.03:.006)}
    L=comp(i=>E[i]>=0)}
   const D=new Int32Array(N).fill(-1);
   for(let i=0;i<N;i++){if(ocean[i])continue;const x=i%W,y=(i/W)|0;let best=-1,bs=0;
@@ -197,6 +261,12 @@ function generar(P){
     if(entrada>=0)acc[entrada]+=80*Math.pow(60,P.rios/100)/cellA}
   for(const i of idx){const d=D[i];if(d>=0)acc[d]+=acc[i]}
   const thr=Math.max(400*Math.pow(.06,P.rios/100)*(1-.4*ll),6*Math.pow(.1,P.rios/100)/cellA);
+  // todo lago de clima húmedo desagua: su río de salida se dibuja aunque la cuenca sea pequeña (los lagos de tierras secas quedan cerrados)
+  {const LC=comp(i=>lake[i]===1);const mejor=new Map(),hum=new Map();
+   for(let i=0;i<N;i++){const c=LC.id[i];if(c<0)continue;const h=hum.get(c)||[0,0];h[0]+=M[i];h[1]++;hum.set(c,h);if(!mejor.has(c)||acc[i]>acc[mejor.get(c)])mejor.set(c,i)}
+   for(const [c,i0] of mejor){const h=hum.get(c);if(h[1]<9||h[0]/h[1]<.4)continue;
+     let i=i0,g=0;const obj=thr*1.15;
+     while(i>=0&&g++<3000&&!ocean[i]){if(!lake[i]&&acc[i]>obj)break;acc[i]=Math.max(acc[i],obj);i=D[i]}}}
   const isR=new Uint8Array(N);for(let i=0;i<N;i++)if(!ocean[i]&&acc[i]>thr)isR[i]=1;
   const hasUp=new Uint8Array(N);for(let i=0;i<N;i++)if(isR[i]&&D[i]>=0&&isR[D[i]])hasUp[D[i]]=1;
   const heads=[];for(let i=0;i<N;i++)if(isR[i]&&!hasUp[i])heads.push(i);
@@ -208,7 +278,13 @@ function generar(P){
   let accMax=1;for(const r of rios)accMax=Math.max(accMax,r.mxA);
   // ancho del río: el mayor entre el ancho cartográfico y el real (≈ 2,5·√cuenca en m)
   const fR=.65+.8*P.rios/100,anchoPx=i=>{const q=Math.sqrt(Math.min(1,acc[i]/accMax));const cart=(local?.9+1.6*q:esc==='pais'?.6+2.8*q:.8+3.8*q)*fR;return Math.max(cart,1.2*Math.sqrt(acc[i]*cellA)/mpp)};
-  const trazosR=rios.map(r=>{let pts=r.path.map(i=>({x:px(i)+jit(i,SX*.7),y:py(i)+jit(i+77,SY*.7),w:anchoPx(i),a:E[i]<0&&!ocean[i]?1:0}));
+  // en la comarca los ríos serpentean (meandros) en vez de ir rectos como canales
+  const nMe=local?perlin(rngOf(P.seed,'meandro')):null;
+  const trazosR=rios.map((r,ri)=>{let pts=r.path.map(i=>({x:px(i)+jit(i,SX*.7),y:py(i)+jit(i+77,SY*.7),w:anchoPx(i),a:E[i]<0&&!ocean[i]?1:0}));
+    if(nMe&&pts.length>20){const n=pts.length,q=pts.map(p=>({...p}));
+      for(let j=0;j<n;j++){if(pts[j].a)continue;const a=pts[Math.max(0,j-3)],b=pts[Math.min(n-1,j+3)],tx=b.x-a.x,ty=b.y-a.y,l=Math.hypot(tx,ty)||1;
+        const fade=Math.min(1,j/8,(n-1-j)/8),o=SX*(3.4+pts[j].w/SX*.8)*fade*nMe(j/10+ri*7.31,ri*3.17+.5);q[j].x+=-ty/l*o;q[j].y+=tx/l*o}
+      pts=q}
     if(r.fin==='borde'){const a=pts[pts.length-1],b=pts[pts.length-2]||a;pts.push({x:a.x+(a.x-b.x)*3,y:a.y+(a.y-b.y)*3,w:a.w,a:0})}
     if(r.entra){const a=pts[0],b=pts[1]||a;pts.unshift({x:a.x+(a.x-b.x)*3,y:a.y+(a.y-b.y)*3,w:a.w,a:0})}else pts[0].w=.4;
     let mw=0;for(const p of pts)mw=Math.max(mw,p.w);const pasos=Math.min(40,Math.round((mw/SX)*(mw/SX)/10));
@@ -217,6 +293,9 @@ function generar(P){
   const rioM=new Uint8Array(N),rwC=new Float32Array(N);
   for(const pts of trazosR)for(const p of pts){if(p.a>.4)continue;const h=p.w/2/SX,cx0=p.x/SX-.5,cy0=p.y/SY-.5,r=Math.ceil(h+.8);
     for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){const X=Math.round(cx0)+k,Y=Math.round(cy0)+j;if(X<0||Y<0||X>=W||Y>=H)continue;if((X-cx0)*(X-cx0)+(Y-cy0)*(Y-cy0)>(h+.7)*(h+.7))continue;const n=Y*W+X;if(ocean[n]||lake[n])continue;rioM[n]=1;if(h>rwC[n])rwC[n]=h}}
+  // con meandros, el río de verdad es el dibujado: los puentes y las casas se guían por él
+  if(nMe)for(let i=0;i<N;i++)if(!lake[i]&&!ocean[i])isR[i]=rioM[i];
+  rios.forEach((r,k)=>{r.traza=trazosR[k]});
   const wet=new Float32Array(N);for(let i=0;i<N;i++)wet[i]=(isR[i]||lake[i]||rioM[i])?1:0;blur(wet,3);
   for(let i=0;i<N;i++)M[i]=clamp(M[i]+.35*wet[i],0,1.3);
   const B=new Uint8Array(N);
@@ -226,7 +305,7 @@ function generar(P){
 
   // utilidades de caminos
   const adj=(i,fn)=>{const x=i%W,y=(i/W)|0;for(let k=0;k<8;k++){const X=x+DX[k],Y=y+DY[k];if(X<0||Y<0||X>=W||Y>=H)continue;if(fn(Y*W+X))return true}return false};
-  const road=new Uint8Array(N),caminos=[],rutas=[];
+  const road=new Uint8Array(N),caminos=[],rutas=[],caminosInfo=[];
   const astar=(a,b,modo)=>{const g=new Float32Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),cl=new Uint8Array(N),h=new Heap();
     const bx=b%W,by=(b/W)|0,hf=i=>Math.hypot(i%W-bx,((i/W)|0)-by)*(modo==='mar'?1:.3);
     g[a]=0;h.push(a,hf(a));
@@ -246,7 +325,7 @@ function generar(P){
       if(g.includes(0)&&!nodos[0].gate){const near=g.filter(j=>j!==0&&!nodos[j].gate).sort((a,b)=>dist2(a,0)-dist2(b,0)).slice(0,2);
         for(const j of near)if(!edges.some(e=>(e[0]===0&&e[1]===j)||(e[0]===j&&e[1]===0)))edges.push([0,j])}
       edges.sort((a,b)=>dist2(a[0],a[1])-dist2(b[0],b[1]));
-      for(const [a,b] of edges){const p=astar(nodos[a].i,nodos[b].i,'tierra');if(p){caminos.push(p);for(const c of p)road[c]=1}}}
+      for(const [a,b] of edges){const p=astar(nodos[a].i,nodos[b].i,'tierra');if(p){caminos.push(p);caminosInfo.push({a:nodos[a],b:nodos[b]});for(const c of p)road[c]=1}}}
     return grupos};
 
   // puertas: caminos que entran y salen del mapa (escalas locales)
@@ -265,14 +344,15 @@ function generar(P){
   }
 
   // candidatos para asentamientos
-  const cand=[];let landN=0;
+  // el azar de cada candidato va por celda (no en secuencia): cambiar el agua o los ríos no reordena todos los pueblos
+  const cand=[];let landN=0;const hSem=xmur(P.seed+'|cand')()|0;
   for(let i=0;i<N;i++){if(!land(i))continue;landN++;const x=i%W,y=(i/W)|0;if(x<6||y<6||x>W-7||y>H-7||E[i]<.004||rioM[i])continue;
     let sl=0;for(let k=0;k<4;k++){const n=(y+DY[k])*W+x+DX[k];sl=Math.max(sl,Math.abs(E[n]-E[i]))}
     let s=1-sl*28-Math.max(0,E[i]-.42)*2.6-Math.abs(T[i]-.56)*1.4-Math.abs(M[i]-.62)*.5;
     const riv=adj(i,n=>isR[n]||rioM[n]),port=adj(i,n=>ocean[n]),lk2=adj(i,n=>lake[n]);
     if(riv)s+=.32+.1*Math.log(1+acc[i]/thr);if(port)s+=.45;if(lk2)s+=.3;
     const b=B[i];if(b===0||b===12)s-=2;if(b===8||b===1)s-=.5;if(b===7)s-=.45;
-    s+=(rS()-.5)*.35;cand.push({i,s,riv,port,lk:lk2})}
+    s+=jit(i^hSem,.35);cand.push({i,s,riv,port,lk:lk2})}
   cand.sort((a,b)=>b.s-a.s);
   const towns=[];let minD=1;
   if(esc==='lugar'){
@@ -289,46 +369,112 @@ function generar(P){
         if(towns.some(t=>Math.hypot(t.x-x,t.y-y)<minD))continue;towns.push({...c,x,y})}
       minD*=.8}
   }
-  // tipos y población según la escala
+  // el lugar principal: bien puesto y hacia el centro del mapa, nunca pegado al borde
+  const margen=t=>Math.min(t.x/W,1-t.x/W,t.y/H,1-t.y/H);
+  if(esc!=='lugar'&&towns.length>1){let b=0,bs=-1e9;towns.forEach((t,k)=>{const s=t.s-1.1*Math.hypot(t.x/W-.5,(t.y/H-.5)*H/W)-(margen(t)<.1?1.5:0);if(s>bs){bs=s;b=k}});if(b)towns.unshift(towns.splice(b,1)[0])}
+  // tipos y población según la escala (rangos de la Guía del DM, iguales en todas las escalas)
   const nT=towns.length;
   towns.forEach((t,k)=>{const r=rS(),q=nT>1?k/(nT-1):0;
-    if(esc==='pais'){t.tipo=k===0?'Capital':q<.25?'Ciudad':'Pueblo';t.pob=k===0?Math.round((40000+r*60000)/1000)*1000:t.tipo==='Ciudad'?Math.round((6000+r*19000)/500)*500:Math.round((1000+r*5000)/100)*100}
-    else if(esc==='region'){t.tipo=k===0?'Ciudad':q<=.32?'Pueblo':'Aldea';t.pob=k===0?Math.round((6000+r*12000)/500)*500:t.tipo==='Pueblo'?Math.round((900+r*3200)/100)*100:Math.round((60+r*520)/10)*10}
-    else if(esc==='comarca'){t.tipo=k===0?'Aldea':q<=.4?'Caserío':'Granja';t.pob=k===0?Math.round((150+r*550)/10)*10:t.tipo==='Caserío'?Math.round(20+r*70):Math.round(4+r*10)}
+    if(esc==='pais'){t.tipo=k===0?'Capital':q<.25?'Ciudad':'Pueblo';t.pob=k===0?pobDe('Metrópoli',r):pobDe(t.tipo,r)}
+    else if(esc==='region'){t.tipo=k===0?'Ciudad':q<=.32?'Pueblo':'Aldea';t.pob=pobDe(t.tipo,r,k===0?.75:1)}
+    else if(esc==='comarca'){t.tipo=k===0?'Aldea':q<=.4?'Caserío':'Granja';t.pob=k===0?pobDe('Aldea',.3+r*.7):pobDe(t.tipo,r)}
     else{t.casas=4+P.pueblos*2;t.tipo=t.casas>24?'Aldea':'Caserío';t.pob=Math.round(t.casas*(4+r*2))}});
+  // «Acercar a este lugar»: el lugar principal hereda nombre, tipo y población del mapa grande
+  if(AN&&towns[0]&&esc!=='lugar'){const t=towns[0],tA=AN.tipo;
+    if(esc==='comarca'&&/^(Ciudad|Capital|Metrópoli|Pueblo)$/.test(tA)){t.tipo=tA==='Pueblo'?'Pueblo':'Ciudad';t.tipoTxt=tA==='Pueblo'?undefined:tA}
+    else if(esc==='comarca'&&/^(Caserío|Granja)$/.test(tA))t.tipo='Caserío';
+    else if(esc==='region'&&/^(Capital|Metrópoli)$/.test(tA))t.tipo='Capital';
+    if(AN.pob>0)t.pob=AN.pob}
 
   // reinos (escala país): crecen desde sus capitales; montañas y ríos frenan la expansión
   let estados=null;
-  const rN=rngOf(P.seed,'nombres'),nom=crearNombrador(rN);
+  const rN=rngOf(P.seed,'nombres'),nom=crearNombrador(P.seed,rN);
   let centros=towns.length?[towns[0]]:[];
   const kC=esc==='pais'?clamp(Math.round(nT/7),2,6):clamp(Math.round(nT/5),1,3);
+  const lejosDe=(cs,t)=>Math.min(...cs.map(c=>Math.hypot(c.x-t.x,c.y-t.y)));
   while(centros.length<kC&&centros.length<nT){let best=null,bd=-1;
-    for(const t of towns){if(centros.includes(t))continue;const d=Math.min(...centros.map(c=>Math.hypot(c.x-t.x,c.y-t.y)));if(d>bd){bd=d;best=t}}centros.push(best)}
-  if(esc==='pais'&&centros.length>1){
-    const st=new Int8Array(N).fill(-1),g=new Float32Array(N).fill(Infinity),clo=new Uint8Array(N),h=new Heap();
-    centros.forEach((c,j)=>{g[c.i]=0;st[c.i]=j;h.push(c.i,0)});
+    for(const t of towns){if(centros.includes(t))continue;const d=lejosDe(centros,t)*(margen(t)<.08?.55:1);if(d>bd){bd=d;best=t}}centros.push(best)}
+  const crecer=(cs)=>{const st=new Int8Array(N).fill(-1),g=new Float32Array(N).fill(Infinity),clo=new Uint8Array(N),h=new Heap();
+    cs.forEach((c,j)=>{g[c.i]=0;st[c.i]=j;h.push(c.i,0)});
     while(h.size){const c=h.pop();if(clo[c])continue;clo[c]=1;const x=c%W,y=(c/W)|0;
       for(let k=0;k<8;k++){const X=x+DX[k],Y=y+DY[k];if(X<0||Y<0||X>=W||Y>=H)continue;const n=Y*W+X;if(!land(n)||clo[n])continue;
         const ng=g[c]+(1+E[n]*10+(isR[n]?2:0))*DD[k];if(ng<g[n]){g[n]=ng;st[n]=st[c];h.push(n,ng)}}}
-    for(let i=0;i<N;i++)if(land(i)&&st[i]<0){let b=0,bd=1e9;centros.forEach((c,j)=>{const d=Math.hypot(c.x-i%W,c.y-((i/W)|0));if(d<bd){bd=d;b=j}});st[i]=b}
+    for(let i=0;i<N;i++)if(land(i)&&st[i]<0){let b=0,bd=1e9;cs.forEach((c,j)=>{const d=Math.hypot(c.x-i%W,c.y-((i/W)|0));if(d<bd){bd=d;b=j}});st[i]=b}
+    return st};
+  if(esc==='pais'&&centros.length>1){
+    let st=crecer(centros);
+    // la capital es un buen lugar cerca del centro de su reino, no un puerto en el borde del mapa
+    for(let it=0;it<3;it++){
+      const nuevos=centros.map((c,j)=>{let sx=0,sy=0,n=0;for(let i=0;i<N;i++)if(st[i]===j){sx+=i%W;sy+=(i/W)|0;n++}
+        if(!n)return c;sx/=n;sy/=n;const R=Math.max(8,Math.sqrt(n/Math.PI));let b=c,bs=-1e9;
+        for(const t of towns){if(st[t.i]!==j||(t!==c&&centros.includes(t)))continue;const sc=t.s-1.4*Math.hypot(t.x-sx,t.y-sy)/R-(margen(t)<.08?2:0);if(sc>bs){bs=sc;b=t}}return b});
+      if(nuevos.every((c,j)=>c===centros[j]))break;centros=nuevos;st=crecer(centros)}
     estados={st,lista:centros.map((c,j)=>({j,cap:c,celdas:0}))};
     for(let i=0;i<N;i++)if(st[i]>=0)estados.lista[st[i]].celdas++;
-    centros.forEach(c=>{if(c!==towns[0]){c.tipo='Capital';c.pob=Math.round((15000+rS()*30000)/1000)*1000}});
+    // la mayor ciudad es la capital del reino más grande
+    const orden=[...estados.lista].sort((a,b)=>b.celdas-a.celdas),mayor=orden[0],viejo=towns[0];
+    towns.splice(towns.indexOf(mayor.cap),1);towns.unshift(mayor.cap);
+    orden.forEach((e,k)=>{e.rango=orden.length>1?k/(orden.length-1):0;const c=e.cap;c.tipo='Capital';c.pob=e===mayor?pobDe('Metrópoli',.35+.65*rS()):pobDe('Capital',.25+.75*(1-e.rango)*(.7+.3*rS()))});
+    if(viejo!==mayor.cap&&!centros.includes(viejo)){viejo.tipo='Ciudad';viejo.pob=pobDe('Ciudad',.6+.4*rS())}
+    centros=[mayor.cap,...centros.filter(c=>c!==mayor.cap)];estados.lista.sort((a,b)=>(a===mayor?-1:b===mayor?1:0));
+    st=crecer(centros);estados.st=st;estados.lista.forEach((e,j)=>{e.j=j;e.celdas=0});for(let i=0;i<N;i++)if(st[i]>=0)estados.lista[st[i]].celdas++;
   }
+  // lenguas por zonas fijas de la semilla (no dependen de dónde caen los pueblos): retocar el terreno no cambia el idioma de cada zona
   const lenguas=[];const pool=AMB.lenguas||Object.keys(LENGUAS);
-  centros.forEach(c=>{let opts=pool.filter(p=>!lenguas.includes(p));
-    if(T[c.i]<.62)opts=opts.filter(p=>p!=='desertica');if(E[c.i]<.3)opts=opts.filter(p=>p!=='enana');
-    if(!opts.length)opts=pool.filter(p=>p!=='desertica'||T[c.i]>=.62);if(!opts.length)opts=pool;lenguas.push(pick(opts,rN))});
-  const culturaDe=(x,y)=>{if(estados){const s=estados.st[y*W+x];if(s>=0)return s}let b=0,bd=1e9;centros.forEach((c,j)=>{const d=Math.hypot(c.x-x,c.y-y);if(d<bd){bd=d;b=j}});return b};
-  const lenguaEn=(x,y)=>LG(lenguas[centros.length?culturaDe(x,y):0]||pool[0]);
-  for(const t of towns){t.cult=culturaDe(t.x,t.y);t.nombre=nom(LG(lenguas[t.cult]));t.lengua=LG(lenguas[t.cult]).n}
-  const nomEn=(x,y)=>nom(lenguaEn(x,y));
-  if(estados){const mayor=[...estados.lista].sort((a,b)=>b.celdas-a.celdas)[0];
-    const pre=nord?[['Alto Reino de ','Reino de '],['Jarlazgo de ','Reino de ','Tierras del Jarl de ','Clan de ']]:apoc?[['Dominio de ','Imperio Caído de '],['Bastión de ','Feudo de ','Horda de ','Tierras del Señor de la Guerra de ','Hermandad de ']]:steam?[['Imperio de ','Gran Compañía de '],['República de ','Ducado de ','Consorcio de ','Compañía de ','Protectorado de ','Liga de ']]:[['Imperio de ','Reino de '],['Reino de ','Principado de ','Ducado de ','Marca de ','Señorío de ','Condado de ']];
-    for(const e of estados.lista){e.nombre=(e===mayor?pick(pre[0],rN):pick(pre[1],rN))+e.cap.nombre}}
+  const rZ=rngOf(P.seed,'culturas'),zonasC=Array.from({length:esc==='pais'?5:esc==='region'?3:2},()=>({x:(.1+.8*rZ())*W,y:(.1+.8*rZ())*H}));
+  const zonaDe=(x,y)=>{let b=0,bd=1e9;zonasC.forEach((c,j)=>{const d=Math.hypot(c.x-x,c.y-y);if(d<bd){bd=d;b=j}});return b};
+  const zAncla=AN&&towns[0]&&(LENGUAS[AN.lengua]||LENGUAS_EXTRA[AN.lengua])?zonaDe(towns[0].x,towns[0].y):-1;
+  zonasC.forEach((c,j)=>{if(j===zAncla){lenguas.push(AN.lengua);return}
+    const ci=Math.floor(c.y)*W+Math.floor(c.x);let opts=pool.filter(p=>!lenguas.includes(p));
+    if(T[ci]<.62)opts=opts.filter(p=>p!=='desertica');if(Math.max(0,E[ci])<.3&&P.mont<60)opts=opts.filter(p=>p!=='enana');
+    if(!opts.length)opts=pool.filter(p=>p!=='desertica'||T[ci]>=.62);if(!opts.length)opts=pool;lenguas.push(hpick(opts,P.seed,esc+'|lengua|'+j))});
+  // en el país, cada reino habla la lengua de la zona de su capital
+  const culturaDe=(x,y)=>{if(estados){const s=estados.st[y*W+x];if(s>=0){const c=estados.lista[s].cap;return zonaDe(c.x,c.y)}}return zonaDe(x,y)};
+  const lenguaK=(x,y)=>lenguas[culturaDe(x,y)]||pool[0];
+  const lenguaEn=(x,y)=>LG(lenguaK(x,y));
+  // con ancla, el lugar principal se llama como en el mapa grande (se reserva primero para que nadie más lo use)
+  for(const t of towns){t.cult=culturaDe(t.x,t.y);const lk=lenguaK(t.x,t.y);t.lenguaK=lk;t.lengua=LG(lk).n;
+    t.nombre=t===towns[0]&&AN?AN.nombre:nom(LG(lk),esc+'|t|'+zona(t.x,t.y))}
+  const nomEn=(x,y,clave)=>nom(lenguaEn(x,y),esc+'|'+clave+'|'+zona(x,y));
+  if(estados){const mayor=estados.lista[0];
+    const pre=nord?[['Alto Reino de ','Reino de '],['Reino de ','Jarlazgo de ','Tierras del Jarl de ','Clan de ']]:apoc?[['Dominio de ','Imperio Caído de '],['Bastión de ','Feudo de ','Hermandad de ','Horda de ','Tierras del Señor de la Guerra de ']]:steam?[['Imperio de ','Gran Compañía de '],['República de ','Ducado de ','Liga de ','Consorcio de ','Compañía de ','Protectorado de ']]:[['Imperio de ','Reino de '],['Reino de ','Principado de ','Ducado de ','Condado de ','Marca de ','Señorío de ']];
+    // el título va con el tamaño: los reinos grandes son Reino o Principado; los pequeños, Marca o Señorío
+    for(const e of estados.lista){const cl0='reino|'+zona(e.cap.x,e.cap.y);
+      if(e===mayor){e.nombre=(AN&&AN.reino&&esc==='pais'?'':hpick(pre[0],P.seed,cl0))+e.cap.nombre;continue}
+      const l=pre[1],k=clamp(Math.round(e.rango*(l.length-1)+(rngOf(P.seed,cl0)()-.5)*2),0,l.length-1);e.nombre=l[k]+e.cap.nombre}
+    // vecinos y relaciones entre reinos (material para el DM)
+    const fr=new Map();for(let i=0;i<N;i++){const a=estados.st[i];if(a<0)continue;for(const n of[i+1,i+W]){if(n>=N||(n===i+1&&(i+1)%W===0))continue;const b=estados.st[n];if(b>=0&&b!==a){const k=a<b?a+','+b:b+','+a;fr.set(k,(fr.get(k)||0)+1)}}}
+    const REL=['alianza','rivalidad','tregua frágil','comercio','disputa fronteriza','guerra abierta','matrimonio entre casas','desconfianza'];
+    estados.lista.forEach(e=>{e.rel=[]});
+    for(const [k,n] of fr){if(n<4)continue;const [a,b]=k.split(',').map(Number),ea=estados.lista[a],eb=estados.lista[b];
+      let tipo=hpick(REL,P.seed,'rel|'+ea.cap.nombre+'|'+eb.cap.nombre);
+      if(tipo==='alianza'&&Math.abs(ea.celdas-eb.celdas)>Math.max(ea.celdas,eb.celdas)*.6)tipo='vasallaje';
+      ea.rel.push({con:eb,tipo});eb.rel.push({con:ea,tipo})}}
 
-  // red de caminos
+  // red de caminos: camino real entre los lugares importantes, senderos hacia los pequeños
   if(esc!=='lugar')unir(esc==='comarca'?[...towns,...gates]:towns);
+  const importante=n=>n&&(n.gate||n.salida||n===towns[0]||/^(Capital|Ciudad|Pueblo)$/.test(n.tipo)||(esc==='comarca'&&n.tipo==='Aldea'));
+  // atajos: si por la red hay que dar un rodeo de más del doble, se abre un camino directo (como mucho 4)
+  if(esc!=='lugar'&&towns.length>2){const kmR=(o)=>{const g=new Float32Array(N).fill(Infinity),h=new Heap();g[o]=0;h.push(o,0);
+      while(h.size){const c=h.pop(),x=c%W,y=(c/W)|0;for(let k=0;k<8;k++){const X=x+DX[k],Y=y+DY[k];if(X<0||Y<0||X>=W||Y>=H)continue;const n=Y*W+X;if(!road[n])continue;const ng=g[c]+DD[k];if(ng<g[n]){g[n]=ng;h.push(n,ng)}}}return g};
+    const pares=[];for(let a=0;a<towns.length;a++){const g=kmR(towns[a].i);for(let b=a+1;b<towns.length;b++){const ta=towns[a],tb=towns[b];if(L.id[ta.i]!==L.id[tb.i])continue;const d=Math.hypot(ta.x-tb.x,ta.y-tb.y);if(d>W*.3)continue;const rd=g[tb.i];if(rd>d*2.1)pares.push({a:ta,b:tb,d,rd,q:rd/d})}}
+    pares.sort((p,q)=>q.q-p.q);let hechos=0;
+    for(const pr of pares){if(hechos>=4)break;const p=astar(pr.a.i,pr.b.i,'tierra');if(!p)continue;let l=0;for(let j=1;j<p.length;j++)l+=Math.hypot(p[j]%W-p[j-1]%W,((p[j]/W)|0)-((p[j-1]/W)|0));
+      if(l>pr.rd*.65)continue;caminos.push(p);caminosInfo.push({a:pr.a,b:pr.b});for(const c of p)road[c]=1;hechos++}}
+  // en región y país, los caminos también salen del mapa hacia las tierras vecinas
+  const salidas=[];
+  if(esc==='region'||esc==='pais'){
+    const grandes=towns.filter(t=>t.tipo!=='Aldea'),LADOS=[['oeste',i=>i%W===0],['este',i=>i%W===W-1],['norte',i=>((i/W)|0)===0],['sur',i=>((i/W)|0)===H-1]];
+    const cand2=[];
+    for(const [lado,fn] of LADOS){let b=-1,bs=1e9,bt=null;
+      for(let i=0;i<N;i++){if(!fn(i)||!land(i)||lake[i]||rioM[i])continue;const x=i%W,y=(i/W)|0;
+        for(const t of grandes){if(L.id[t.i]!==L.id[i])continue;const d=Math.hypot(t.x-x,t.y-y)+E[i]*40;if(d<bs){bs=d;b=i;bt=t}}}
+      if(b>=0)cand2.push({lado,i:b,d:bs,t:bt})}
+    cand2.sort((a,b)=>a.d-b.d);
+    const nS=esc==='pais'?3:2+(hpick([0,1],P.seed,'salidas'));
+    for(const c of cand2.slice(0,nS)){if(c.d>W*.42)continue;const p=astar(c.i,c.t.i,'tierra');if(!p)continue;p.reverse();
+      const nodo={i:c.i,x:c.i%W,y:(c.i/W)|0,salida:c.lado};caminos.push(p);caminosInfo.push({a:c.t,b:nodo,salida:c.lado});for(const q of p)road[q]=1;salidas.push({...nodo,desde:c.t})}}
+  const caminosTipo=caminosInfo.map(ci=>importante(ci.a)&&importante(ci.b)?'real':'sendero');
   if(esc==='pais'||esc==='region'){
     const grupos=new Map();towns.forEach((t,j)=>{const g=L.id[t.i];if(!grupos.has(g))grupos.set(g,[]);grupos.get(g).push(j)});
     const puertos=[];for(const g of grupos.values()){const pj=g.find(j=>towns[j].port);if(pj!==undefined)puertos.push(pj)}
@@ -340,7 +486,18 @@ function generar(P){
         inT.add(best[1]);const sa=mar(best[0]),sb=mar(best[1]);
         if(sa>=0&&sb>=0){const p=astar(sa,sb,'mar');if(p)rutas.push([towns[best[0]].i,...p,towns[best[1]].i])}}}
   }
-  const caminosPx=caminos.map(p=>chaikin(p.map(i=>({x:px(i)+jit(i+5,SX*.4),y:py(i)+jit(i+9,SY*.4),w:1})),3));
+  // distancias por el camino desde el lugar principal (en días u horas a pie)
+  const kmCel=P.km/W;
+  if(towns.length&&esc!=='lugar'){const g=new Float32Array(N).fill(Infinity),h=new Heap(),o=towns[0].i;g[o]=0;h.push(o,0);
+    while(h.size){const c=h.pop(),x=c%W,y=(c/W)|0;for(let k=0;k<8;k++){const X=x+DX[k],Y=y+DY[k];if(X<0||Y<0||X>=W||Y>=H)continue;const n=Y*W+X;if(!road[n])continue;const ng=g[c]+DD[k]*kmCel;if(ng<g[n]){g[n]=ng;h.push(n,ng)}}}
+    for(const t of towns){if(t===towns[0])continue;const recta=Math.hypot(t.x-towns[0].x,t.y-towns[0].y)*kmCel;
+      if(Number.isFinite(g[t.i])){t.km=g[t.i];t.viaje='a '+fmtViaje(t.km)+' de '+towns[0].nombre+' por el camino'}
+      else{t.km=recta*1.3;t.viaje=(L.id[t.i]!==L.id[towns[0].i]?'a '+fmtViaje(recta)+' de '+towns[0].nombre+' por mar':'a '+fmtViaje(recta*1.3)+' de '+towns[0].nombre+' campo a través')}}
+    for(const s0 of salidas)s0.km=Number.isFinite(g[s0.i])?g[s0.i]:0}
+  // los caminos que llegan al borde siguen fuera del mapa (no se cortan en seco)
+  const caminosPx=caminos.map((p,k)=>{const q=chaikin(p.map(i=>({x:px(i)+jit(i+5,SX*.4),y:py(i)+jit(i+9,SY*.4),w:1})),3);const ci=caminosInfo[k];
+    if(ci&&(ci.salida||(ci.b&&ci.b.gate)||(ci.a&&ci.a.gate))&&q.length>3){const fin=ci.a&&ci.a.gate?0:q.length-1,a=q[fin],b=q[fin?fin-3:3],l=Math.hypot(a.x-b.x,a.y-b.y)||1,e={x:a.x+(a.x-b.x)/l*40,y:a.y+(a.y-b.y)/l*40,w:1};if(fin)q.push(e);else q.unshift(e)}
+    return q});
   const roadPx=esc==='pais'?1.6:Math.max(2.2,5/mpp);
 
   // puentes donde un camino cruza un río
@@ -360,12 +517,13 @@ function generar(P){
     const celda=(X,Y)=>{const x=Math.floor(X/SX),y=Math.floor(Y/SY);return(x<1||y<1||x>=W-1||y>=H-1)?-1:y*W+x};
     const seco=(X,Y,conCamino)=>{const i=celda(X,Y);return i>=0&&E[i]>.002&&!rioM[i]&&!lake[i]&&!ocean[i]&&(conCamino||!road[i])};
     const choca=(X,Y,r)=>casas.some(c=>Math.hypot(c.x-X,c.y-Y)<r+c.r)||campos.some(c=>Math.hypot(c.x-X,c.y-Y)<r+c.r*.55);
-    const dimCasa=(k=1)=>{const w2=Math.max(3.4,(9+rS()*6)/mpp)*k,h2=Math.max(2.6,(6+rS()*3)/mpp)*k;return{w:w2,h:h2,r:Math.max(w2,h2)*.62+Math.max(1,2/mpp)}};
+    const dimCasa=(k=1)=>{const w2=Math.max(4.6,(9+rS()*6)/mpp)*k,h2=Math.max(3.3,(6+rS()*3)/mpp)*k;return{w:w2,h:h2,r:Math.max(w2,h2)*.62+Math.max(1,2/mpp)}};
     const poner=(X,Y,ang,tipo,k)=>{const d=dimCasa(k);if(!seco(X,Y,false)||!seco(X+Math.cos(ang)*d.w/2,Y+Math.sin(ang)*d.w/2,false)||choca(X,Y,d.r))return null;const c={x:X,y:Y,ang,...d,tipo};casas.push(c);return c};
     for(const t of towns){
       const X0=px(t.i),Y0=py(t.i);
-      const n=esc==='lugar'?t.casas:t.tipo==='Aldea'?clamp(Math.round(t.pob/6),6,40):t.tipo==='Caserío'?clamp(Math.round(t.pob/6),3,12):2;
-      const R=Math.max(8,Math.sqrt(n)*30/mpp);t.R=R;
+      const n=esc==='lugar'?t.casas:t.tipo==='Ciudad'?130:t.tipo==='Pueblo'?clamp(Math.round(t.pob/30),40,95):t.tipo==='Aldea'?clamp(Math.round(t.pob/6),6,40):t.tipo==='Caserío'?clamp(Math.round(t.pob/6),3,12):2;
+      const R=Math.max(8,Math.sqrt(n)*(t.tipo==='Ciudad'?22:30)/mpp);t.R=R;
+      if(esc==='comarca'&&n>=6)t.casco={x:X0,y:Y0,R:R*1.05,muralla:t.tipo==='Ciudad'};
       let hechas=0;
       if(esc==='lugar'&&caminosPx.length){
         const pts=caminosPx[0];const paso=Math.max(4,14/mpp);let acu=0,lado=1;
@@ -398,7 +556,7 @@ function generar(P){
       if(best>=0){const c=poner(px(best),py(best),rS()*Math.PI,'molino',1.4);if(c)especiales.push({tipo:'Molino',nombre:(steam?'Molino de vapor de ':'Molino de ')+t0n.nombre,x:c.x,y:c.y,rasgos:'a orillas del río'})}}
     if(esc==='comarca'&&gates.length&&caminosPx.length){const pts=caminosPx[0],p=pts[Math.floor(pts.length*.3)];
       for(let k=0;k<12;k++){const a=rS()*Math.PI*2,c=poner(p.x+Math.cos(a)*(roadPx+5),p.y+Math.sin(a)*(roadPx+5),rS()*Math.PI,'posada',1.5);
-        if(c){especiales.push({tipo:nord?'Salón':apoc?'Refugio':steam?'Taberna':'Posada',nombre:steam?'Taberna '+pick(TABERNAS,rN):nord?'Salón '+pick(['del Camino','del Jarl','del Cuervo','del Oso','de la Loba'],rN):apoc?'Refugio '+pick(['del Camino','de la Ceniza','del Último Fuego','de la Loba'],rN):'Posada '+pick(['del Camino','de la Encrucijada','del Cuervo','del Jabalí','de la Loba'],rN),x:c.x,y:c.y,rasgos:'en el camino real'});break}}}
+        if(c){especiales.push({tipo:nord?'Salón':apoc?'Refugio':steam?'Taberna':'Posada',nombre:steam?'Taberna '+hpick(TABERNAS,P.seed,'posada'):nord?'Salón '+hpick(['del Camino','del Jarl','del Cuervo','del Oso','de la Loba'],P.seed,'posada'):apoc?'Refugio '+hpick(['del Camino','de la Ceniza','del Último Fuego','de la Loba'],P.seed,'posada'):'Posada '+hpick(['del Camino','del Cuervo','del Jabalí','de la Loba','del Caminante','de la Herradura'],P.seed,'posada'),x:c.x,y:c.y,rasgos:'en el camino real'});break}}}
   }
 
   // ruinas y lugares olvidados
@@ -410,8 +568,15 @@ function generar(P){
   const rc=cand.filter(c=>E[c.i]>.03&&!road[c.i]).map(c=>({...c,r:rS()+(B[c.i]===5||B[c.i]===2||E[c.i]>.3?.4:0)})).sort((a,b)=>b.r-a.r);
   for(const c of rc){if(ruinas.length>=nR)break;const x=c.i%W,y=(c.i/W)|0;
     if(towns.some(t=>Math.hypot(t.x-x,t.y-y)<md*.9)||ruinas.some(t=>Math.hypot(t.x-x,t.y-y)<md*1.5)||casas.some(h=>Math.hypot(h.x-px(c.i),h.y-py(c.i))<30))continue;
-    const base=nomEn(x,y),tipo=pick(tiposR,rS);
-    ruinas.push({i:c.i,x,y,tipo,nombre:NOMR[tipo]+base})}
+    const tipo=hpick(tiposR,P.seed,esc+'|ruina|'+zona(x,y)),base=nomEn(x,y,'ruina');
+    const cerca=[...towns].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+    ruinas.push({i:c.i,x,y,tipo,nombre:NOMR[tipo]+base,viaje:cerca?'a '+fmtViaje(Math.hypot(cerca.x-x,cerca.y-y)*kmCel*1.3)+' de '+cerca.nombre+', campo a través':''})}
+
+  // pasos de montaña: donde un camino cruza la sierra (región y país)
+  if(esc==='region'||esc==='pais'){const pasos=[];
+    caminos.forEach((p,k)=>{let b=-1,be=.33;for(const c of p)if(E[c]>be){be=E[c];b=c}if(b<0)return;const x=b%W,y=(b/W)|0;
+      if(pasos.some(q=>Math.hypot(q.x-x,q.y-y)<30)||towns.some(t=>Math.hypot(t.x-x,t.y-y)<10))return;pasos.push({x,y,i:b,k})});
+    pasos.sort((a,b)=>E[b.i]-E[a.i]).slice(0,2).forEach(q=>{const nm='Paso de '+nomEn(q.x,q.y,'paso');especiales.push({tipo:'Paso de montaña',nombre:nm,x:px(q.i),y:py(q.i),i:q.i,rasgos:caminosTipo[q.k]==='real'?'el camino real cruza la sierra':'un sendero cruza la sierra',pasoMonte:true})})}
 
   // rasgos geográficos con nombre
   const rasgos=[];
@@ -420,45 +585,64 @@ function generar(P){
   const dist=new Float32Array(N);for(let i=0;i<N;i++)dist[i]=land(i)?0:1e6;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(x>0)dist[i]=Math.min(dist[i],dist[i-1]+1);if(y>0){dist[i]=Math.min(dist[i],dist[i-W]+1);if(x>0)dist[i]=Math.min(dist[i],dist[i-W-1]+1.414);if(x<W-1)dist[i]=Math.min(dist[i],dist[i-W+1]+1.414)}}
   for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;if(x<W-1)dist[i]=Math.min(dist[i],dist[i+1]+1);if(y<H-1){dist[i]=Math.min(dist[i],dist[i+W]+1);if(x<W-1)dist[i]=Math.min(dist[i],dist[i+W+1]+1.414);if(x>0)dist[i]=Math.min(dist[i],dist[i+W-1]+1.414)}}
+  const cx=i=>i%W,cy=i=>(i/W)|0;
   {let b=-1,bd=0;for(let i=0;i<N;i++){const x=i%W,y=(i/W)|0;if(ocean[i]&&dist[i]>bd&&x>30&&x<W-30&&y>20&&y<H-20){bd=dist[i];b=i}}
-    if(b>=0&&bd>8){const pre=nord&&local?'Fiordo de ':apoc?(local?'Aguas Negras de ':'Mar Muerto de '):esc==='lugar'?'Ensenada de ':esc==='comarca'?'Bahía de ':P.forma==='archi'?'Mar de las Islas de ':esc==='pais'?'Océano de ':'Mar de ';rasgos.push({tipo:'mar',i:b,txt:pre+nomEn(b%W,(b/W)|0),k:'mar'})}}
-  grupoCeldas(i=>lake[i]===1,22).slice(0,2).forEach(c=>{const i=centroDe(c);rasgos.push({tipo:'lago',i,txt:(apoc?(c.length>500?'Lago Muerto de ':'Charca Negra de '):local?(c.length>500?'Lago ':'Laguna de '):(c.length>500?'Mar interior de ':'Lago '))+nomEn(i%W,(i/W)|0),k:'agua'})});
+    if(b>=0&&bd>8){const pre=nord&&local?'Fiordo de ':apoc?(local?'Aguas Negras de ':'Mar Muerto de '):esc==='lugar'?'Ensenada de ':esc==='comarca'?'Bahía de ':P.forma==='archi'?'Mar de las Islas de ':esc==='pais'?'Océano de ':'Mar de ';rasgos.push({tipo:'mar',i:b,txt:pre+nomEn(cx(b),cy(b),'mar'),k:'mar'})}}
+  // lagos: «Mar interior» solo para los enormes (más de 2500 km²); en la comarca, laguna si es pequeño
+  grupoCeldas(i=>lake[i]===1,22).slice(0,2).forEach(c=>{const i=centroDe(c),km2=c.length*cellA,base=nomEn(cx(i),cy(i),'lago');
+    const txt=apoc?(km2>2500?'Mar Muerto de ':km2>(local?.3:30)?'Lago Muerto de ':'Charca Negra de ')+base:km2>2500?'Mar interior de '+base:km2<(local?.3:15)?'Laguna de '+base:'Lago '+base;
+    rasgos.push({tipo:'lago',i,txt,k:'agua',km2})});
   const preM=steam?(local?['Lomas del Carbón de ','Peñas de ','Cerro del Hierro de ']:['Montes del Hierro de ','Sierra del Carbón de ','Cordillera de ']):apoc?(local?['Lomas Quemadas de ','Peñas Rotas de ']:['Cumbres Rotas de ','Montes Quemados de ','Picos de Ceniza de ']):nord?(local?['Lomas de ','Peñas de ','Altos de ']:['Montes ','Cumbres de ','Picos Helados de ','Cordillera de ']):esc==='lugar'?['Cerro ','Loma de ','Peñas de ']:esc==='comarca'?['Lomas de ','Peñas de ','Altos de ']:['Montes ','Picos de ','Cordillera de ','Sierra de '];
-  grupoCeldas(i=>E[i]>.36,30).slice(0,esc==='pais'?3:2).forEach(c=>{const i=centroDe(c);rasgos.push({tipo:'montes',i,txt:pick(preM,rN)+nomEn(i%W,(i/W)|0),k:'monte'})});
+  grupoCeldas(i=>E[i]>.36,30).slice(0,esc==='pais'?3:2).forEach(c=>{const i=centroDe(c);rasgos.push({tipo:'montes',i,txt:hpick(preM,P.seed,esc+'|montes|'+zona(cx(i),cy(i)))+nomEn(cx(i),cy(i),'montes'),k:'monte'})});
   const familias=apoc?[{f:b=>b===5||b===6,n:['Bosque Muerto de ','Arboleda Seca de '],min:110,max:2},{f:b=>b===2,n:['Pinares Secos de '],min:110,max:1},{f:b=>b===10||b===11,n:['Espesura Marchita de '],min:110,max:1},{f:b=>b===8,n:['Yermo de ','Páramo de Ceniza de '],min:60,max:1},{f:b=>b===7,n:['Ciénaga Pútrida de '],min:35,max:1},{f:b=>b===3||b===4||b===9,n:['Llanos Calcinados de ','Páramo de '],min:260,max:1}]
     :nord?[{f:b=>b===5||b===6,n:['Bosque de ','Fronda de '],min:110,max:2},{f:b=>b===2,n:['Taiga de ','Pinares de '],min:110,max:2},{f:b=>b===1,n:['Tundra de ','Brezales de '],min:80,max:1},{f:b=>b===0,n:['Glaciar de ','Hielos de '],min:60,max:1},{f:b=>b===7,n:['Turberas de '],min:35,max:1},{f:b=>b===3||b===4||b===9,n:['Páramos de ','Brezales de '],min:260,max:1}]
     :[{f:b=>b===5||b===6,n:local?['Bosque de ','Arboleda de ']:['Bosque de ','Fronda de '],min:110,max:2},{f:b=>b===2,n:['Taiga de ','Pinares de '],min:110,max:1},{f:b=>b===10||b===11,n:['Selva de ','Espesura de '],min:110,max:1},{f:b=>b===8,n:['Desierto de ','Arenas de '],min:60,max:1},{f:b=>b===7,n:['Ciénagas de ','Marjal de '],min:35,max:1},{f:b=>b===3||b===4||b===9,n:local?['Prado de ','Campos de ']:['Llanos de ','Praderas de '],min:260,max:1}];
-  for(const fa of familias)grupoCeldas(i=>land(i)&&fa.f(B[i]),fa.min).slice(0,fa.max).forEach(c=>{const i=centroDe(c);rasgos.push({tipo:'region',i,txt:pick(fa.n,rN)+nomEn(i%W,(i/W)|0),k:'region'})});
-  const riosN=[...rios].filter(r=>r.path.length>28).sort((a,b)=>b.mxA-a.mxA).slice(0,esc==='pais'?3:2);
-  riosN.forEach(r=>{const i=r.path[Math.floor(r.path.length*.45)];r.nombre='Río '+nomEn(i%W,(i/W)|0)});
-  if(puentes.length&&local){const pb=puentes[0];pb.nombre='Puente de '+(towns[0]?towns[0].nombre:nomEn(pb.cel%W,(pb.cel/W)|0));
+  for(const fa of familias)grupoCeldas(i=>land(i)&&fa.f(B[i]),fa.min).slice(0,fa.max).forEach(c=>{const i=centroDe(c);rasgos.push({tipo:'region',i,txt:hpick(fa.n,P.seed,esc+'|reg|'+zona(cx(i),cy(i)))+nomEn(cx(i),cy(i),'reg'),k:'region'})});
+  // ríos con nombre: el que entra por el valle primero; con ancla, el río del mapa grande conserva su nombre
+  const riosN=[...rios].filter(r=>r.path.length>28).sort((a,b)=>(b.entra?1e9:0)+b.mxA-(a.entra?1e9:0)-a.mxA).slice(0,esc==='pais'?3:2);
+  riosN.forEach((r,k)=>{const f=r.path[r.path.length-1];r.nombre=k===0&&AN&&AN.rio&&(r.entra||!valle)?AN.rio:'Río '+nomEn(cx(f),cy(f),'rio')});
+  if(puentes.length&&local){const pb=puentes[0];pb.nombre='Puente de '+(towns[0]?towns[0].nombre:nomEn(cx(pb.cel),cy(pb.cel),'puente'));
     especiales.unshift({tipo:'Puente',nombre:pb.nombre,x:(pb.x0+pb.x1)/2,y:(pb.y0+pb.y1)/2,rasgos:riosN[0]?'sobre el '+riosN[0].nombre:'sobre el río',puente:true})}
-  for(const t of towns){const rs=[];if(t===towns[0]&&esc!=='lugar')rs.push(esc==='pais'?'capital del '+(estados?estados.lista[0].nombre:'reino'):'capital');
-    else if(estados&&t.tipo==='Capital')rs.push('capital del '+estados.lista[estados.st[t.i]].nombre);
-    else if(estados)rs.push('en el '+estados.lista[estados.st[t.i]].nombre);
+  for(const t of towns){const rs=[];if(t===towns[0]&&esc!=='lugar')rs.push(esc==='pais'?'capital '+delDe(estados?estados.lista[0].nombre:'reino'):esc==='region'?(AN&&AN.reino?(/^(Capital|Metrópoli)$/.test(AN.tipo)?'capital '+delDe(AN.reino):enEl(AN.reino)):'capital'):'el lugar más grande de la comarca');
+    else if(estados&&t.tipo==='Capital')rs.push('capital '+delDe(estados.lista[estados.st[t.i]].nombre));
+    else if(estados)rs.push(enEl(estados.lista[estados.st[t.i]].nombre));
     if(t.port)rs.push('puerto');
     if(t.riv){const rn=riosN.find(r=>r.path.some(c=>Math.abs(c%W-t.x)<=2&&Math.abs(((c/W)|0)-t.y)<=2));rs.push(rn?'a orillas del '+rn.nombre:'junto a un río')}
-    if(t.lk){const lg=rasgos.filter(r=>r.tipo==='lago').sort((a,b)=>Math.hypot(a.i%W-t.x,((a.i/W)|0)-t.y)-Math.hypot(b.i%W-t.x,((b.i/W)|0)-t.y))[0];rs.push(lg?'junto a la '+lg.txt.replace(/^Laguna/,'laguna').replace(/^Lago /,'orilla del lago '):'junto a un lago')}
+    if(t.lk){const lg=rasgos.filter(r=>r.tipo==='lago').sort((a,b)=>Math.hypot(a.i%W-t.x,((a.i/W)|0)-t.y)-Math.hypot(b.i%W-t.x,((b.i/W)|0)-t.y))[0];
+      rs.push(lg?(/^Laguna|^Charca/.test(lg.txt)?'junto a la '+lg.txt[0].toLowerCase()+lg.txt.slice(1):/^Mar /.test(lg.txt)?'a orillas del '+lg.txt[0].toLowerCase()+lg.txt.slice(1):'a orillas del '+lg.txt.replace(/^Lago /,'lago ')):'junto a un lago')}
     if(esc==='lugar')rs.push(t.casas+' casas');
     rs.push(BIOMAS[B[t.i]]);rs.push('lengua '+t.lengua);t.rasgos=rs;
-    if(steam){t.tipoTxt=t.tipo==='Pueblo'&&E[t.i]>.3?'Villa minera':TIPO_STEAM[t.tipo]||t.tipo;const q=Math.round(t.pob*1.6);t.pob=q>1000?Math.round(q/50)*50:q>100?Math.round(q/10)*10:q}
-    if(apoc){t.tipoTxt=t===towns[0]&&esc!=='pais'?'Bastión':TIPO_APOC[t.tipo]||t.tipo;const q=Math.max(3,Math.round(t.pob*.25));t.pob=q>1000?Math.round(q/50)*50:q>100?Math.round(q/10)*10:q}}
-  const capital=towns[0];
+    if(steam){t.tipoTxt=t.tipo==='Pueblo'&&E[t.i]>.3?'Villa minera':TIPO_STEAM[t.tipo]||t.tipo;const q=Math.round(t.pob*1.6);t.pob=redondeaPob(q)}
+    if(apoc){t.tipoTxt=t===towns[0]&&esc!=='pais'?'Bastión':TIPO_APOC[t.tipo]||t.tipo;t.pob=redondeaPob(Math.max(3,Math.round(t.pob*.25)))}}
+  // el título nombra algo que está en el mapa (el reino mayor, la ciudad principal o el río del valle)
+  const capital=towns[0],base0=capital?capital.nombre:nomEn(W>>1,H>>1,'titulo'),tp=k=>hpick(k,P.seed,'titulo|'+esc);
   let titulo;
-  if(apoc){if(esc==='pais')titulo=pick(['Las Tierras Rotas de ','Los Yermos de ','Lo que queda de '],rN)+nomEn(W>>1,H>>1);
-    else if(esc==='region')titulo=capital?pick(['Dominio de ','Yermos de ','Tierras Rotas de ','Feudo de '],rN)+capital.nombre:'Tierras baldías';
-    else titulo=(valle&&riosN[0]?'Valle Muerto del '+riosN[0].nombre:'Restos de '+(capital?capital.nombre:nomEn(W>>1,H>>1)))}
-  else if(nord&&esc!=='comarca'){if(esc==='pais')titulo=pick(['Tierras del Norte de ','Los Reinos Helados de ','Los Fiordos de '],rN)+nomEn(W>>1,H>>1);
-    else titulo=capital?pick(['Jarlazgo de ','Tierras de ','Reino de '],rN)+capital.nombre:'Tierras heladas'}
-  else if(steam&&esc!=='comarca'){if(esc==='pais')titulo=pick(['El Imperio del Vapor de ','Las Tierras Industriales de ','La Confederación de '],rN)+nomEn(W>>1,H>>1);
-    else titulo=capital?pick(['Compañía de ','Distrito de ','Ducado de '],rN)+capital.nombre:'Tierras del vapor'}
-  else if(esc==='pais')titulo=(P.km>=800?pick(['Continente de ','Los Reinos de '],rN):pick(['Tierras de ','Los Reinos de '],rN))+nomEn(W>>1,H>>1);
-  else if(esc==='region')titulo=capital?pick(['Reino de ','Tierras de ','Marcas de ','Principado de ','Señorío de '],rN)+capital.nombre:'Tierras salvajes';
-  else if(esc==='comarca')titulo=(valle&&riosN[0]?'Valle del '+riosN[0].nombre:'Comarca de '+(capital?capital.nombre:nomEn(W>>1,H>>1)));
-  else titulo=puentes.length&&especiales[0]&&especiales[0].puente?especiales[0].nombre:'Paraje de '+(capital?capital.nombre:nomEn(W>>1,H>>1));
+  if(AN&&AN.reino&&esc==='region')titulo=AN.reino;
+  else if(apoc){if(esc==='pais')titulo=tp(['Las Tierras Rotas de ','Los Yermos de ','Lo que queda de '])+base0;
+    else if(esc==='region')titulo=capital?tp(['Dominio de ','Yermos de ','Tierras Rotas de ','Feudo de '])+base0:'Tierras baldías';
+    else titulo=(valle&&riosN[0]?'Valle Muerto del '+riosN[0].nombre:'Restos de '+base0)}
+  else if(nord&&esc!=='comarca'){if(esc==='pais')titulo=tp(['Tierras del Norte de ','Los Reinos Helados de ','Los Fiordos de '])+base0;
+    else titulo=capital?tp(['Jarlazgo de ','Tierras de ','Reino de '])+base0:'Tierras heladas'}
+  else if(steam&&esc!=='comarca'){if(esc==='pais')titulo=tp(['El Imperio del Vapor de ','Las Tierras Industriales de ','La Confederación de '])+base0;
+    else titulo=capital?tp(['Compañía de ','Distrito de ','Ducado de '])+base0:'Tierras del vapor'}
+  else if(esc==='pais')titulo=(P.forma==='isla'?tp(['Isla de ','Los Reinos de ']):P.km>=800?tp(['Los Reinos de ','Tierras de ']):tp(['Tierras de ','Los Reinos de ']))+base0;
+  else if(esc==='region')titulo=capital?tp(['Reino de ','Tierras de ','Marcas de ','Principado de ','Señorío de '])+base0:'Tierras salvajes';
+  else if(esc==='comarca')titulo=(valle&&riosN[0]?'Valle del '+riosN[0].nombre:'Comarca de '+base0);
+  else titulo=puentes.length&&especiales[0]&&especiales[0].puente?especiales[0].nombre:'Paraje de '+base0;
   if(estados)estados.lista.forEach(e=>{const cells=[];for(let i=0;i<N;i++)if(estados.st[i]===e.j)cells.push(i);e.centro=cells.length?centroDe(cells):e.cap.i});
-
-  return{P,amb,esc,local,mpp,rf,trazosR,E,T,M,B,GM,ocean,lake,acc,isR,rioM,rwC,thr,rios,accMax,anchoPx,towns,caminos,caminosPx,roadPx,puentes,rutas,ruinas,casas,campos,especiales,rasgos,riosN,titulo,dist,road,estados,ms:Math.round(performance.now()-t0)};
+  // ganchos de aventura (material para el DM; se pasan a la Historia como notas secretas)
+  for(const t of towns)t.gancho=ganchoDe('pueblo',t.nombre,P,{bio:B[t.i],otro:(towns.find(o=>o!==t&&o.tipo!=='Granja')||{}).nombre,rio:riosN[0]&&riosN[0].nombre,amb});
+  for(const r of ruinas)r.gancho=ganchoDe('ruina',r.nombre,P,{bio:B[r.i],otro:capital&&capital.nombre,amb});
+  // caminos con nombre y distancia (los reales, para la tabla)
+  const caminosN=[];
+  if(esc==='region'||esc==='pais')caminosInfo.forEach((ci,k)=>{if(caminosTipo[k]!=='real')return;const kmC=caminos[k].reduce((s,c,j)=>j?s+Math.hypot(c%W-caminos[k][j-1]%W,((c/W)|0)-((caminos[k][j-1]/W)|0))*kmCel:0,0);
+    const a=ci.a&&ci.a.nombre,b=ci.salida?'el '+ci.salida:ci.b&&ci.b.nombre;if(!a||!b)return;caminosN.push({nombre:ci.salida?'Camino de '+a+' hacia el '+ci.salida:'Camino de '+a+' a '+b,km:kmC,viaje:fmtViaje(kmC),salida:!!ci.salida})});
+  // posiciones en px (para resaltar en el mapa desde la tabla)
+  for(const t of towns){t.px=px(t.i);t.py=py(t.i)}for(const r of ruinas){r.px=px(r.i);r.py=py(r.i)}for(const r of rasgos){r.px=px(r.i);r.py=py(r.i)}
+  for(const r of riosN){const q=r.traza[Math.floor(r.traza.length*.45)]||{x:px(r.path[0]),y:py(r.path[0])};r.px=q.x;r.py=q.y}
+  if(estados)for(const e of estados.lista){e.px=px(e.centro);e.py=py(e.centro)}
+  let nAgua=0;for(let i=0;i<N;i++)if(ocean[i]||lake[i])nAgua++;
+  return{P,amb,esc,local,mpp,rf,trazosR,E,T,M,B,GM,ocean,lake,acc,isR,rioM,rwC,thr,rios,accMax,anchoPx,towns,caminos,caminosPx,caminosTipo,caminosN,salidas,roadPx,puentes,rutas,ruinas,casas,campos,especiales,rasgos,riosN,titulo,dist,road,estados,aguaReal:Math.round(nAgua/N*100),kmCel,ms:Math.round(performance.now()-t0)};
 }
 
 /* ---------- escena de encuentro (paraje, < 1 km): vista cenital a tamaño real ---------- */
@@ -519,13 +703,23 @@ function encuadrar(w,P){
   w.P=P;w.recorte={x:ox/CW,y:oy/CH,f:1/k};
   return w;
 }
-function generarEscena(P){
+// La posada se llama según lo que hay en la escena: «del Puente» solo junto a un puente, «del Vado» junto a un vado…
+function nombresPosada(tipo,nord,apoc){
+  const l=nord?['del Cuervo','del Lobo','del Hidromiel','del Oso','de la Runa','del Jarl']:apoc?['de la Ceniza','del Último Fuego','de los Huesos','del Cuervo']:['del Camino','del Cuervo','del Jabalí','de la Loba','del Caminante','de la Herradura'];
+  if(tipo==='puente'||tipo==='puente_roto')l.push(...(apoc?['del Puente','del Puente']:['del Puente','del Puente','del Pontón']));
+  else if(tipo==='vado')l.push('del Vado','del Vado','de las Piedras');
+  else if(tipo==='cruce')l.push(...(apoc?['del Cruce']:['de la Encrucijada','de la Encrucijada','de los Cuatro Vientos']));
+  else if(tipo==='orilla')l.push('del Barquero','del Barquero','de la Red');
+  return l}
+function generarEscena(P0){
+  // En una escena de 100–300 m, «Isla» no convierte el paraje en un islote: cuenta como tierra adentro (o costa si el lugar del mapa grande era un puerto)
+  const AN=leerAncla(P0.ancla),P={...P0,forma:P0.forma==='isla'?(AN&&AN.costa?'costa':'interior'):P0.forma};
   const t0=performance.now(),mpp=P.km*1000/CW,mt=v=>v/mpp;
-  const r=rngOf(P.seed,'escena'),rN=rngOf(P.seed,'nombres'),nom=crearNombrador(rN);
+  const r=rngOf(P.seed,'escena'),rN=rngOf(P.seed,'nombres'),nom=crearNombrador(P.seed,rN);
   const nz=perlin(r),nz2=perlin(r),nz3=perlin(r);
   const amb=ambDe(P),AMB=AMBIENTES[amb],nord=amb==='nordico',apoc=amb==='apocaliptico',steam=amb==='steampunk';
   const m=P.mont/100,cl=clamp(P.clima/100+AMB.dCl,-1.2,1.2),ll=clamp(P.lluvia/100+AMB.dLl,-1.2,1.2),ag=P.agua/100,gente=clamp((P.pueblos-3)/21,0,1);
-  const L=LG(pick((AMB.lenguas||Object.keys(LENGUAS)).filter(k=>(cl>.35||k!=='desertica')&&(m>.45||k!=='enana')),rN));
+  const L0=LG(pick((AMB.lenguas||Object.keys(LENGUAS)).filter(k=>(cl>.35||k!=='desertica')&&(m>.45||k!=='enana')),rN)),L=AN&&(LENGUAS[AN.lengua]||LENGUAS_EXTRA[AN.lengua])?LG(AN.lengua):L0;
   const dens=clamp(.5+.55*ll-.75*Math.max(0,cl-.35)-.35*m,.02,.95);
   let tipo=P.tipo&&TIPOS_ESCENA[P.tipo]?P.tipo:null;
   {const op=[['puente',P.rios>10?3:0],['vado',P.rios>10?2:0],['cruce',2],['claro',dens>.25?2.2:.3],['orilla',P.forma!=='isla'?.8+3*ag:0],['aldea',.4+2.6*gente],['ruinas',apoc?2.5:1.3],
@@ -756,7 +950,7 @@ function generarEscena(P){
     for(const mz of marismas)for(let k=0;k<12;k++){const a=r()*6.28,d=Math.sqrt(r());juncos.push({x:mz.x+Math.cos(a)*mz.rx*d,y:mz.y+Math.sin(a)*mz.ry*d,R:Math.max(3,mt(.7+r()*.6))})}}
   const matas=[];for(let t=0;t<Math.round(200+500*Math.max(.1,dn));t++){const x=r()*CW,y=r()*CH;if(seco(x,y,2)&&libreCam(x,y,2))matas.push({x,y,a:r()*Math.PI})}
   // nombres
-  const lugar=nom(L),nRio=rioP?(canal?'Estrecho de ':rioP.arroyo?'Arroyo ':'Río ')+nom(L):null,nLago=lago?'Lago '+nom(L):null;
+  const lugar=AN?AN.nombre:nom(L,'escena|lugar'),nRio=rioP?(AN&&AN.rio&&!canal&&!rioP.arroyo?AN.rio:(canal?'Estrecho de ':rioP.arroyo?'Arroyo ':'Río ')+nom(L,'escena|rio')):null,nLago=lago?'Lago '+nom(L,'escena|lago'):null;
   const especiales=[];
   if(pasoPrincipal)especiales.push({tipo:pasoPrincipal.tipo==='vado'?'Vado':'Puente',nombre:(pasoPrincipal.tipo==='vado'?'Vado de ':'Puente de ')+lugar,x:pasoPrincipal.x,y:pasoPrincipal.y,rasgos:(pasoPrincipal.tipo==='vado'?'paso de piedras':pasoPrincipal.tipo==='piedra'?'de piedra':pasoPrincipal.tipo==='hierro'?'de hierro remachado':'de madera')+(nRio?', sobre el '+nRio:''),paso:true});
   if(tipo==='cruce'&&steam)especiales.push({tipo:'Paso a nivel',nombre:'Paso a nivel de '+lugar,x:X.x,y:X.y,rasgos:'el camino cruza la vía del tren; poste con indicaciones',paso:true});
@@ -766,10 +960,10 @@ function generarEscena(P){
   if(pasoPrincipal&&pasoPrincipal.roto)especiales[0]={...especiales[0],tipo:'Puente roto',nombre:'Puente roto de '+lugar,rasgos:'el tramo central se derrumbó'+(nRio?'; cruzaba el '+nRio:'')};
   if(tipo==='emboscada'){const c=extras.find(e=>e.tipo==='carrovolcado');especiales.push({tipo:'Paso',nombre:'Paso de '+lugar,x:c.x,y:c.y,rasgos:'camino estrecho entre árboles; un árbol caído y un carro volcado cortan el paso',paso:true})}
   if(entrada)especiales.push(steam?{tipo:'Mina',nombre:'Mina de '+lugar,x:entrada.x,y:entrada.y,rasgos:'bocamina con raíles y vagonetas que entran en el peñasco',paso:true}:{tipo:'Mazmorra',nombre:(nord?'Túmulo de ':apoc?'Búnker de ':'Puerta de ')+lugar,x:entrada.x,y:entrada.y,rasgos:'escaleras de piedra que bajan bajo el peñasco',paso:true});
-  if(recinto){especiales.push({tipo:'Cementerio',nombre:'Cementerio de '+lugar,x:recinto.x,y:recinto.y,rasgos:'tapia de piedra'+(extras.some(e=>e.tipo==='mausoleo')?', tumbas y un mausoleo':' y tumbas'),paso:true});const mz=extras.find(e=>e.tipo==='mausoleo');if(mz){mz.nombre='Cripta de los '+nom(L);especiales.push({tipo:'Cripta',nombre:mz.nombre,x:mz.x,y:mz.y,rasgos:'mausoleo de piedra'})}}
-  if(granjaCasa){granjaCasa.nombre='Granja de '+lugar;especiales.push({tipo:'Granja',nombre:granjaCasa.nombre,x:granjaCasa.x,y:granjaCasa.y,rasgos:campos.length+' campos cercados'+(granero?', granero':'')+(cercas.some(c=>c.corral)?' y corral':'')})}
+  if(recinto){especiales.push({tipo:'Cementerio',nombre:'Cementerio de '+lugar,x:recinto.x,y:recinto.y,rasgos:'tapia de piedra'+(extras.some(e=>e.tipo==='mausoleo')?', tumbas y un mausoleo':' y tumbas'),paso:true});const mz=extras.find(e=>e.tipo==='mausoleo');if(mz){mz.nombre='Cripta de los '+nom(L,'escena|cripta');especiales.push({tipo:'Cripta',nombre:mz.nombre,x:mz.x,y:mz.y,rasgos:'mausoleo de piedra'})}}
+  if(granjaCasa){granjaCasa.nombre='Granja de '+lugar;especiales.push({tipo:'Granja',nombre:granjaCasa.nombre,x:granjaCasa.x,y:granjaCasa.y,rasgos:(campos.length===1?'un campo cercado':campos.length+' campos cercados')+(granero?', granero':'')+(cercas.some(c=>c.corral)?' y corral':'')})}
   if(muelle)especiales.push({tipo:'Muelle',nombre:'Muelle de '+lugar,x:muelle.x+Math.cos(muelle.ang)*muelle.largo/2,y:muelle.y+Math.sin(muelle.ang)*muelle.largo/2,rasgos:'muelle de madera con barcas'+(nLago?', en el '+nLago:'')});
-  for(const b of edif){if(b.tipo==='posada'){b.nombre=steam?'Taberna '+pick(TABERNAS,rN):(nord?'Salón ':apoc?'Refugio ':'Posada ')+pick(nord?['del Cuervo','del Lobo','del Hidromiel','del Oso','de la Runa','del Jarl','del Barquero']:apoc?['del Puente','de la Ceniza','del Último Fuego','de los Huesos','del Cuervo']:['del Puente','del Vado','del Camino','del Cuervo','del Jabalí','de la Loba','del Barquero','de la Encrucijada'],rN);especiales.push({tipo:steam?'Taberna':nord?'Salón':apoc?'Refugio':'Posada',nombre:b.nombre,x:b.x,y:b.y,rasgos:'junto al camino'})}
+  for(const b of edif){if(b.tipo==='posada'){b.nombre=steam?'Taberna '+hpick(TABERNAS,P.seed,'posada'):(nord?'Salón ':apoc?'Refugio ':'Posada ')+hpick(nombresPosada(tipo,nord,apoc),P.seed,'posada');especiales.push({tipo:steam?'Taberna':nord?'Salón':apoc?'Refugio':'Posada',nombre:b.nombre,x:b.x,y:b.y,rasgos:'junto al camino'})}
     else if(b.tipo==='molino'){b.nombre=(steam?'Molino de vapor de ':'Molino de ')+lugar;especiales.push({tipo:'Molino',nombre:b.nombre,x:b.x,y:b.y,rasgos:'rueda en el río'})}
     else if(b.tipo==='caseta'){b.nombre='Caseta del portazgo';especiales.push({tipo:'Portazgo',nombre:b.nombre,x:b.x,y:b.y,rasgos:'cobra el paso del puente'})}
     else if(b.tipo==='capilla'){b.nombre=(nord?'Hof de ':'Capilla de ')+lugar;especiales.push({tipo:nord?'Hof':'Capilla',nombre:b.nombre,x:b.x,y:b.y,rasgos:nord?'templo de madera junto a la plaza':'junto a la plaza'})}
@@ -778,8 +972,8 @@ function generarEscena(P){
     else if(b.tipo==='cabaña'){b.nombre='Cabaña del leñador';especiales.push({tipo:'Cabaña',nombre:b.nombre,x:b.x,y:b.y,rasgos:'al borde del claro'})}}
   const nCasas=edif.filter(b=>b.tipo==='casa').length;
   const techo=steam?'pizarra':nord?'turba':cl<-.35?'pizarra':(cl>.4&&ll<0)?'adobe':r()<.55?'teja':'paja';
-  const towns=(nCasas>=2||plaza)&&tipo!=='granja'?[{nombre:lugar,tipo:nCasas>=10?'Aldea':'Caserío',tipoTxt:apoc?'Asentamiento en ruinas':undefined,pob:apoc?Math.max(2,Math.round(nCasas*1.5)):Math.max(4,nCasas*5),rasgos:[nCasas===1?'1 casa':nCasas+' casas',nRio?'cerca del '+nRio:'tierra adentro',apoc?'casas en ruinas':techo==='paja'?'tejados de paja':techo==='teja'?'tejados de teja':techo==='pizarra'?'tejados de pizarra':techo==='turba'?'casas largas con techo de turba':'casas de adobe','lengua '+L.n]}]:[];
-  const titulo=(apoc&&tipo==='aldea'?'Restos de ':{puente:'Puente de ',vado:'Vado de ',cruce:steam?'Paso a nivel de ':'Encrucijada de ',aldea:nCasas>=10?'Aldea de ':'Caserío de ',claro:'Claro de ',orilla:'Muelle de ',ruinas:'Ruinas de ',puente_roto:'Puente roto de ',emboscada:'Paso de ',mazmorra:nord?'Túmulo de ':apoc?'Búnker de ':steam?'Mina de ':'Colina de ',granja:'Granja de ',cementerio:'Cementerio de '}[tipo])+lugar;
+  const towns=(nCasas>=2||plaza)&&tipo!=='granja'?[{nombre:lugar,tipo:AN&&/^(Ciudad|Capital|Metrópoli|Pueblo)$/.test(AN.tipo)?'Arrabal':nCasas>=10?'Aldea':'Caserío',tipoTxt:apoc?'Asentamiento en ruinas':undefined,pob:apoc?Math.max(2,Math.round(nCasas*1.5)):Math.max(4,nCasas*5),rasgos:[nCasas===1?'1 casa':nCasas+' casas',nRio?'cerca del '+nRio:'tierra adentro',apoc?'casas en ruinas':techo==='paja'?'tejados de paja':techo==='teja'?'tejados de teja':techo==='pizarra'?'tejados de pizarra':techo==='turba'?'casas largas con techo de turba':'casas de adobe','lengua '+L.n]}]:[];
+  const titulo=(apoc&&tipo==='aldea'?'Restos de ':{puente:'Puente de ',vado:'Vado de ',cruce:steam?'Paso a nivel de ':'Encrucijada de ',aldea:AN&&/^(Ciudad|Capital|Metrópoli|Pueblo)$/.test(AN.tipo)?'Arrabal de ':nCasas>=10?'Aldea de ':'Caserío de ',claro:'Claro de ',orilla:'Muelle de ',ruinas:'Ruinas de ',puente_roto:'Puente roto de ',emboscada:'Paso de ',mazmorra:nord?'Túmulo de ':apoc?'Búnker de ':steam?'Mina de ':'Colina de ',granja:'Granja de ',cementerio:'Cementerio de '}[tipo])+lugar;
   const ppal=especiales.find(e=>e.paso),mc=muelle&&{x:muelle.x+Math.cos(muelle.ang)*muelle.largo*.3,y:muelle.y+Math.sin(muelle.ang)*muelle.largo*.3};
   const foco=plaza?{x:plaza.x,y:plaza.y}:pasoPrincipal?{x:pasoPrincipal.x,y:pasoPrincipal.y}:ppal?{x:ppal.x,y:ppal.y}:granjaCasa?{x:granjaCasa.x,y:granjaCasa.y}:mc||{x:X.x,y:X.y};
   return{P,amb,esc:'lugar',escena:true,tipo,mpp,foco,campos,cercas,mt,cl,ll,m,ag,dens:dn,nz,nz2,nz3,aguas,canal,orillaW,caminos,pasos,mar,lago,plaza,claro,estanques,marismas,edif,extras,arboles,rocas,arbustos,juncos,matas,techo,
@@ -1204,17 +1398,17 @@ function dibujarEscena(w,estilo,capas){
   else w.cuad=null;
   // marco y etiquetas
   const et=etiquetador();
-  if(capas.marco)marcoYCartela(w,S,estilo,et);
+  marcoYCartela(w,S,estilo,et,capas);
   if(capas.nombres){
     for(const b of w.edif)et.reservar(b.x-b.R,b.y-b.R,b.x+b.R,b.y+b.R);
     for(const e of w.extras)if(e.tipo==='mausoleo'||e.tipo==='carrovolcado'||e.tipo==='entrada'||e.tipo==='vagoneta'){const R=e.R||30;et.reservar(e.x-R,e.y-R,e.x+R,e.y+R)}
     for(const p of w.pasos){const ca=Math.abs(Math.cos(p.ang)),sa=Math.abs(Math.sin(p.ang)),hx=(p.len*ca+p.w*sa)/2,hy=(p.len*sa+p.w*ca)/2;et.reservar(p.x-hx,p.y-hy,p.x+hx,p.y+hy)}
     for(const e of w.especiales){const b=w.edif.find(x=>x.nombre===e.nombre),g=e.paso?Math.max(30,(w.pasos[0]?Math.max(w.pasos[0].len,w.pasos[0].w)/2:30)+16):(b?b.R:14)+8;
       const f=e.paso?'italic 600 24px Alegreya,Georgia,serif':'italic 19px Alegreya,Georgia,serif';
-      const q=et.poner(e.nombre,e.x,e.y,f,e.paso?1:.5,[[g,8,'left'],[-g,8,'right'],[0,-g,'center'],[0,g+20,'center']]);if(q)texto(e.nombre,q,S.lab,S.halo,e.paso?5:4.5)}
+      const q=et.poner(e.nombre,e.x,e.y,f,e.paso?1:.5,[[g,8,'left'],[-g,8,'right'],[0,-g,'center'],[0,g+20,'center'],[g*1.5,8,'left'],[-g*1.5,8,'right'],[0,-g*1.6,'center'],[0,g*1.6+20,'center']],e.paso||w.titulo.includes(e.nombre));if(q)texto(e.nombre,q,S.lab,S.halo,e.paso?5:4.5)}
     const casas=w.edif.filter(b=>b.tipo==='casa');
     if(casas.length>=3){const cx=w.plaza?w.plaza.x:casas.reduce((s,b)=>s+b.x,0)/casas.length,cy=w.plaza?w.plaza.y:casas.reduce((s,b)=>s+b.y,0)/casas.length,t=w.lugar.toUpperCase();
-      const q=et.poner(t,cx,cy,'700 26px Alegreya,Georgia,serif',4,[[0,8,'center'],[0,-40,'center'],[0,48,'center'],[60,0,'left'],[-60,0,'right']]);if(q)texto(t,q,S.lab,S.halo,6)}
+      const q=et.poner(t,cx,cy,'700 28px Alegreya,Georgia,serif',4,[[0,8,'center'],[0,-40,'center'],[0,48,'center'],[60,0,'left'],[-60,0,'right'],[0,-90,'center'],[0,100,'center']],true);if(q)texto(t,q,S.lab,S.halo,6)}
     if(w.nLago){let b=null;for(let k=0;k<40&&!b;k++){const x=CW*(.2+.6*((k*37)%40)/40),y=CH*(.15+.7*((k*23)%40)/40);if(w.lago&&enPoligono(w.lago.pts,x,y))b={x,y}}
       if(b){const q=et.poner(w.nLago,b.x,b.y,'italic 30px Alegreya,Georgia,serif',6,[[0,0,'center'],[0,40,'center'],[0,-40,'center']]);if(q)texto(w.nLago,q,S.labMar,S.haloMar,5)}}
     for(const a of w.aguas){const nm=w.nRio;if(!nm)break;for(const f of[.18,.82,.3,.7]){const q=puntoEn(a.L,f);let ang=q.ang;if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;
@@ -1305,11 +1499,11 @@ const TESOROS_MAZ=['2d6 × 10 po y una gema de 50 po','3d6 × 10 pp y un cáliz 
   'un objeto mágico menor a elección del DM y 4d6 po','joyas por valor de 100 po','una bolsa con 5d6 po y una llave oxidada','un pergamino de conjuro de nivel 1 y 2d10 po'];
 
 function generarMazmorra(P){
-  const t0=performance.now(),r=rngOf(P.seed,'mazmorra'),rN=rngOf(P.seed,'nombres'),nom=crearNombrador(rN);
+  const t0=performance.now(),r=rngOf(P.seed,'mazmorra'),rN=rngOf(P.seed,'nombres'),nom=crearNombrador(P.seed,rN),AN=leerAncla(P.ancla);
   const amb=ambDe(P),AMB=AMBIENTES[amb],nord=amb==='nordico',apoc=amb==='apocaliptico',steam=amb==='steampunk';
   const m=P.mont/100,cl=clamp(P.clima/100+AMB.dCl,-1.2,1.2);
-  const L=LG(pick((AMB.lenguas||Object.keys(LENGUAS)).filter(k=>(cl>.35||k!=='desertica')&&(m>.45||k!=='enana')),rN));
-  const lugar=nom(L);
+  const L0=LG(pick((AMB.lenguas||Object.keys(LENGUAS)).filter(k=>(cl>.35||k!=='desertica')&&(m>.45||k!=='enana')),rN)),L=AN&&(LENGUAS[AN.lengua]||LENGUAS_EXTRA[AN.lengua])?LG(AN.lengua):L0;
+  const lugar=AN?AN.nombre:nom(L,'escena|lugar');
   let base=String(P.tipo).slice(3);
   if(!ESTILOS_MAZMORRA[base]||base==='auto')base=nord?'cripta':apoc?'clasica':steam?'cueva':pick(['clasica','clasica','cueva','cripta'],r);
   const variante=base==='cripta'&&nord?'tumulo':base==='clasica'&&apoc?'bunker':base==='cueva'&&steam?'mina':base;
@@ -1620,7 +1814,7 @@ function dibujarMazmorra(w,estilo,capas){
   // cuadrícula de vista previa
   if(capas.grid){ctx.strokeStyle=noche?'rgba(220,235,255,.12)':perg?'rgba(58,40,23,.16)':'rgba(255,255,255,.1)';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<=CW;x+=C){ctx.moveTo(Math.round(x)+.5,0);ctx.lineTo(Math.round(x)+.5,CH)}for(let y=0;y<=CH;y+=C){ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(CW,Math.round(y)+.5)}ctx.stroke();w.cuad='1,5 m'}else w.cuad=null;
   // marco y marcas del DM (números de cuarto, trampas y puertas secretas)
-  const et=etiquetador();if(capas.marco)marcoYCartela(w,S,estilo,et);
+  const et=etiquetador();marcoYCartela(w,S,estilo,et,capas);
   if(capas.nombres){const fN=Math.round(clamp(C*.55,15,28)),fM=Math.round(clamp(C*.5,13,24));
     for(const q of w.rooms){const c=q.cx!=null?{x:ox+q.cx*C,y:oy+q.cy*C}:{x:X(q.x+q.w/2),y:Y(q.y+q.h/2)};textoDM(String(q.num),c.x,c.y,`700 ${fN}px Alegreya,Georgia,serif`,'#7a1d14','rgba(255,250,235,.92)',Math.max(5,fN*.4))}
     for(const t of w.trampas)textoDM('T',X(t.x)+C/2,Y(t.y)+C/2,`700 ${fM}px "Alegreya Sans",sans-serif`,'#c0392b','rgba(255,240,200,.9)',4);
@@ -1683,11 +1877,16 @@ function estiloAmb(S,amb){
 /* ---------- dibujo ---------- */
 let cv=null, ctx=null;
 
+// El relieve pintado (lo más lento) se guarda por estilo: cambiar una capa o los nombres no lo vuelve a calcular
 function raster(w,S){
-  const {E,B,lake,dist,rf,GM,local,estados}=w;
+  const clave=S.id+'|'+w.amb;
+  if(w._ras&&w._ras.clave===clave){ctx.putImageData(w._ras.img,0,0);return}
+  const {B,lake,dist,rf,GM,local,estados}=w;
+  // altura suavizada (3×3) para dibujar: orillas y lindes sin escalones al ampliar en la TV
+  const E=new Float32Array(N);{const E0=w.E;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0,c=0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const X=x+k,Y=y+j;if(X<0||Y<0||X>=W||Y>=H)continue;const f=(j?1:2)*(k?1:2);s+=E0[Y*W+X]*f;c+=f}E[y*W+x]=s/c}}
   const LR=new Float32Array(N),LG=new Float32Array(N),LB=new Float32Array(N),SH=new Float32Array(N),LK=new Float32Array(N),has=new Uint8Array(N);
-  for(let i=0;i<N;i++){LK[i]=lake[i];if(E[i]<0)continue;
-    let c=S.bio[B[i]];const ea=E[i]*rf;if(B[i]!==0&&ea>.38)c=mix(c,S.rock,Math.min(1,(ea-.38)/.42)*.7);
+  for(let i=0;i<N;i++){LK[i]=lake[i];if(w.E[i]<0)continue;
+    let c=S.bio[B[i]];const ea=w.E[i]*rf;if(B[i]!==0&&ea>.38)c=mix(c,S.rock,Math.min(1,(ea-.38)/.42)*.7);
     LR[i]=c[0];LG[i]=c[1];LB[i]=c[2];has[i]=1}
   for(let p=0;p<3;p++){const nh=has.slice();for(let i=0;i<N;i++){if(has[i])continue;const x=i%W,y=(i/W)|0;let r=0,g=0,b=0,c=0;
     for(let k=0;k<8;k++){const X=x+DX[k],Y=y+DY[k];if(X<0||Y<0||X>=W||Y>=H)continue;const n=Y*W+X;if(has[n]){r+=LR[n];g+=LG[n];b+=LB[n];c++}}
@@ -1734,19 +1933,21 @@ function raster(w,S){
   if(spx){const fc=S.front,fa=S.frontA;
     for(let yy=1;yy<CH-1;yy++)for(let xx=1;xx<CW-1;xx++){const p=yy*CW+xx,s=spx[p];if(!s)continue;
       const r1=spx[p+1],d1=spx[p+CW];if((r1&&r1!==s)||(d1&&d1!==s)){for(const q of[p,p+1,p+CW]){const o=q*4;d[o]+=(fc[0]-d[o])*fa;d[o+1]+=(fc[1]-d[o+1])*fa;d[o+2]+=(fc[2]-d[o+2])*fa}}}}
-  ctx.putImageData(img,0,0);
+  ctx.putImageData(img,0,0);w._ras={clave,img};
 }
 
 function iconos(w,S,veda){
   const {E,B,T,GM,esc,mpp,local}=w,r=rngOf(w.P.seed,'iconos'),list=[];
   const libre=i=>!veda[i]&&E[i]>=0;
   const celdaDe=(fx,fy)=>{const X=Math.round(fx),Y=Math.round(fy);return(X<0||Y<0||X>=W||Y>=H)?-1:Y*W+X};
+  let gCol=1;{const v=[];for(let i=0;i<N;i+=3)if(E[i]>.06&&E[i]<.36)v.push(GM[i]);v.sort((a,b)=>a-b);if(v.length)gCol=v[Math.floor(v.length*.7)]}
   if(esc!=='lugar'){
     const step=esc==='comarca'?6.5:esc==='pais'?3.6:4.4,s0=esc==='comarca'?24:esc==='pais'?10:16,s1=esc==='comarca'?24:esc==='pais'?14:24;
     for(let y=1;y<H-1;y+=step)for(let x=1;x<W-1;x+=step){const fx=x+(r()-.5)*step*.7,fy=y+(r()-.5)*step*.7,i=celdaDe(fx,fy);
       if(i<0||!libre(i))continue;const e=E[i],q=r();
       if(e>.36&&q<.85)list.push({t:'m',x:fx*SX,y:fy*SY,s:s0+s1*Math.min(1,(e-.36)/.45),nieve:T[i]<.24});
-      else if(e>.2&&e<=.36&&q<(esc==='comarca'?.18:esc==='pais'?.15:.3))list.push({t:'h',x:fx*SX,y:fy*SY,s:(esc==='comarca'?11:7)+5*r()})}}
+      // colinas donde el terreno se quiebra (pendiente), no en las mesetas llanas: así el mapa dice dónde cuesta andar
+      else if(e>.06&&e<=.36&&GM[i]>gCol&&q<(esc==='comarca'?.32:esc==='pais'?.3:.5))list.push({t:'h',x:fx*SX,y:fy*SY,s:(esc==='comarca'?11:7)+5*r()})}}
   if(local){// rocas donde la pendiente es fuerte
     const rs=Math.max(3,5/mpp),step=Math.max(1.4,rs*3/SX);
     for(let y=1;y<H-1;y+=step)for(let x=1;x<W-1;x+=step){const fx=x+(r()-.5)*step,fy=y+(r()-.5)*step,i=celdaDe(fx,fy);
@@ -1800,10 +2001,14 @@ function etiquetador(){
   return{
     reservar:(x0,y0,x1,y1)=>cajas.push({x0,y0,x1,y1}),
     libreCaja:libre,
-    poner(txt,x,y,font,ls,offs){ctx.font=font;try{ctx.letterSpacing=ls+'px'}catch(e){}
-      const wd=ctx.measureText(txt).width,h=parseInt(font.match(/(\d+)px/)[1],10);
-      for(const [ox,oy,al] of offs){const lx=al==='left'?x+ox:al==='right'?x+ox-wd:x+ox-wd/2;const b={x0:lx-3,y0:y+oy-h*.8,x1:lx+wd+3,y1:y+oy+h*.3};
-        if(libre(b)){cajas.push(b);return{x:lx,y:y+oy,wd}}}
+    // forzar: si no hay hueco, se pone igual donde menos tape (el nombre principal nunca se pierde)
+    poner(txt,x,y,font,ls,offs,forzar){ctx.font=font;try{ctx.letterSpacing=ls+'px'}catch(e){}
+      const wd=ctx.measureText(txt).width,h=parseInt(font.match(/(\d+)px/)[1],10);let mejor=null,mc=1e18;
+      for(const [ox,oy,al] of offs){let lx=al==='left'?x+ox:al==='right'?x+ox-wd:x+ox-wd/2;const b={x0:lx-5,y0:y+oy-h*.86-3,x1:lx+wd+5,y1:y+oy+h*.32+3};
+        if(libre(b)){cajas.push(b);return{x:lx,y:y+oy,wd}}
+        if(forzar){const dx=Math.max(0,28-b.x0,b.x1-(CW-28)),dy=Math.max(0,28-b.y0,b.y1-(CH-28));lx+=b.x0<28?dx:-dx;const yy=y+oy+(b.y0<28?dy:-dy);const bb={x0:lx-5,y0:yy-h*.86-3,x1:lx+wd+5,y1:yy+h*.32+3};
+          let c=0;for(const q of cajas){const ix=Math.min(bb.x1,q.x1)-Math.max(bb.x0,q.x0),iy=Math.min(bb.y1,q.y1)-Math.max(bb.y0,q.y0);if(ix>0&&iy>0)c+=ix*iy}if(c<mc){mc=c;mejor={b:bb,x:lx,y:yy}}}}
+      if(mejor){cajas.push(mejor.b);return{x:mejor.x,y:mejor.y,wd}}
       return null}
   };
 }
@@ -1829,6 +2034,9 @@ function dibujar(w,estilo,capas){
   for(const f of w.campos){
     if(f.w>40){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.ang);ctx.beginPath();ctx.rect(-f.w/2,-f.h/2,f.w,f.h);ctx.clip();ctx.strokeStyle='rgba(80,60,30,.12)';ctx.lineWidth=1;const sp=Math.max(5,3/mpp);
       for(let y=-f.h/2+sp/2;y<f.h/2;y+=sp){ctx.beginPath();ctx.moveTo(-f.w/2,y);ctx.lineTo(f.w/2,y);ctx.stroke()}ctx.restore()}}
+  // casco de los pueblos de la comarca: suelo pisado bajo las casas, para que se lean desde el sofá
+  for(const t of towns){const c=t.casco;if(!c)continue;const col=S.id==='noche'?'150,140,120':S.id==='pergamino'?'150,120,80':'190,160,110',g=ctx.createRadialGradient(c.x,c.y,c.R*.15,c.x,c.y,c.R);
+    g.addColorStop(0,`rgba(${col},${S.id==='noche'?.3:.5})`);g.addColorStop(.75,`rgba(${col},${S.id==='noche'?.18:.3})`);g.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(c.x,c.y,c.R,0,Math.PI*2);ctx.fill()}
   // zona vedada para iconos
   const veda=new Uint8Array(N);
   const marca=(i,r)=>{const x=i%W,y=(i/W)|0;for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){const X=x+k,Y=y+j;if(X>=0&&Y>=0&&X<W&&Y<H)veda[Y*W+X]=1}};
@@ -1856,9 +2064,12 @@ function dibujar(w,estilo,capas){
   if(capas.caminos){
     const rp=w.roadPx,banda=rp>=3.2;
     const trazar=pts=>{ctx.beginPath();pts.forEach((q,k)=>k?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.stroke()};
-    if(banda){ctx.setLineDash([]);ctx.strokeStyle=S.caminoBorde;ctx.lineWidth=rp+2;w.caminosPx.forEach(trazar);ctx.strokeStyle=S.caminoFill;ctx.lineWidth=rp;w.caminosPx.forEach(trazar)}
+    if(banda){const tipos=w.caminosTipo||[],anch=k=>(tipos[k]||'real')==='real'?rp:Math.max(2.4,rp*.55);ctx.setLineDash([]);ctx.strokeStyle=S.caminoBorde;w.caminosPx.forEach((q,k)=>{ctx.lineWidth=anch(k)+2;trazar(q)});ctx.strokeStyle=S.caminoFill;w.caminosPx.forEach((q,k)=>{ctx.lineWidth=anch(k);trazar(q)})}
     else if(steam){ctx.strokeStyle=S.id==='noche'?'#d8ccb0':S.tinta;ctx.setLineDash([]);ctx.lineWidth=esc==='pais'?1.4:1.8;w.caminosPx.forEach(trazar);ctx.lineCap='butt';ctx.lineWidth=esc==='pais'?5:6.5;ctx.setLineDash([1.3,esc==='pais'?6:8]);w.caminosPx.forEach(trazar);ctx.setLineDash([]);ctx.lineCap='round'}
-    else{ctx.strokeStyle=S.camino;ctx.lineWidth=esc==='pais'?S.caminoW*.75:S.caminoW;ctx.setLineDash(S.caminoDash);w.caminosPx.forEach(trazar)}
+    else{// camino real: trazo largo y más grueso; sendero: fino y punteado
+      const tipos=w.caminosTipo||[],de=t=>w.caminosPx.filter((_,k)=>(tipos[k]||'real')===t),base=esc==='pais'?S.caminoW*.75:S.caminoW;
+      ctx.strokeStyle=S.camino;ctx.globalAlpha=.85;ctx.lineWidth=base*.75;ctx.setLineDash(S.caminoDash.map(v=>v*.7));de('sendero').forEach(trazar);ctx.globalAlpha=1;
+      ctx.lineWidth=base*1.35;ctx.setLineDash(S.id==='pergamino'?[]:[S.caminoDash[0]*1.6,S.caminoDash[1]*.6]);de('real').forEach(trazar)}
     if(steam&&banda&&w.caminosPx[0]){const L0=w.caminosPx[0],L=offsetDe(L0,normalesDe(L0),rp/2+Math.max(7,4/mpp));ctx.strokeStyle=S.id==='noche'?'#d8ccb0':S.tinta;ctx.setLineDash([]);ctx.lineWidth=1.8;trazar(L);ctx.lineCap='butt';ctx.lineWidth=7;ctx.setLineDash([1.3,8]);trazar(L);ctx.setLineDash([]);ctx.lineCap='round'}
     ctx.strokeStyle=S.ruta;ctx.lineWidth=1.8;ctx.setLineDash([3,9]);
     for(const p of w.rutas)trazar(chaikin(p.map(i=>({x:px(i),y:py(i),w:1})),4));
@@ -1870,6 +2081,10 @@ function dibujar(w,estilo,capas){
   for(const c of w.casas){rect(c.x,c.y,c.w,c.h,c.ang);ctx.fillStyle=S.casa;ctx.fill();ctx.strokeStyle=S.tinta;ctx.lineWidth=Math.max(.7,Math.min(1.6,c.w/14));ctx.stroke();
     if(c.w>9){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.ang);ctx.beginPath();ctx.moveTo(-c.w/2+1,0);ctx.lineTo(c.w/2-1,0);ctx.strokeStyle=S.casaTecho;ctx.lineWidth=Math.max(1,c.h/8);ctx.stroke();ctx.restore()}
     if(c.tipo==='molino'){ctx.beginPath();ctx.arc(c.x+Math.cos(c.ang+Math.PI/2)*(c.h/2+c.h*.35),c.y+Math.sin(c.ang+Math.PI/2)*(c.h/2+c.h*.35),c.h*.45,0,Math.PI*2);ctx.fillStyle=S.puente;ctx.fill();ctx.strokeStyle=S.tinta;ctx.stroke()}}
+  for(const t of towns){const c=t.casco;if(!c||!c.muralla)continue;const R=c.R*.92;ctx.setLineDash([]);ctx.strokeStyle=S.tinta;ctx.lineWidth=Math.max(3,8/mpp);ctx.beginPath();ctx.arc(c.x,c.y,R,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle=S.puente;for(let k=0;k<12;k++){const a=k/12*Math.PI*2,tx=c.x+Math.cos(a)*R,ty=c.y+Math.sin(a)*R,tr=Math.max(3.5,10/mpp);ctx.beginPath();ctx.arc(tx,ty,tr,0,Math.PI*2);ctx.fill();ctx.lineWidth=1.4;ctx.stroke()}}
+  // pasos de montaña: un paréntesis invertido «)(» sobre el camino
+  for(const e of w.especiales){if(!e.pasoMonte)continue;ctx.strokeStyle=S.id==='noche'?'#e9dfc6':S.tinta;ctx.lineWidth=2.4;ctx.setLineDash([]);for(const sg of[-1,1]){ctx.beginPath();ctx.arc(e.x+sg*11,e.y,9,sg<0?-Math.PI/3:Math.PI*2/3,sg<0?Math.PI/3:Math.PI*4/3);ctx.stroke()}}
   // asentamientos (escalas grandes)
   if(!local)for(const t of towns){const x=px(t.i),y=py(t.i),cap=t===towns[0],capE=t.tipo==='Capital',pu=t.tipo==='Pueblo'||t.tipo==='Ciudad';
     const k=esc==='pais'?(cap?9:capE?7:t.tipo==='Ciudad'?5:3.4):(cap?8.5:pu?6:4);
@@ -1912,55 +2127,102 @@ function dibujar(w,estilo,capas){
       continue}
     ctx.strokeStyle=S.id==='noche'?'#c9d6e2':S.tinta;ctx.lineWidth=1.8*sR;ctx.setLineDash([]);
     ctx.beginPath();ctx.moveTo(x-6*sR,y+5*sR);ctx.lineTo(x-6*sR,y-4*sR);ctx.moveTo(x+6*sR,y+5*sR);ctx.lineTo(x+6*sR,y-1*sR);ctx.moveTo(x-8*sR,y-5*sR);ctx.lineTo(x+1*sR,y-6*sR);ctx.moveTo(x-9*sR,y+5*sR);ctx.lineTo(x+9*sR,y+5*sR);ctx.stroke()}
-  // marco, rosa, escala y cartela
-  const et=etiquetador();
-  if(capas.marco)marcoYCartela(w,S,estilo,et);
-  // etiquetas
+  // marco, rosa, escala y cartela (en las esquinas más vacías)
+  const et=etiquetador(),fz=capas.letra==='normal'?1:1.3,F=n=>Math.round(n*fz),AL='px Alegreya,Georgia,serif';
+  marcoYCartela(w,S,estilo,et,capas);
+  // etiquetas, por orden de importancia: lo que nombra el título y el lugar principal nunca se pierden
   if(capas.nombres){
     if(!local)towns.forEach((t,k)=>{const x=px(t.i),y=py(t.i),r=k===0?10:t.tipo==='Capital'?9:t.tipo==='Aldea'||(esc==='pais'&&t.tipo==='Pueblo')?5:7;et.reservar(x-r,y-r,x+r,y+r)});
     for(const c of w.casas)et.reservar(c.x-c.w*.5,c.y-c.w*.5,c.x+c.w*.5,c.y+c.w*.5);
-    towns.forEach((t,k)=>{const x=px(t.i),y=py(t.i),cap=k===0,capE=t.tipo==='Capital';
-      const grande=cap||capE||(esc==='region'&&t.tipo==='Pueblo')||t.tipo==='Ciudad'||(local&&k===0);
-      const f=cap?'700 27px Alegreya,Georgia,serif':grande?'700 21px Alegreya,Georgia,serif':'500 17px Alegreya,Georgia,serif';
-      const txt=(cap&&!local)||(esc==='lugar')?t.nombre.toUpperCase():t.tipo==='Granja'?'Granja '+t.nombre:t.nombre;
-      const g=local?16:cap?16:grande?12:9;
-      const p=et.poner(txt,x,y,f,cap?3:.5,[[g,7,'left'],[-g,7,'right'],[0,-g-4,'center'],[0,g+20,'center'],[g,-g+2,'left'],[-g,-g+2,'right'],[g,g+12,'left'],[-g,g+12,'right']]);
-      if(p)texto(txt,p,S.lab,S.halo,cap?6:4.5)});
-    for(const e of w.especiales){const g=e.puente?Math.max(18,w.roadPx*2):12;const p=et.poner(e.nombre,e.x,e.y,'italic 17px Alegreya,Georgia,serif',.5,[[0,-g,'center'],[0,g+14,'center'],[g,5,'left'],[-g,5,'right']]);if(p)texto(e.nombre,p,S.lab,S.halo,4)}
-    for(const r of w.ruinas){const p=et.poner(r.nombre,px(r.i),py(r.i),'italic 16px Alegreya,Georgia,serif',.5,[[13,6,'left'],[-13,6,'right'],[0,-14,'center'],[0,26,'center']]);if(p)texto(r.nombre,p,S.lab,S.halo,4)}
-    if(w.estados)for(const e of w.estados.lista){const txt=e.nombre.toUpperCase();const p=et.poner(txt,px(e.centro),py(e.centro),'700 24px Alegreya,Georgia,serif',9,[[0,0,'center'],[0,-34,'center'],[0,34,'center'],[0,-68,'center'],[0,68,'center']]);if(p)texto(txt,p,S.labEst,S.halo,5)}
-    for(const f of w.rasgos){const x=px(f.i),y=py(f.i);let font,col,halo,ls,txt=f.txt;
-      if(f.k==='mar'){font='italic 500 34px Alegreya,Georgia,serif';col=S.labMar;halo=S.haloMar;ls=8}
-      else if(f.k==='agua'){font='italic 20px Alegreya,Georgia,serif';col=S.labRio;halo=S.halo;ls=2}
-      else if(f.k==='monte'){font='700 17px Alegreya,Georgia,serif';col=S.labF;halo=S.halo;ls=5;txt=txt.toUpperCase()}
-      else{font='italic 22px Alegreya,Georgia,serif';col=S.labF;halo=S.halo;ls=4}
-      const p=et.poner(txt,x,y,font,ls,[[0,0,'center'],[0,-28,'center'],[0,28,'center'],[0,-56,'center'],[0,56,'center']]);
-      if(p)texto(txt,p,col,halo,f.k==='mar'?5:4)}
-    for(const r of w.riosN){const k=Math.floor(r.path.length*.45),a=r.path[Math.max(0,k-4)],b=r.path[Math.min(r.path.length-1,k+4)];
-      if(E[r.path[k]]<0)continue;let ang=Math.atan2(py(b)-py(a),px(b)-px(a));if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;if(Math.abs(ang)>1.1)continue;
-      const off=-(w.anchoPx(r.path[k])/2+14);
-      ctx.font='italic 18px Alegreya,Georgia,serif';try{ctx.letterSpacing='2px'}catch(e){}const wd=ctx.measureText(r.nombre).width;
-      const cx0=px(r.path[k])+Math.sin(ang)*-off*-1,cy0=py(r.path[k])+Math.cos(ang)*off,hx=Math.abs(Math.cos(ang))*wd/2+8,hy=Math.abs(Math.sin(ang))*wd/2+12;
-      const box={x0:cx0-hx,y0:cy0-hy,x1:cx0+hx,y1:cy0+hy};if(!et.libreCaja(box))continue;et.reservar(box.x0,box.y0,box.x1,box.y1);
-      textoGirado(r.nombre,cx0,cy0,ang,S.labRio,S.halo,4)}
+    const enTitulo=n=>!!n&&w.titulo.includes(n);
+    const rotRio=(r,forzar)=>{const L0=r.traza||r.path.map(i=>({x:px(i),y:py(i)}));if(L0.length<8)return;const font=`italic ${F(18)}${AL}`;ctx.font=font;try{ctx.letterSpacing='2px'}catch(e){}const wd=ctx.measureText(r.nombre).width;let alt=null;
+      for(const f of[.45,.35,.55,.25,.65,.18,.75]){const k=Math.floor(L0.length*f),a=L0[Math.max(0,k-6)],b=L0[Math.min(L0.length-1,k+6)],q=L0[k];if(!q||q.a>.4)continue;
+        let ang=Math.atan2(b.y-a.y,b.x-a.x);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;if(Math.abs(ang)>1.25)continue;
+        const off=(q.w||3)/2+F(14),cx0=q.x+Math.sin(ang)*off,cy0=q.y-Math.cos(ang)*off,hx=Math.abs(Math.cos(ang))*wd/2+8,hy=Math.abs(Math.sin(ang))*wd/2+F(12);
+        const box={x0:cx0-hx,y0:cy0-hy,x1:cx0+hx,y1:cy0+hy};if(box.x0<30||box.y0<30||box.x1>CW-30||box.y1>CH-30)continue;
+        if(!alt)alt={cx0,cy0,ang,box};if(!et.libreCaja(box))continue;et.reservar(box.x0,box.y0,box.x1,box.y1);ctx.font=font;textoGirado(r.nombre,cx0,cy0,ang,S.labRio,S.halo,F(4));return}
+      if(forzar&&alt){et.reservar(alt.box.x0,alt.box.y0,alt.box.x1,alt.box.y1);ctx.font=font;textoGirado(r.nombre,alt.cx0,alt.cy0,alt.ang,S.labRio,S.halo,F(4))}};
+    const rotPueblo=(t,k)=>{const x=px(t.i),y=py(t.i),cap=k===0,capE=t.tipo==='Capital';
+      const grande=cap||capE||(esc==='region'&&t.tipo==='Pueblo')||t.tipo==='Ciudad'||(local&&(k===0||t.tipo==='Pueblo'));
+      const f=cap?`700 ${F(27)}${AL}`:grande?`700 ${F(21)}${AL}`:`500 ${F(17)}${AL}`;
+      const txt=(cap&&!local)?t.nombre.toUpperCase():t.tipo==='Granja'?'Granja '+t.nombre:t.nombre;
+      const g=local?Math.max(14,(t.R||10)*.85+8):F(cap?16:grande?12:9),h=F(cap?27:grande?21:17)*.35;
+      const offs=[[g,h,'left'],[-g,h,'right'],[0,-g-4,'center'],[0,g+F(20),'center'],[g*.8,-g*.8,'left'],[-g*.8,-g*.8,'right'],[g*.8,g*.8+F(12),'left'],[-g*.8,g*.8+F(12),'right'],[g*1.6,h,'left'],[-g*1.6,h,'right'],[0,-g*1.7,'center'],[0,g*1.7+F(20),'center']];
+      const p=et.poner(txt,x,y,f,cap&&!local?3:.5,offs,cap||capE||enTitulo(t.nombre));if(p)texto(txt,p,S.lab,S.halo,F(cap?6:4.5))};
+    // 1) lugar principal y río del título
+    if(towns[0])rotPueblo(towns[0],0);
+    for(const r of w.riosN)if(enTitulo(r.nombre))rotRio(r,true);
+    // 2) reinos y capitales
+    if(w.estados)for(const e of w.estados.lista){const txt=e.nombre.toUpperCase();const p=et.poner(txt,px(e.centro),py(e.centro),`700 ${F(24)}${AL}`,F(8),[[0,0,'center'],[0,-34,'center'],[0,34,'center'],[0,-68,'center'],[0,68,'center'],[-80,0,'center'],[80,0,'center']]);if(p)texto(txt,p,S.labEst,S.halo,F(5))}
+    towns.forEach((t,k)=>{if(k&&t.tipo==='Capital')rotPueblo(t,k)});
+    // 3) mares y lagos grandes
+    const rasgo=(f)=>{const x=px(f.i),y=py(f.i);let font,col,halo,ls,txt=f.txt;
+      if(f.k==='mar'){font=`italic 500 ${F(34)}${AL}`;col=S.labMar;halo=S.haloMar;ls=8}
+      else if(f.k==='agua'){font=`italic ${F(20)}${AL}`;col=S.labRio;halo=S.halo;ls=2}
+      else if(f.k==='monte'){font=`700 ${F(17)}${AL}`;col=S.labF;halo=S.halo;ls=5;txt=txt.toUpperCase()}
+      else{font=`italic ${F(22)}${AL}`;col=S.labF;halo=S.halo;ls=4}
+      const p=et.poner(txt,x,y,font,ls,[[0,0,'center'],[0,-28,'center'],[0,28,'center'],[0,-56,'center'],[0,56,'center'],[-90,0,'center'],[90,0,'center']],enTitulo(f.txt));
+      if(p)texto(txt,p,col,halo,F(f.k==='mar'?5:4))};
+    for(const f of w.rasgos)if(f.k==='mar'||f.k==='agua')rasgo(f);
+    // 4) los demás pueblos, de mayor a menor
+    towns.map((t,k)=>[t,k]).filter(([t,k])=>k&&t.tipo!=='Capital').sort((a,b)=>(b[0].pob||0)-(a[0].pob||0)).forEach(([t,k])=>rotPueblo(t,k));
+    // 5) lugares especiales (puentes, posadas, pasos de montaña), 6) sierras y comarcas naturales, 7) ruinas, 8) los demás ríos
+    for(const e of w.especiales){const g=e.puente?Math.max(18,w.roadPx*2):e.pasoMonte?24:12;const p=et.poner(e.nombre,e.x,e.y,`italic ${F(17)}${AL}`,.5,[[0,-g,'center'],[0,g+F(14),'center'],[g,5,'left'],[-g,5,'right']],enTitulo(e.nombre));if(p)texto(e.nombre,p,S.lab,S.halo,F(4))}
+    for(const f of w.rasgos)if(f.k!=='mar'&&f.k!=='agua')rasgo(f);
+    for(const r of w.ruinas){const p=et.poner(r.nombre,px(r.i),py(r.i),`italic ${F(16)}${AL}`,.5,[[13,6,'left'],[-13,6,'right'],[0,-14,'center'],[0,F(26),'center']]);if(p)texto(r.nombre,p,S.lab,S.halo,F(4))}
+    for(const r of w.riosN)if(!enTitulo(r.nombre))rotRio(r,false);
   }
   try{ctx.letterSpacing='0px'}catch(e){}
   return Math.round(performance.now()-t0);
 }
-function marcoYCartela(w,S,estilo,et){
-    ctx.setLineDash([]);ctx.strokeStyle=S.marco;ctx.lineWidth=4;ctx.strokeRect(12,12,CW-24,CH-24);ctx.lineWidth=1.2;ctx.strokeRect(21,21,CW-42,CH-42);
-    if(estilo==='pergamino'){ctx.lineWidth=1;for(let x=60;x<CW-40;x+=60){ctx.beginPath();ctx.moveTo(x,12);ctx.lineTo(x,21);ctx.moveTo(x,CH-12);ctx.lineTo(x,CH-21);ctx.stroke()}for(let y=60;y<CH-40;y+=60){ctx.beginPath();ctx.moveTo(12,y);ctx.lineTo(21,y);ctx.moveTo(CW-12,y);ctx.lineTo(CW-21,y);ctx.stroke()}}
-    rosa(CW-120,CH-128,58,S);et.reservar(CW-200,CH-210,CW,CH);
-    const kmpx=w.P.km/CW,obj=CW*.16*kmpx,nice=[.005,.01,.02,.025,.05,.1,.2,.25,.5,1,2,2.5,5,10,20,25,50,100,200,250,500].reduce((a,b)=>Math.abs(b-obj)<Math.abs(a-obj)?b:a),len=nice/kmpx,x0=48,y0=CH-58;
-    ctx.fillStyle=S.cartF;ctx.fillRect(x0-14,y0-36,len+96,58);ctx.strokeStyle=S.cartL;ctx.lineWidth=1;ctx.strokeRect(x0-14,y0-36,len+96,58);
+// Hexágonos para viajes por casillas (hexcrawl): unos 90 px de lado a lado; de 1 km en la comarca a 1 día de viaje en el país
+const HEX_KM=[1,1.5,2,3,5,8,10,15,20,KM_DIA,60,100];
+function hexDe(w){if(!w||w.escena||w.mazmorra||w.ciudad||!w.P)return null;const kp=w.P.km/CW,km=HEX_KM.reduce((a,b)=>Math.abs(b/kp-90)<Math.abs(a/kp-90)?b:a);return{km,ancho:km/w.P.km}}
+function dibujarHex(w,S,et){const h=hexDe(w);if(!h)return;const a=h.ancho*CW,R=a/Math.sqrt(3),dx=a,dy=R*1.5;
+  ctx.save();ctx.strokeStyle=S.id==='noche'?'rgba(220,235,255,.22)':S.id==='pergamino'?'rgba(58,40,23,.3)':'rgba(20,24,30,.26)';ctx.lineWidth=1.2;ctx.setLineDash([]);ctx.beginPath();
+  for(let j=-1,y=0;y<CH+R*2;j++,y=j*dy)for(let i=-1,x=0;x<CW+a;i++,x=i*dx+(j&1?a/2:0)){for(let k=0;k<6;k++){const an=Math.PI/6+k*Math.PI/3,X=x+Math.cos(an)*R,Y=y+Math.sin(an)*R;if(k)ctx.lineTo(X,Y);else ctx.moveTo(X,Y)}ctx.closePath()}
+  ctx.stroke();ctx.restore();w.hex=h}
+// Lo que no conviene tapar: el lugar principal, pueblos, lugares con nombre (y en escenas, el lugar de la acción)
+function puntosDe(w){const L=[];
+  if(w.mazmorra){for(const q of w.rooms||[])L.push({x:w.ox+(q.x+q.w/2)*w.cel,y:w.oy+(q.y+q.h/2)*w.cel,p:3})}
+  else if(w.escena){for(const e of w.especiales||[])L.push({x:e.x,y:e.y,p:e.paso?8:3});for(const b of w.edif||[])L.push({x:b.x,y:b.y,p:1});if(w.plaza)L.push({x:w.plaza.x,y:w.plaza.y,p:6});if(w.foco)L.push({x:w.foco.x,y:w.foco.y,p:10})}
+  else{(w.towns||[]).forEach((t,k)=>L.push({x:px(t.i),y:py(t.i),p:k===0?14:t.tipo==='Capital'?8:t.tipo==='Ciudad'||t.tipo==='Pueblo'?4:2}));for(const e of w.especiales||[])L.push({x:e.x,y:e.y,p:2});for(const r of w.ruinas||[])L.push({x:px(r.i),y:py(r.i),p:2});for(const r of w.rasgos||[])L.push({x:px(r.i),y:py(r.i),p:1});for(const c of w.casas||[])L.push({x:c.x,y:c.y,p:.15})}
+  return L}
+function marcoYCartela(w,S,estilo,et,capas){
+  const marco=!!capas.marco,cartela=capas.cartela!==undefined?!!capas.cartela:marco;
+  if(capas.hex&&!w.escena&&!w.mazmorra)dibujarHex(w,S,et);else w.hex=hexDe(w);
+  if(!marco&&!cartela)return;
+  ctx.setLineDash([]);try{ctx.letterSpacing='0px'}catch(e){}
+  if(marco){ctx.strokeStyle=S.marco;ctx.lineWidth=4;ctx.strokeRect(12,12,CW-24,CH-24);ctx.lineWidth=1.2;ctx.strokeRect(21,21,CW-42,CH-42);
+    if(estilo==='pergamino'){ctx.lineWidth=1;for(let x=60;x<CW-40;x+=60){ctx.beginPath();ctx.moveTo(x,12);ctx.lineTo(x,21);ctx.moveTo(x,CH-12);ctx.lineTo(x,CH-21);ctx.stroke()}for(let y=60;y<CH-40;y+=60){ctx.beginPath();ctx.moveTo(12,y);ctx.lineTo(21,y);ctx.moveTo(CW-12,y);ctx.lineTo(CW-21,y);ctx.stroke()}}}
+  // medidas de cada pieza
+  ctx.font='700 40px Alegreya,Georgia,serif';const tw=ctx.measureText(w.titulo).width;ctx.font='italic 18px Alegreya,Georgia,serif';
+  const escN=w.mazmorra?'mazmorra':w.escena?nombreEscala(w.P.km):ESCALAS[w.esc];
+  const sub=escN.charAt(0).toUpperCase()+escN.slice(1)+' · '+fmtKm(w.P.km)+' de ancho'+(w.hex&&capas.hex?' · hexágono de '+(w.hex.km===KM_DIA?'1 día de viaje':fmtKm(w.hex.km)):'')+(w.cuad?' · cuadrícula de '+w.cuad:''),sw=ctx.measureText(sub).width,bw=Math.max(tw,sw)+64,bh=96;
+  const kmpx=w.P.km/CW,obj=CW*.16*kmpx,nice=[.005,.01,.02,.025,.05,.1,.2,.25,.5,1,2,2.5,5,10,20,25,50,100,200,250,500].reduce((a,b)=>Math.abs(b-obj)<Math.abs(a-obj)?b:a),len=nice/kmpx;
+  // segunda barra: tiempo de viaje a pie (horas en la comarca, días en región y país)
+  let viaje=null;if(!w.escena&&!w.mazmorra){const dias=w.P.km>=60;const op=dias?[.5,1,2,3,5,10,20,30]:[.25,.5,1,2,3,4,6,8];const u=dias?KM_DIA:KM_HORA;
+    const v=op.reduce((a,b)=>Math.abs(b*u/kmpx-len)<Math.abs(a*u/kmpx-len)?b:a),lv=v*u/kmpx;if(lv>40&&lv<CW*.4)viaje={len:lv,txt:dias?(v===.5?'½ día':v===1?'1 día':String(v).replace('.5','½')+' días')+' a pie':(v<1?Math.round(v*60)+' min':v===1?'1 hora':v+' horas')+' a pie'}}
+  ctx.font='italic 17px Alegreya,Georgia,serif';const ew=Math.max(len+96,viaje?viaje.len+ctx.measureText(viaje.txt).width+44:0),eh=viaje?92:58;
+  // esquinas más vacías: primero la cartela, luego la escala y la rosa
+  const pts=puntosDe(w),M=40;
+  const caja=(c,wd,ht)=>c==='tl'?{x:M,y:M}:c==='tr'?{x:CW-M-wd,y:M}:c==='bl'?{x:M,y:CH-M-ht}:{x:CW-M-wd,y:CH-M-ht};
+  const coste=(b,wd,ht)=>{let c=0;for(const q of pts)if(q.x>b.x-30&&q.x<b.x+wd+30&&q.y>b.y-30&&q.y<b.y+ht+30)c+=q.p;
+    if(w.E&&!w.escena){let tierra=0,n=0;for(let yy=b.y;yy<b.y+ht;yy+=12)for(let xx=b.x;xx<b.x+wd;xx+=12){const i=Math.min(H-1,Math.floor(yy/SY))*W+Math.min(W-1,Math.floor(xx/SX));n++;if(w.E[i]>=0)tierra++}c+=n?tierra/n*2:0}return c};
+  const libres=['tl','tr','bl','br'],elegir=(wd,ht,pref)=>{let b=null,bc=1e9;for(const c of libres){const k=caja(c,wd,ht),v=coste(k,wd,ht)+(pref&&!pref.includes(c)?.6:0);if(v<bc){bc=v;b=c}}libres.splice(libres.indexOf(b),1);return caja(b,wd,ht)};
+  if(cartela){const b=elegir(bw,bh,['tl','tr']);
+    ctx.fillStyle=S.cartF;ctx.fillRect(b.x,b.y,bw,bh);ctx.strokeStyle=S.cartL;ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,bw,bh);ctx.lineWidth=1;ctx.strokeRect(b.x+6,b.y+6,bw-12,bh-12);
+    ctx.textAlign='left';ctx.fillStyle=S.id==='noche'?S.lab:S.marco;ctx.font='700 40px Alegreya,Georgia,serif';ctx.fillText(w.titulo,b.x+32,b.y+52);
+    ctx.font='italic 18px Alegreya,Georgia,serif';ctx.fillText(sub,b.x+32,b.y+80);et.reservar(b.x-10,b.y-10,b.x+bw+10,b.y+bh+10)}
+  if(marco){const b=elegir(ew,eh,['bl','br']),x0=b.x+14,y0=b.y+36;
+    ctx.fillStyle=S.cartF;ctx.fillRect(b.x,b.y,ew,eh);ctx.strokeStyle=S.cartL;ctx.lineWidth=1;ctx.strokeRect(b.x,b.y,ew,eh);
     for(let k=0;k<4;k++){ctx.fillStyle=k%2?S.cartF:S.marco;ctx.fillRect(x0+k*len/4,y0,len/4,7)}ctx.strokeStyle=S.marco;ctx.strokeRect(x0,y0,len,7);
-    ctx.font='500 17px "Alegreya Sans",sans-serif';try{ctx.letterSpacing='0px'}catch(e){}ctx.fillStyle=S.id==='noche'?S.lab:S.marco;ctx.textAlign='left';ctx.fillText('0',x0-4,y0-8);ctx.fillText(fmtKm(nice),x0+len-12,y0-8);
-    et.reservar(x0-14,y0-36,x0+len+82,y0+22);
-    ctx.font='700 40px Alegreya,Georgia,serif';const tw=ctx.measureText(w.titulo).width;ctx.font='italic 18px Alegreya,Georgia,serif';
-    const sub='Semilla «'+w.P.seed+'» · '+fmtKm(w.P.km)+' de ancho · '+(w.mazmorra?'mazmorra':w.escena?nombreEscala(w.P.km):ESCALAS[w.esc])+(w.cuad?' · cuadrícula de '+w.cuad:''),sw=ctx.measureText(sub).width,bw=Math.max(tw,sw)+64;
-    ctx.fillStyle=S.cartF;ctx.fillRect(40,40,bw,96);ctx.strokeStyle=S.cartL;ctx.lineWidth=2;ctx.strokeRect(40,40,bw,96);ctx.lineWidth=1;ctx.strokeRect(46,46,bw-12,84);
-    ctx.textAlign='left';ctx.fillStyle=S.id==='noche'?S.lab:S.marco;ctx.font='700 40px Alegreya,Georgia,serif';ctx.fillText(w.titulo,72,92);
-    ctx.font='italic 18px Alegreya,Georgia,serif';ctx.fillText(sub,72,120);et.reservar(30,30,40+bw+10,146)}
+    ctx.font='500 17px "Alegreya Sans",sans-serif';ctx.fillStyle=S.id==='noche'?S.lab:S.marco;ctx.textAlign='left';ctx.fillText('0',x0-4,y0-8);ctx.fillText(fmtKm(nice),x0+len-12,y0-8);
+    if(viaje){const y1=y0+34;ctx.strokeStyle=S.marco;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y1);ctx.lineTo(x0+viaje.len,y1);ctx.moveTo(x0,y1-6);ctx.lineTo(x0,y1+6);ctx.moveTo(x0+viaje.len,y1-6);ctx.lineTo(x0+viaje.len,y1+6);ctx.stroke();
+      ctx.font='italic 17px Alegreya,Georgia,serif';ctx.fillText(viaje.txt,x0+viaje.len+10,y1+6)}
+    et.reservar(b.x-10,b.y-10,b.x+ew+10,b.y+eh+10);
+    const r=elegir(170,170),R=58;rosa(r.x+85,r.y+92,R,S);et.reservar(r.x,r.y,r.x+170,r.y+170)}
+}
 function rosa(x,y,R,S){const [l,ac,f]=S.rosa;ctx.save();ctx.translate(x,y);ctx.setLineDash([]);
   ctx.beginPath();ctx.arc(0,0,R*.78,0,Math.PI*2);ctx.strokeStyle=l;ctx.lineWidth=1.2;ctx.stroke();ctx.beginPath();ctx.arc(0,0,R*.68,0,Math.PI*2);ctx.stroke();
   for(let k=0;k<8;k++){const a=k*Math.PI/4,big=k%2===0,len=big?R:R*.55,wd=big?R*.16:R*.11;
@@ -1970,22 +2232,63 @@ function rosa(x,y,R,S){const [l,ac,f]=S.rosa;ctx.save();ctx.translate(x,y);ctx.s
 
 
 /* ---------- API del módulo ---------- */
-export const VERSION_GENERADOR = '2';
+export const VERSION_GENERADOR = '3';
 export const NOMBRES_ESTILO = { atlas: 'Atlas vívido', pergamino: 'Pergamino', noche: 'Nocturno' };
 export const NOMBRES_AMBIENTE = Object.fromEntries(Object.entries(AMBIENTES).map(([k, a]) => [k, a.n]));
 export const generarMapa = (P) => generar(P);
 // Dibuja el mundo en el lienzo dado (1920×1080) y devuelve los milisegundos que tardó
 export function dibujarMapa(lienzo, mundo, estilo, capas) { cv = lienzo; ctx = lienzo.getContext('2d'); registro = capas && Array.isArray(capas.registro) ? capas.registro : null; try { return dibujar(mundo, estilo, capas); } finally { registro = null; } }
 // Casilla de 1,5 m como fracción del ancho del mapa (solo en parajes)
+// Hexágono de viaje (región, país, comarca): { km, ancho } con ancho = lado a lado como fracción del ancho del mapa
+export const hexMapa = (mundo) => hexDe(mundo);
 export const casillaDe = (mundo) => (mundo && mundo.escena ? (1.5 / mundo.mpp) / CW : null);
-export const codigoMapa = (P, estilo) => ['mdm3', P.forma, P.agua, P.mont, P.clima, P.lluvia, P.rios, P.pueblos, P.km, estilo, P.tipo || 'azar', ambDe(P), P.seed].join(';');
+// Código del mapa: mdm4;forma;agua;montañas;clima;lluvia;ríos;pueblos;km;estilo;tipo;ambientación;ancla;semilla
+export const codigoMapa = (P, estilo) => ['mdm4', P.forma, P.agua, P.mont, P.clima, P.lluvia, P.rios, P.pueblos, P.km, estilo, P.tipo || 'azar', ambDe(P), String(P.ancla || '').replace(/;/g, ' '), P.seed].join(';');
 export function leerCodigo(texto) {
   let p = String(texto || '').trim().split(';');
-  // mdm1: sin tipo de escena; mdm2: sin ambientación; mdm3: forma…estilo;tipo;ambientación;semilla
-  if (p[0] === 'mdm1' && p.length >= 11) p = [...p.slice(0, 10), 'azar', 'fantasia', ...p.slice(10)];
-  else if (p[0] === 'mdm2' && p.length >= 12) p = [...p.slice(0, 11), 'fantasia', ...p.slice(11)];
-  else if (p[0] !== 'mdm3' || p.length < 13) return null;
+  // mdm1: sin tipo de escena; mdm2: sin ambientación; mdm3: sin ancla; mdm4: forma…estilo;tipo;ambientación;ancla;semilla
+  if (p[0] === 'mdm1' && p.length >= 11) p = ['mdm4', ...p.slice(1, 10), 'azar', 'fantasia', '', ...p.slice(10)];
+  else if (p[0] === 'mdm2' && p.length >= 12) p = ['mdm4', ...p.slice(1, 11), 'fantasia', '', ...p.slice(11)];
+  else if (p[0] === 'mdm3' && p.length >= 13) p = ['mdm4', ...p.slice(1, 12), '', ...p.slice(12)];
+  else if (p[0] !== 'mdm4' || p.length < 14) return null;
   const n = (v, d) => (Number.isFinite(+v) ? +v : d);
-  return { P: { forma: p[1], agua: n(p[2], 42), mont: n(p[3], 55), clima: n(p[4], 0), lluvia: n(p[5], 0), rios: n(p[6], 50), pueblos: n(p[7], 11), km: n(p[8], 240), tipo: p[10], amb: AMBIENTES[p[11]] ? p[11] : 'fantasia', seed: p.slice(12).join(';') }, estilo: ESTILOS[p[9]] ? p[9] : 'atlas' };
+  return { P: { forma: p[1], agua: n(p[2], 42), mont: n(p[3], 55), clima: n(p[4], 0), lluvia: n(p[5], 0), rios: n(p[6], 50), pueblos: n(p[7], 11), km: n(p[8], 240), tipo: p[10], amb: AMBIENTES[p[11]] ? p[11] : 'fantasia', ancla: p[12] || '', seed: p.slice(13).join(';') }, estilo: ESTILOS[p[9]] ? p[9] : 'atlas' };
 }
-export { ESTILOS_MAZMORRA, esMazmorra, ESCALAS, escalaDe, nombreEscala, KM_MIN, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, TIPOS_ESCENA, BIOMAS, CW as ANCHO_MAPA, CH as ALTO_MAPA };
+// «Acercar a este lugar»: parámetros del mapa de la escala de abajo centrado en un lugar del mapa actual.
+// Hereda nombre, lengua, tipo, población, río, costa y reino, y ajusta clima, lluvia, montañas y agua a lo que hay allí.
+// ref = { t: 'town' | 'esp' | 'ruina', k: índice }
+export function acercarA(P, w, ref) {
+  if (!w || w.escena || w.mazmorra || w.ciudad) return null;
+  const destino = { pais: 'region', region: 'comarca', comarca: 'lugar' }[w.esc]; if (!destino) return null;
+  const lista = ref.t === 'town' ? w.towns : ref.t === 'esp' ? w.especiales : ref.t === 'ruina' ? w.ruinas : null, it = lista && lista[ref.k];
+  if (!it) return null;
+  const i = it.i != null ? it.i : Math.min(H - 1, Math.max(0, Math.floor(it.y / SY))) * W + Math.min(W - 1, Math.max(0, Math.floor(it.x / SX)));
+  const x = i % W, y = (i / W) | 0, AMB = AMBIENTES[w.amb] || AMBIENTES.fantasia;
+  const cerca = it.tipo && w.towns.includes(it) ? it : [...w.towns].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] || {};
+  const r5 = (v) => clamp(Math.round(v / 5) * 5, -100, 100);
+  const junto = (m) => { for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) { const X = x + k, Y = y + j; if (X >= 0 && Y >= 0 && X < W && Y < H && m[Y * W + X]) return true; } return false; };
+  const riv = junto(w.isR) || junto(w.rioM), port = junto(w.ocean), lk = junto(w.lake);
+  const rio = riv ? ((w.riosN || []).find((r) => r.path.some((c) => Math.abs(c % W - x) <= 3 && Math.abs(((c / W) | 0) - y) <= 3)) || {}).nombre || '' : '';
+  const e = Math.max(0, w.E[i]);
+  const base = (n) => String(n).replace(/^.*\s(?:de la|de las|de los|del|de)\s/, '').replace(/^(Fuerte|Montes|Río)\s/, '');
+  const nombre = ref.t === 'town' ? it.nombre : ref.t === 'ruina' ? base(it.nombre) : it.puente || it.pasoMonte ? base(it.nombre) : cerca.nombre || base(it.nombre);
+  const reino = w.estados ? (w.estados.lista[w.estados.st[i]] || {}).nombre || '' : '';
+  const An = { nombre, lengua: cerca.lenguaK || '', tipo: ref.t === 'town' ? it.tipo : '', pob: ref.t === 'town' ? it.pob : 0, rio, costa: port, reino };
+  const Q = { ...P, km: destino === 'region' ? 200 : destino === 'comarca' ? (/^(Ciudad|Capital)$/.test(it.tipo) ? 12 : 8) : 0.144, tipo: 'azar' };
+  Q.clima = r5(((w.T[i] - 0.5) / 0.36 - AMB.dCl) * 100);
+  Q.lluvia = r5(((w.M[i] - (riv || lk ? 0.25 : 0) - 0.62) / 0.45 - AMB.dLl) * 100);
+  Q.mont = e > 0.3 ? 80 : e > 0.18 ? 62 : e > 0.08 ? 45 : 25;
+  Q.forma = port ? 'costa' : 'interior';
+  Q.rios = riv ? Math.max(P.rios, 60) : Math.min(P.rios, 40);
+  Q.agua = lk ? 60 : port ? 38 : Math.min(P.agua, 42);
+  if (destino === 'lugar') {
+    const t = it.tipo;
+    Q.tipo = ref.t === 'town' ? (t === 'Granja' ? 'granja' : 'aldea') : ref.t === 'ruina' ? (/Túmulo|Mina|Osario|Hof|Cráter/.test(t) ? 'mazmorra' : /Santuario|Piedra/.test(t) ? 'claro' : 'ruinas')
+      : /Puente/.test(t) ? 'puente' : /Molino/.test(t) ? 'vado' : /Posada|Salón|Taberna|Refugio/.test(t) ? 'cruce' : 'azar';
+    Q.pueblos = ref.t === 'town' ? (t === 'Aldea' || t === 'Pueblo' || t === 'Ciudad' ? 18 : t === 'Caserío' ? 9 : 6) : P.pueblos;
+    if (Q.tipo === 'puente' || Q.tipo === 'vado') Q.rios = Math.max(Q.rios, 45);
+  }
+  Q.ancla = anclaTexto(An); Q.seed = `${String(P.seed).split(' › ')[0]} › ${it.nombre}`;
+  return { P: Q, destino, nombre: it.nombre };
+}
+export { ESTILOS_MAZMORRA, esMazmorra, ESCALAS, escalaDe, nombreEscala, KM_MIN, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, KM_DIA, KM_HORA, TIPOS_ESCENA, BIOMAS, CW as ANCHO_MAPA, CH as ALTO_MAPA };
