@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208c';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208c';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208c';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261208c';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208c';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208c';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208c';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208d';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208d';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208d';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261208d';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208d';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208d';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208d';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -177,6 +177,14 @@ function mapaActual() {
   const m = mapas(); return m.length ? m[0][0] : null;
 }
 
+// Proporción (ancho / alto) de cada mapa, medida al cargar la imagen: en el modo TV el mapa se encaja entero en la pantalla
+const AR_MAPA = new Map();
+document.addEventListener('load', (ev) => {
+  const im = ev.target; if (!(im instanceof HTMLImageElement)) return;
+  if (im.closest('#mapa') && im.naturalWidth) { const ar = im.naturalWidth / im.naturalHeight, k = im.src.length + ':' + im.src.slice(-40); if (Math.abs((AR_MAPA.get(k) || 0) - ar) > 0.001) { AR_MAPA.set(k, ar); const m = im.closest('#mapa'); if (m) m.style.setProperty('--ar', ar.toFixed(4)); } }
+  if (ui.tv) ajustarTV();
+}, true);
+
 function htmlMapa(editable) {
   const clave = mapaActual();
   if (!clave) return `<div class="vacio">Todavía no hay mapas. ${esDM() ? 'Súbelos en DM → Biblioteca.' : 'El DM puede subirlos en su Biblioteca.'}</div>`;
@@ -202,7 +210,8 @@ function htmlMapa(editable) {
   const pinta = ui.pintando && verTodo && !editable;
   const rej = cas && ((E.escena || {}).rejilla !== false || (pinta && nb && ui.niebla.forma === 'casillas'));
   const cel = celDe(cas);
-  const vars = cas ? ` style="--tok:${(cas * 100).toFixed(3)}%;--tokq:${(cas * 100).toFixed(3)}cqw;--cel:${(cel * 100).toFixed(3)}%;--rej:${gen.estilo === 'noche' ? 'rgba(230,240,255,.2)' : 'rgba(20,16,10,.26)'}"` : '';
+  const ar = AR_MAPA.get(mapa.src.length + ':' + mapa.src.slice(-40)) || (gen ? ANCHO_MAPA / ALTO_MAPA : 0);
+  const vars = ` style="${ar ? `--ar:${ar.toFixed(4)};` : ''}${cas ? `--tok:${(cas * 100).toFixed(3)}%;--tokq:${(cas * 100).toFixed(3)}cqw;--cel:${(cel * 100).toFixed(3)}%;--rej:${gen.estilo === 'noche' ? 'rgba(230,240,255,.2)' : 'rgba(20,16,10,.26)'}` : ''}"`;
   const capaNiebla = nb ? `<canvas class="mapa-niebla${verTodo ? ' dm' : ''}" data-niebla="${esc(clave)}" aria-hidden="true"></canvas>` : '';
   const v = vistaDe(clave), puedeVista = esDM() && !ui.tv, mide = ui.midiendo && !ui.tv && !pinta && hayMedida(clave);
   const clases = `mapa${editable ? ' editable' : ''}${pinta ? ' pintando' : ''}${cas ? ' con-casillas' : ''}${mide ? ' midiendo' : ''}${puedeVista && v.z > 1 && !pinta && !mide ? ' movible' : ''}`;
@@ -565,6 +574,79 @@ function vistaMesa() {
   </div>`;
 }
 
+/* ================= MODO TV =================
+   Ocupa la pantalla entera sin barras ni desplazamiento: el mapa (o la ilustración) se encaja entero a la izquierda y
+   la información de la mesa va a la derecha, con una escala que se ajusta sola al tamaño de la pantalla (ajustarTV).
+   Durante el combate, a la derecha van el turno, el orden de iniciativa, los enemigos y lo último que pasó. */
+function vistaTV() {
+  const e = E.escena || {}, pjs = listaPj(), c = C();
+  const visual = htmlEscenaVisual(), t = turnoDe();
+  const turnoTxt = !t ? '—' : ocultoP(t) ? 'alguien más' : nombreP(t);
+  const cab = c.activo
+    ? `<div class="tv-cab"><span class="tv-ronda">Ronda ${c.ronda}</span><h1>Turno de ${esc(turnoTxt)}</h1></div>`
+    : `<div class="tv-cab">${e.alerta ? `<div class="alerta" role="alert"><span class="alerta-icono" aria-hidden="true"></span><span>${esc(e.alerta)}</span></div>` : ''}<h1>${esc(e.lugar || (E.campana || {}).nombre || 'Mesa del DM')}</h1>${e.texto ? `<p class="tv-texto">${esc(e.texto)}</p>` : ''}</div>`;
+  const grupo = pjs.length ? `<section class="panel mesa-grupo"><h2 class="panel-titulo">El grupo</h2><div class="grupo">${pjs.map(([id]) => pjMini(id)).join('')}</div></section>` : '';
+  const lado = c.activo
+    ? `${htmlOrdenCombate()}${htmlRegistroCombate(5)}`
+    : `${htmlAmbiente()}${htmlRelojes()}${visual ? htmlRevelado() : ''}${htmlPresencias()}${grupo}`;
+  return `${htmlAnuncio()}<div class="tv-pantalla${visual ? '' : ' sin-mapa'}${c.activo ? ' tv-combate' : ''}">
+    <div class="tv-principal">${cab}<div class="tv-mapa">${visual || htmlRevelado() || '<p class="tenue">Sin mapa ni ilustración en la mesa.</p>'}</div></div>
+    <aside class="tv-lado" aria-label="La mesa"><div class="tv-lado-in">${lado}</div></aside>
+    <div class="tv-controles"><button type="button" class="btn btn-peq" data-accion="tv-completa">${pantallaCompleta() ? 'Salir de pantalla completa' : '⛶ Pantalla completa'}</button><a class="btn btn-peq" href="#mesa" data-salir-tv>Salir del modo TV</a></div>
+  </div>`;
+}
+// Pantalla completa (con los nombres viejos de Safari)
+const pantallaCompleta = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function entrarPantallaCompleta() {
+  const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (f && !pantallaCompleta()) try { const r = f.call(d, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } catch (e) { /* el navegador no deja */ }
+}
+function salirPantallaCompleta() {
+  const f = document.exitFullscreen || document.webkitExitFullscreen;
+  if (f && pantallaCompleta()) try { const r = f.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) { /* nada */ }
+}
+// La pantalla no se apaga mientras está en modo TV (donde el navegador lo permite)
+let bloqueoPantalla = null;
+async function mantenerEncendida(si) {
+  try {
+    if (si && !bloqueoPantalla && navigator.wakeLock && document.visibilityState === 'visible') { bloqueoPantalla = await navigator.wakeLock.request('screen'); bloqueoPantalla.addEventListener('release', () => { bloqueoPantalla = null; }); }
+    else if (!si && bloqueoPantalla) { await bloqueoPantalla.release(); bloqueoPantalla = null; }
+  } catch (e) { bloqueoPantalla = null; }
+}
+// Escala de la columna derecha: según el ancho de la pantalla y, si no cabe, más pequeña hasta que quepa sin barras
+function ajustarTV() {
+  const lado = $('.tv-lado'), inn = $('.tv-lado-in'), pant = $('.tv-pantalla'); if (!lado || !inn || !pant) return;
+  pant.style.removeProperty('grid-template-columns');
+  if (getComputedStyle(lado).overflowY !== 'hidden') { inn.style.setProperty('--tvk', '1'); return; } // pantalla vertical: se desplaza
+  // Si el mapa es más angosto que su hueco (p. ej. 4:3), ese sobrante se lo lleva la columna derecha
+  const caja = $('.tv-mapa'), vis = caja && caja.querySelector('.mapa, .ilustracion img');
+  if (caja && vis) {
+    const sobra = caja.clientWidth - vis.getBoundingClientRect().width;
+    if (sobra > 24) pant.style.gridTemplateColumns = `minmax(0, 1fr) ${Math.round(Math.min(lado.clientWidth + sobra - 8, innerWidth * 0.42))}px`;
+  }
+  let k = Math.max(0.75, Math.min(2.4, lado.clientWidth / 440));
+  inn.style.setProperty('--tvk', k.toFixed(3));
+  for (let i = 0; i < 40 && lado.scrollHeight > lado.clientHeight + 1 && k > 0.5; i++) { k -= 0.04; inn.style.setProperty('--tvk', k.toFixed(3)); }
+}
+let tvQuieto = 0;
+function tvMovimiento() { if (!ui.tv) return; document.body.classList.add('tv-mueve'); clearTimeout(tvQuieto); tvQuieto = setTimeout(() => document.body.classList.remove('tv-mueve'), 2600); }
+['mousemove', 'pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, tvMovimiento, { passive: true }));
+let tvRedim = 0;
+window.addEventListener('resize', () => { clearTimeout(tvRedim); tvRedim = setTimeout(() => { if (ui.tv) ajustarTV(); }, 120); });
+['fullscreenchange', 'webkitfullscreenchange'].forEach((t) => document.addEventListener(t, () => { if (ui.tv) render(); }));
+document.addEventListener('visibilitychange', () => { if (ui.tv) mantenerEncendida(true); });
+// Entrar al modo TV pide la pantalla completa (hace falta el clic del usuario); salir la devuelve
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest && ev.target.closest('a[href]'); if (!a) return;
+  const h = a.getAttribute('href') || '';
+  if (/#tv$/.test(h) && !/\?c=/.test(h)) entrarPantallaCompleta();
+  if (a.hasAttribute('data-salir-tv')) salirPantallaCompleta();
+}, true);
+document.addEventListener('keydown', (ev) => {
+  if (!ui.tv || ev.target.closest('input,textarea,select')) return;
+  if (ev.key === 'f' || ev.key === 'F') { if (pantallaCompleta()) salirPantallaCompleta(); else entrarPantallaCompleta(); }
+});
+
 /* ================= PIN ================= */
 function vistaPin(id) {
   const esCamp = id === 'campana';
@@ -870,7 +952,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261208c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261208d').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -972,7 +1054,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261208c').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261208d').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -2301,6 +2383,26 @@ function htmlEnemigoCombate(k, p) {
   </details>`;
 }
 
+// En el modo TV, cada fila del orden lleva la vida y los estados: PV exactos de los personajes, salud aproximada de las criaturas
+function infoOrdenTV(p) {
+  let barra = '', chips = [];
+  if (p.tipo === 'pj' && F(p.ref).nombre) {
+    const id = p.ref, pv = pvDe(id), f = F(id);
+    if (tienePv(id)) { barra = `<span class="orden-pv num"><b>${pv}</b>/${f.pvMax}</span><span class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></span>`; if (pv <= 0) chips.push('<span class="chip malo">Inconsciente</span>'); }
+    if (S(id).concentra) chips.push(`<span class="chip conc">◈ ${esc(S(id).concentra)}</span>`);
+    chips.push(...Object.keys(S(id).estados || {}).map((x) => `<span class="chip est">${esc(x)}</span>`));
+  } else if (p.tipo === 'pr' && presencia(p.ref)) {
+    const q = presencia(p.ref), salud = !q.derrotado && +q.pvMax > 0 ? saludAprox(pvPr(q), +q.pvMax) : null;
+    if (salud) chips.push(`<span class="chip salud ${salud.clase}">${salud.texto}</span>`);
+    chips.push(...Object.keys(q.estados || {}).map((x) => `<span class="chip est">${esc(x)}</span>`));
+  } else if (p.tipo === 'ms' && mascotaDe(p.ref) && +mascotaDe(p.ref).pvMax > 0) {
+    const m = mascotaDe(p.ref), pv = pvMasc(m);
+    barra = `<span class="orden-pv num"><b>${pv}</b>/${m.pvMax}</span><span class="barra-pv ${nivelPv(pv, +m.pvMax)}"><span style="width:${pct(pv, +m.pvMax)}%"></span></span>`;
+    chips.push(...Object.keys(m.estados || {}).map((x) => `<span class="chip est">${esc(x)}</span>`));
+  }
+  return barra || chips.length ? `<span class="orden-info">${barra}${chips.join('')}</span>` : '';
+}
+
 function htmlOrdenCombate() {
   const c = C(); const dm = esDM() && !ui.tv;
   const lista = participantes().filter(([, p]) => !ocultoP(p) || verOcultos());
@@ -2308,7 +2410,7 @@ function htmlOrdenCombate() {
     <h2 class="panel-titulo">${icono('espadas')} Orden de iniciativa <span class="extra">Ronda ${c.ronda}</span></h2>
     <ol class="orden${dm ? ' dm' : ''}">${lista.map(([pid, p]) => `<li class="${pid === c.turno ? 'actual' : ''}${derrotadoP(p) ? ' caido' : ''}" style="--c:${colorP(p)}">
       ${dm ? `<label class="sr" for="cini-${pid}">Iniciativa de ${esc(nombreP(p))}</label><input class="campo num ini-in" id="cini-${pid}" type="number" inputmode="numeric" value="${esc(p.ini ?? '')}" data-cambio="ini" data-pid="${pid}">` : `<span class="ini num">${p.ini === '' || p.ini == null ? '—' : esc(p.ini)}</span>`}
-      <span class="quien">${esc(nombreP(p))}${derrotadoP(p) ? ' <span class="tenue">(derrotado)</span>' : ocultoP(p) ? ' <span class="tenue">(oculto)</span>' : ''}</span>
+      <span class="quien">${esc(nombreP(p))}${derrotadoP(p) ? ' <span class="tenue">(derrotado)</span>' : ocultoP(p) ? ' <span class="tenue">(oculto)</span>' : ''}${ui.tv ? infoOrdenTV(p) : ''}</span>
       ${pid === c.turno ? '<span class="su-turno">Su turno</span>' : dm ? `<button type="button" class="btn btn-peq" data-accion="turno-a" data-pid="${pid}">Su turno</button>` : ''}
       ${dm ? `<button type="button" class="btn btn-peq btn-peligro" data-accion="cb-quitar" data-pid="${pid}" aria-label="Quitar a ${esc(nombreP(p))} del combate">×</button>` : ''}</li>`).join('')}</ol>
     ${dm ? `<div class="fila" style="margin-top:12px"><button type="button" class="btn" data-accion="turno" data-d="-1">◀ Anterior</button><button type="button" class="btn btn-oro" data-accion="turno" data-d="1">Siguiente turno ▶</button></div>` : ''}
@@ -3440,7 +3542,7 @@ function render() {
   const guardarArchivos = ['sub-archivo', 'pj-retrato-archivo'].map((id) => [id, $('#' + id) && $('#' + id).files && $('#' + id).files.length ? $('#' + id).files : null]);
   const cerrada = !campanaAbierta();
   const ruta = ui.tv && C().activo ? 'combate' : ui.ruta; // en modo TV, durante el combate se ve la pestaña Combate
-  v.innerHTML = cerrada ? vistaPin('campana') : VISTAS[ruta]();
+  v.innerHTML = cerrada ? vistaPin('campana') : ui.tv ? vistaTV() : VISTAS[ruta]();
   const ranura = $('#gen-lienzo');
   if (ranura) { ranura.appendChild(genLienzo); if (ui.gen && !ui.gen.mundo && !ui.gen.generando && !ui.gen.error) setTimeout(genGenerar, 0); }
   document.body.classList.toggle('cerrada', cerrada);
@@ -3455,6 +3557,7 @@ function render() {
   $('#sub-capitulo').textContent = c.capitulo || '';
   document.title = c.nombre ? `${c.nombre} · Mesa del DM` : 'Mesa del DM';
   document.body.classList.toggle('tv', ui.tv);
+  if (ui.tv) requestAnimationFrame(ajustarTV);
   document.body.classList.toggle('en-combate', !!C().activo);
   // Al empezar el combate, los jugadores pasan solos a la pestaña Combate; al terminar, vuelven a la Mesa
   const activo = !!C().activo;
@@ -3496,7 +3599,9 @@ function render() {
 
 function irA() {
   const h = (location.hash || '#mesa').slice(1);
-  ui.tv = h === 'tv';
+  const eraTV = ui.tv; ui.tv = h === 'tv';
+  if (eraTV && !ui.tv) salirPantallaCompleta();
+  if (eraTV !== ui.tv) mantenerEncendida(ui.tv);
   ui.ruta = ui.tv ? 'mesa' : RUTAS.includes(h) ? h : 'mesa';
   ui.pin = ''; ui.pinError = false; ui.confirmar = null;
   render();
@@ -3726,6 +3831,7 @@ const ACCIONES = {
     aviso('Bloqueado en este dispositivo'); render();
   },
   'ver-imagen'(d) { const c = $('#capa'); c.innerHTML = `<button type="button" class="btn cerrar" data-accion="cerrar-capa">Cerrar</button><img src="${esc(d.src)}" alt="">`; c.hidden = false; },
+  'tv-completa'() { if (pantallaCompleta()) salirPantallaCompleta(); else entrarPantallaCompleta(); },
   'cerrar-capa'() { const c = $('#capa'); c.hidden = true; c.innerHTML = ''; },
   'ent-mapa'(d) { abrirPonerEnMapa(d.id); },
   'ent-poner-en'(d) {
