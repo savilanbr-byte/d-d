@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208c';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208c';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208c';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261208c';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208c';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208c';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208c';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208d';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208d';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208d';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261208d';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208d';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208d';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208d';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -870,7 +870,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261208c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261208d').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -972,7 +972,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261208c').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261208d').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -3392,7 +3392,7 @@ function htmlGenLugares(g, filas) {
     <div class="fila-sep"><h2 class="panel-titulo" id="gen-lugares-titulo">Lugares del mapa</h2>${nuevos.length ? `<span class="fila"><button type="button" class="btn btn-peq" data-accion="gen-marcar" data-v="1">Marcar todos</button><button type="button" class="btn btn-peq" data-accion="gen-marcar" data-v="0">Ninguno</button></span>` : ''}</div>
     ${g.quitados.length ? `<p class="ayuda" style="margin:0 0 8px">Quitaste ${g.quitados.length} ${g.quitados.length === 1 ? 'ruina' : 'ruinas'} del mapa. <button type="button" class="btn btn-peq" data-accion="gen-restaurar">Volver a ponerlas</button></p>` : ''}
     <p class="ayuda" style="margin:0 0 8px">Pulsa un nombre para verlo en el mapa y ✎ para cambiarlo (cambia también donde aparezca, como «Puente de…»). ${baja ? `<b>Acercar</b> genera ${baja} alrededor de ese lugar con su mismo nombre, lengua, río y clima. ` : ''}Los marcados pasan a la Historia como <b>Lugares sin revelar</b>; el gancho va en tus notas secretas.</p>
-    <div class="gen-tabla-env"><table class="gen-tabla"><thead><tr><th><span class="sr">Pasar a la Historia</span></th><th>Nombre</th><th>Tipo</th><th>Población</th><th>Rasgos</th><th><span class="sr">Acciones</span></th></tr></thead><tbody>${filas.map((f) => {
+    <div class="gen-tabla-env" data-scroll="gen-lugares"><table class="gen-tabla"><thead><tr><th><span class="sr">Pasar a la Historia</span></th><th>Nombre</th><th>Tipo</th><th>Población</th><th>Rasgos</th><th><span class="sr">Acciones</span></th></tr></thead><tbody>${filas.map((f) => {
       const ya = lugarEnHistoria(f.nombre), editando = g.editando === f.clave, marcado = g.marca && g.marca.k === f.clave;
       const nombre = editando ? `<span class="gen-renombrar"><label class="sr" for="gen-ren">Nuevo nombre para ${esc(f.nombre)}</label><input class="campo" id="gen-ren" value="${esc(f.nombre)}" data-enter="gen-renombrar" data-k="${esc(f.clave)}" data-v="${esc(f.nombre)}"><button type="button" class="btn btn-peq btn-oro" data-accion="gen-renombrar" data-k="${esc(f.clave)}" data-v="${esc(f.nombre)}">Cambiar</button></span>`
         : `${f.x != null ? `<button type="button" class="gen-ir" data-accion="gen-ver" data-k="${esc(f.clave)}" aria-pressed="${!!marcado}" title="Ver en el mapa">${esc(f.nombre)}</button>` : `<b>${esc(f.nombre)}</b>`}${f.tipo !== 'Camino' ? ` <button type="button" class="gen-lapiz" data-accion="gen-editar" data-k="${esc(f.clave)}" title="Cambiar el nombre" aria-label="Cambiar el nombre de ${esc(f.nombre)}">✎</button>` : ''}`;
@@ -3438,12 +3438,15 @@ function render() {
   let foco = null;
   if (act && act.id && v.contains(act)) foco = { id: act.id, s: act.selectionStart, e: act.selectionEnd, scroll: act.scrollTop };
   const guardarArchivos = ['sub-archivo', 'pj-retrato-archivo'].map((id) => [id, $('#' + id) && $('#' + id).files && $('#' + id).files.length ? $('#' + id).files : null]);
+  // Las cajas que se desplazan por dentro (p. ej. la lista de lugares del generador) no vuelven arriba al redibujar
+  const desplazados = [...v.querySelectorAll('[data-scroll]')].map((el) => [el.dataset.scroll, el.scrollTop]);
   const cerrada = !campanaAbierta();
   const ruta = ui.tv && C().activo ? 'combate' : ui.ruta; // en modo TV, durante el combate se ve la pestaña Combate
   v.innerHTML = cerrada ? vistaPin('campana') : VISTAS[ruta]();
   const ranura = $('#gen-lienzo');
   if (ranura) { ranura.appendChild(genLienzo); if (ui.gen && !ui.gen.mundo && !ui.gen.generando && !ui.gen.error) setTimeout(genGenerar, 0); }
   document.body.classList.toggle('cerrada', cerrada);
+  for (const [k, top] of desplazados) { const el = v.querySelector(`[data-scroll="${k}"]`); if (el) el.scrollTop = top; }
   for (const [id, files] of guardarArchivos) if (files && $('#' + id)) try { $('#' + id).files = files; } catch (e) { /* no se puede conservar */ }
   if (foco) {
     const el = document.getElementById(foco.id);
