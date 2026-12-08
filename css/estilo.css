@@ -325,6 +325,48 @@ textarea.campo { width: 100%; min-height: 120px; resize: vertical; line-height: 
 body.tv .barra-inf, body.tv .nav-sup { display: none !important; }
 body.tv { padding-bottom: 0; font-size: 19px; }
 body.tv .vista { max-width: none; }
+/* Modo TV a pantalla completa: sin cabecera ni desplazamiento; el mapa se encaja entero y la columna derecha se escala sola */
+body.tv .cabecera { display: none; }
+body.tv .vista { padding: 0; }
+body.tv { overflow: hidden; }
+.tv-pantalla { height: 100vh; height: 100dvh; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 980px); gap: clamp(8px, 1vw, 24px); padding: clamp(8px, 1vw, 24px); overflow: hidden; }
+.tv-principal { display: flex; flex-direction: column; gap: clamp(6px, .8vh, 16px); min-width: 0; min-height: 0; }
+.tv-cab { flex: none; display: grid; gap: .25em; }
+.tv-cab h1 { margin: 0; font-size: clamp(22px, 2.3vw, 72px); line-height: 1.1; color: var(--oro-claro); }
+.tv-cab .alerta { font-size: clamp(15px, 1.1vw, 34px); }
+.tv-ronda { font-family: var(--f-titulo); font-size: clamp(14px, .95vw, 30px); letter-spacing: .12em; text-transform: uppercase; color: var(--oro); }
+.tv-texto { margin: 0; font-size: clamp(15px, 1.05vw, 34px); line-height: 1.4; color: var(--texto); max-width: 95ch; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tv-mapa { flex: 1; min-height: 0; container-type: size; display: grid; place-items: start center; }
+.tv-mapa .mapa { width: min(100cqw, calc(100cqh * var(--ar, 1.7778))); }
+.tv-mapa .ilustracion { width: fit-content; max-width: 100cqw; }
+.tv-mapa .ilustracion img { display: block; width: auto; max-width: 100cqw; max-height: 100cqh; }
+.tv-mapa .ilustracion figcaption { font-size: clamp(14px, 1vw, 30px); }
+.tv-mapa > .revelado, .tv-mapa > .pergamino { width: min(100%, 90ch); max-height: 100cqh; overflow: hidden; font-size: clamp(16px, 1.3vw, 40px); }
+.tv-lado { min-height: 0; overflow: hidden; }
+.tv-lado-in { zoom: var(--tvk, 1); display: flex; flex-direction: column; gap: 12px; }
+.tv-lado-in > .panel, .tv-lado-in > .pergamino { margin: 0; }
+.tv-lado .grupo { grid-template-columns: 1fr; gap: 8px; }
+.tv-lado .relojes { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.tv-lado .revelado-texto { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.tv-combate { grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 1100px); }
+.tv-lado .orden .quien { display: grid; gap: 4px; font-size: 19px; }
+.orden-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-weight: 400; }
+.orden-info .barra-pv { flex: 1 1 90px; max-width: 160px; margin: 0; }
+.orden-pv { font-size: 15px; color: var(--tenue); }
+.orden-pv b { color: var(--texto); }
+.orden-info .chip { font-size: 12px; }
+.tv-controles { position: fixed; z-index: 30; top: 12px; right: 12px; display: flex; gap: 8px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+body.tv-mueve .tv-controles, .tv-controles:focus-within { opacity: 1; pointer-events: auto; }
+body.tv:not(.tv-mueve) { cursor: none; }
+.tv-controles .btn { background: rgba(14, 12, 19, .88); }
+@media (prefers-reduced-motion: reduce) { .tv-controles { transition: none; } }
+/* TV o pantalla en vertical: el mapa arriba y la mesa debajo, con desplazamiento */
+@media (max-aspect-ratio: 6/5) {
+  body.tv { overflow: auto; }
+  .tv-pantalla { height: auto; grid-template-columns: 1fr; overflow: visible; }
+  .tv-mapa { height: 62vh; flex: none; }
+  .tv-lado { overflow: visible; }
+}
 
 /* ---------- enciclopedia (Historia) ---------- */
 .indice { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 14px; scrollbar-width: none; }

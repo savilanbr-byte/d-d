@@ -50,6 +50,10 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 2. **Personajes:** el DM los crea en **DM → Personajes**, o cada jugador crea el suyo en **Mi personaje → Crear personaje**. Cada ficha tiene su propio PIN.
 3. **Imágenes:** el DM sube mapas, retratos e ilustraciones en **DM → Biblioteca**.
 4. **A jugar:** la pantalla central va en **Mesa → Modo TV**. Cada jugador abre su ficha en el celular; cuando le toca en combate, su ficha lo avisa (y el celular vibra si lo permite).
+   - **Modo TV a pantalla completa:** al pulsar **Modo TV** el navegador pasa a pantalla completa y todo se acomoda al tamaño de esa pantalla, sin barras ni desplazamiento: el mapa (o la ilustración) se encaja entero a la izquierda, respetando su forma (16:9, 4:3…), y a la derecha van el lugar, el ambiente, los relojes, la entrada revelada y el grupo, con una letra que crece o se achica sola para que todo quepa. Si el mapa es más angosto que la pantalla, la columna derecha se queda con el espacio sobrante.
+   - En **combate**, arriba sale «Ronda N · Turno de…» y a la derecha el orden de iniciativa con la vida de cada uno (PV de los personajes, salud aproximada de las criaturas, estados) y las últimas tiradas.
+   - Los botones **⛶ Pantalla completa** y **Salir del modo TV** aparecen al mover el ratón o tocar la pantalla y se esconden solos (el puntero también). La tecla **F** entra o sale de la pantalla completa. Si abres el enlace `#tv` directamente, pulsa **⛶ Pantalla completa** una vez (el navegador pide un clic para eso). Mientras está en modo TV, la pantalla no se apaga sola donde el navegador lo permite.
+   - En una pantalla vertical, el mapa va arriba y la mesa debajo.
 
 ## Qué hace cada parte
 
