@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208b';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208b';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208b';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261208b';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208b';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208b';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208b';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208c';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208c';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208c';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261208c';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208c';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208c';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208c';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -870,7 +870,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261208b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261208c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -972,7 +972,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261208b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261208c').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -3142,8 +3142,8 @@ const GEN_DEF = { seed: 'Mesa del DM', tipo: 'azar', amb: 'fantasia', ancla: '',
 const GEN_PAL1 = ['Bruma', 'Ceniza', 'Cuervo', 'Plata', 'Roble', 'Marea', 'Hierro', 'Niebla', 'Lobo', 'Espino', 'Ámbar', 'Sal', 'Escarcha', 'Brasa', 'Sauce', 'Grajo'];
 const GEN_PAL2 = ['del Norte', 'Hundida', 'Rota', 'Antigua', 'Perdida', 'Dormida', 'de los Reyes', 'Salvaje', 'Eterna', 'Olvidada', 'del Alba', 'Gris'];
 const GEN_PISTA = { combate: 'Mapa para pelear, con casillas de 1,5 m grandes en el TV. Es un acercamiento del paraje de 100 m con la misma semilla, centrado en su lugar principal (el puente, la plaza, la entrada…).', lugar: 'Escena para explorar, a tamaño real y con cuadrícula de 1,5 m. Aquí las fichas quedan pequeñas en el TV: para pelear, pasa a Combate.', comarca: 'Aldeas y granjas casa por casa, campos, un camino real y puentes.', region: 'Ciudades, pueblos y aldeas, caminos, bosques y montañas.', pais: 'Varios reinos con fronteras y capitales, grandes ríos y cordilleras.' };
-const GEN_MAZ_PISTA = { fantasia: 'Según la ambientación: clásica, cueva o cripta, según la semilla.', nordico: 'Según la ambientación: túmulo nórdico (cámaras de piedra, runas y la cámara del jarl con su barco funerario).', apocaliptico: 'Según la ambientación: búnker (compuertas de acero, dormitorios, enfermería y sala de control).', steampunk: 'Según la ambientación: mina (galerías anchas con raíles, vagonetas, talleres y sala de máquinas).' };
-const GEN_AMB_PISTA = { fantasia: 'Fantasía medieval clásica.', nordico: 'Frío, taiga y fiordos; casas largas con techo de turba, drakkares, piedras rúnicas y nombres del norte.', apocaliptico: 'Tierra arrasada: colores de ceniza, árboles muertos, cráteres, casas en ruinas y aguas turbias.', steampunk: 'Era del vapor: vías de tren, puentes de hierro, fábricas con chimeneas, faroles de gas, barcos de vapor, minas y dirigibles.' };
+const GEN_MAZ_PISTA = { fantasia: 'Según la ambientación: clásica, cueva o cripta, según la semilla.', nordico: 'Según la ambientación: túmulo nórdico (cámaras de piedra, runas y la cámara del jarl con su barco funerario).', apocaliptico: 'Según la ambientación: búnker (compuertas de acero, dormitorios, enfermería y sala de control).', steampunk: 'Según la ambientación: mina (galerías anchas con raíles, vagonetas, talleres y sala de máquinas).', volcanico: 'Según la ambientación: cueva volcánica con pozas de lava.' };
+const GEN_AMB_PISTA = { fantasia: 'Fantasía medieval clásica.', nordico: 'Frío, taiga y fiordos; casas largas con techo de turba, drakkares, piedras rúnicas y nombres del norte.', apocaliptico: 'Tierra arrasada: colores de ceniza, árboles muertos, cráteres, casas en ruinas y aguas turbias.', steampunk: 'Era del vapor: vías de tren, puentes de hierro, fábricas con chimeneas, faroles de gas, barcos de vapor, minas y dirigibles.', volcanico: 'Mundo de lava y magma habitado por tieflings: la lava ocupa el lugar del agua (Agua = lava), ceniza y obsidiana, volcanes, fisuras, ciudades-forja, nombres infernales y el Círculo de fuego como escena.' };
 const GEN_TXT = {
   agua: (v) => v + '%',
   mont: (v) => (v < 10 ? 'Sin montañas' : v < 30 ? 'Colinas' : v < 55 ? 'Algunas sierras' : v < 80 ? 'Montañoso' : 'Escarpado'),
@@ -3160,7 +3160,7 @@ function genSalida(k, v, m) {
   // con el mapa ya hecho, el control dice lo que de verdad salió
   if (k === 'pueblos' && m && m.escena) { const n = (m.edif || []).length; return `${v} · ${n} ${n === 1 ? 'edificio' : 'edificios'} en esta escena`; }
   if (k === 'pueblos' && m && m.towns) { const n = m.towns.length; return `${v} · ${n} ${m.esc === 'pais' ? 'ciudades y pueblos' : m.esc === 'comarca' ? 'aldeas y granjas' : 'asentamientos'}`; }
-  if (k === 'agua' && m && m.aguaReal != null) return `${v} · ${m.aguaReal} % del mapa es agua`;
+  if (k === 'agua' && m && m.aguaReal != null) return `${v} · ${m.aguaReal} % del mapa es ${m.amb === 'volcanico' ? 'lava' : 'agua'}`;
   if (k === 'pueblos') { const e = escalaDe(ui.gen ? ui.gen.P.km : 1); return e === 'lugar' ? `${Math.round(Math.max(0, Math.min(1, (v - 3) / 21)) * 14)} edificios` : e === 'pais' ? `${Math.round(v * 1.8)} ciudades` : e === 'comarca' ? `${Math.max(2, Math.round(v * 0.7))} aldeas y granjas` : `${v} asentamientos`; }
   const amb = ui.gen ? ui.gen.P.amb : 'fantasia', extra = k === 'clima' && amb === 'nordico' ? ' para el norte' : k === 'lluvia' && amb === 'apocaliptico' ? ' para el yermo' : '';
   return GEN_TXT[k] ? GEN_TXT[k](v) + extra : String(v);
@@ -3265,7 +3265,7 @@ function dmGenerador() {
       ${maz ? `<p class="ayuda" style="margin:4px 0 8px">Cuartos y pasillos en casillas de 1,5 m. Con la misma semilla, ambientación, temperatura y montañas que un paraje «Entrada de mazmorra», es su mazmorra y lleva el mismo nombre. Los números de cuarto, las trampas (T) y las puertas secretas (S) solo los ves tú.</p>
       <div class="gen-fld"><label class="etq" for="gen-tipo">Estilo de la mazmorra</label><select class="campo" id="gen-tipo" data-cambio="gen" data-gen="tipo">${Object.entries(ESTILOS_MAZMORRA).map(([k, t]) => { const v = k === 'auto' ? 'dg' : 'dg-' + k; return `<option value="${v}"${(P.tipo === v || (k === 'auto' && P.tipo === 'dg-auto')) ? ' selected' : ''}>${t}</option>`; }).join('')}</select></div>
       <p class="ayuda" style="margin:0 0 8px">${esc(GEN_MAZ_PISTA[P.amb] || GEN_MAZ_PISTA.fantasia)}</p>
-      ${rango('pueblos', 'Tamaño', 3, 24, 1)}${rango('agua', 'Agua (charcas en las cuevas)', 5, 80, 1)}
+      ${rango('pueblos', 'Tamaño', 3, 24, 1)}${rango('agua', P.amb === 'volcanico' ? 'Lava (pozas en las cuevas)' : 'Agua (charcas en las cuevas)', 5, 80, 1)}
       <h2 class="panel-titulo">Capas</h2>
       ${capa('nombres', 'Números, trampas y puertas secretas (solo para ti)')}${capa('marco', 'Marco, rosa y escala')}${capa('cartela', 'Título del mapa')}${capa('grid', 'Cuadrícula de 1,5 m (vista previa)')}` : `      <h2 class="panel-titulo">Escala</h2>
       ${rango('km', 'Ancho del mapa', 0, 100, 0.25)}
@@ -3275,7 +3275,7 @@ function dmGenerador() {
       <div class="fila-sep" style="margin-top:14px"><h2 class="panel-titulo" style="margin:0">Terreno</h2><button type="button" class="btn btn-peq" data-accion="gen-restablecer" title="Vuelve los controles de terreno, clima y gente a sus valores de partida (la semilla y la escala se quedan)">Restablecer</button></div>
       <div class="gen-fld"><label class="etq" for="gen-forma">Forma</label><select class="campo" id="gen-forma" data-cambio="gen" data-gen="forma">${[['isla', 'Isla'], ['costa', 'Costa'], ['interior', 'Tierra adentro'], ['archi', 'Archipiélago']].map(([k, t]) => `<option value="${k}"${P.forma === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
       ${e === 'lugar' && P.forma === 'isla' ? '<p class="ayuda" style="margin:-6px 0 8px">En parajes y combates, «Isla» cuenta como tierra adentro: la escena no es un islote.</p>' : ''}
-      ${rango('agua', 'Agua', 5, 80, 1)}${rango('mont', 'Montañas', 0, 100, 1)}
+      ${rango('agua', P.amb === 'volcanico' ? 'Lava' : 'Agua', 5, 80, 1)}${rango('mont', 'Montañas', 0, 100, 1)}
       <h2 class="panel-titulo">Clima</h2>
       ${rango('clima', 'Temperatura', -100, 100, 5)}${rango('lluvia', 'Lluvia', -100, 100, 5)}${rango('rios', 'Ríos', 0, 100, 1)}
       <h2 class="panel-titulo">Gente</h2>
@@ -3324,7 +3324,7 @@ async function genGuardar(actualizar) {
 // Tipo de icono según el título o el subtítulo de la entrada
 function tipoManoDe(x) {
   const t = norm(`${x.titulo || ''} ${x.sub || ''}`);
-  const r = [[/castillo|fortaleza|bastion|alcazar|ciudadela|fuerte/, 'castillo'], [/mago|hechicer|brujo|arcan/, 'mago'], [/torre|atalaya/, 'torre'], [/templo|catedral|iglesia|capilla|monasterio|abadia/, 'templo'],
+  const r = [[/volcan/, 'volcan'], [/fisura|grieta/, 'fisura'], [/portal|circulo de fuego/, 'portal'], [/forja/, 'forja'], [/castillo|fortaleza|bastion|alcazar|ciudadela|fuerte/, 'castillo'], [/mago|hechicer|brujo|arcan/, 'mago'], [/torre|atalaya/, 'torre'], [/templo|catedral|iglesia|capilla|monasterio|abadia/, 'templo'],
     [/santuario|altar|circulo|menhir|druida/, 'santuario'], [/cueva|caverna|gruta|cubil/, 'cueva'], [/mina/, 'mina'], [/campamento|guarida|refugio/, 'campamento'], [/aldea|pueblo|villa|ciudad|caserio|puerto/, 'aldea'],
     [/posada|taberna|meson|salon/, 'posada'], [/ruina|derruid/, 'ruinas']];
   for (const [re, k] of r) if (re.test(t)) return k;
