@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208d';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208d';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208d';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261208d';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208d';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208d';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208d';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208e';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208e';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208e';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261208e';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208e';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208e';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208e';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -952,7 +952,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261208d').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261208e').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1054,7 +1054,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261208d').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261208e').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
