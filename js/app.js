@@ -1,10 +1,10 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208d';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208d';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208d';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261208d';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208d';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208d';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208d';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261208e';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261208e';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261208e';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261208e';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261208e';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261208e';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261208e';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -90,7 +90,7 @@ let cargandoG = false;
 function asegurarGlobal() {
   if (cargandoG || !sync || !esDM()) return;
   cargandoG = true;
-  crearSyncGlobal(sync.modo).then((g) => { syncG = g; G = g.estado; g.on((x) => { G = x; render(); }); render(); })
+  crearSyncGlobal(sync.modo).then((g) => { syncG = g; G = g.estado; g.on((x) => { G = x; render(); }); repararFotosEscena(); render(); })
     .catch((e) => { console.error(e); cargandoG = false; });
 }
 let G = { banco: {}, objetos: {} };
@@ -157,6 +157,26 @@ function imgParaCampana(img, k, nombre, u) {
   if (!imgs()[id] || imgs()[id].src !== img) u[`imagenes/${id}`] = { nombre: `Retrato de ${nombre}`, tipo: 'retrato', src: img, visible: false };
   return id;
 }
+// Foto de una presencia: la suya, o la de su plantilla si la suya falta (p. ej. la plantilla recibió foto después)
+const imgPr = (p) => (p && srcDe(p.img) ? p.img : (plantillaDe(p) || {}).img || '');
+// Lo que ya está en escena desde la plantilla k pasa a tener la foto img ('' = sin foto)
+function fotoEnEscena(k, img, nombre, u, global = esGlobal(k)) {
+  const enEscena = Object.entries(E.presencias || {}).filter(([, p]) => p && p.plantilla === k);
+  if (!enEscena.length) return;
+  const id = global ? imgParaCampana(img, k, nombre, u) : img;
+  for (const [pk] of enEscena) u[`presencias/${pk}/img`] = id || '';
+}
+// Una vez, en el dispositivo del DM: lo que está en escena sin foto pero cuya plantilla sí tiene, la guarda
+// (la TV y los celulares no descargan los bancos genéricos, así que necesitan la foto en la presencia)
+function repararFotosEscena() {
+  if (!esDM()) return;
+  const u = {};
+  for (const [pk, p] of Object.entries(E.presencias || {})) {
+    const t = p && !srcDe(p.img) && plantillaDe(p);
+    if (t && srcDe(t.img)) u[`presencias/${pk}/img`] = esGlobal(p.plantilla) ? imgParaCampana(t.img, p.plantilla, t.nombre, u) : t.img;
+  }
+  if (Object.keys(u).length) sync.escribir(u);
+}
 const pvPr = (p) => Math.max(0, (+p.pvMax || 0) - (+p.dano || 0));
 const verOcultos = () => esDM() && !ui.tv; // el DM ve lo oculto en su pantalla, nunca en el modo TV
 const presenciasVisibles = () => porOrden(E.presencias).filter(([, p]) => !p.oculto || verOcultos());
@@ -201,7 +221,7 @@ function htmlMapa(editable) {
   presenciasVisibles().forEach(([k, pr], i) => {
     const p = pos[k] || { x: 92, y: 10 + i * 9 };
     if (nb && !verTodo && nieblaCubre(nb, p.x, p.y)) return; // lo que está en la niebla no se ve en la TV ni en los celulares
-    const src = srcDe(pr.img);
+    const src = srcDe(imgPr(pr));
     const letra = esc((pr.nombre || '?').slice(0, 2).replace(/^./, (c) => c.toUpperCase()));
     fichas.push(`<div class="ficha-mapa presencia ${esc(pr.tipo || 'enemigo')}${pr.derrotado ? ' caido' : ''}${pr.oculto ? ' oculta' : ''}" data-ficha="${esc(k)}" style="left:${p.x}%;top:${p.y}%${src ? `;background-image:url(${src})` : ''}" role="img" aria-label="${esc(pr.nombre)}">${src ? '' : letra}<span class="etq">${esc(pr.nombre)}</span></div>`);
   });
@@ -464,7 +484,7 @@ function htmlPresencias() {
       // Con PV del banco la mesa muestra la salud aproximada, nunca los números
       const salud = !p.derrotado && +p.pvMax > 0 ? saludAprox(pvPr(p), +p.pvMax) : null;
       const info = p.derrotado ? ' · Derrotado' : salud ? '' : p.dano ? ` · ${p.dano} de daño recibido` : '';
-      return `<div class="guardian ${esc(p.tipo || 'enemigo')}${p.derrotado ? ' caido' : ''}${p.oculto ? ' oculta' : ''}${esTurnoDe('pr', k) ? ' turno' : ''}">${srcDe(p.img) ? `<img class="guardian-foto" src="${srcDe(p.img)}" alt="">` : ''}<div style="flex:1;min-width:0"><div class="guardian-nombre">${esc(p.nombre)}${p.oculto ? ' <span class="tenue">(oculto)</span>' : ''}</div><div class="guardian-info">${esc(TIPOS_PRESENCIA[p.tipo] || 'Enemigo')}${info}</div></div><div class="pj-chips" style="justify-content:flex-end;margin:0">${salud ? `<span class="chip salud ${salud.clase}">${salud.texto}</span>` : ''}${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div></div>`;
+      return `<div class="guardian ${esc(p.tipo || 'enemigo')}${p.derrotado ? ' caido' : ''}${p.oculto ? ' oculta' : ''}${esTurnoDe('pr', k) ? ' turno' : ''}">${srcDe(imgPr(p)) ? `<img class="guardian-foto" src="${srcDe(imgPr(p))}" alt="">` : ''}<div style="flex:1;min-width:0"><div class="guardian-nombre">${esc(p.nombre)}${p.oculto ? ' <span class="tenue">(oculto)</span>' : ''}</div><div class="guardian-info">${esc(TIPOS_PRESENCIA[p.tipo] || 'Enemigo')}${info}</div></div><div class="pj-chips" style="justify-content:flex-end;margin:0">${salud ? `<span class="chip salud ${salud.clase}">${salud.texto}</span>` : ''}${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div></div>`;
     }).join('')}</div>
   </section>`;
 }
@@ -952,7 +972,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261208d').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261208e').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1054,7 +1074,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261208d').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261208e').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -2368,7 +2388,7 @@ function htmlEnemigoCombate(k, p) {
   const salud = conPv && !p.derrotado ? saludAprox(pv, +p.pvMax) : null;
   const ataques = (p.ataques || []).filter((a) => a && a.nombre);
   return `<details class="enemigo${p.derrotado ? ' caido' : ''}${p.oculto ? ' oculta' : ''}${esTurnoDe('pr', k) ? ' turno' : ''}" data-abrir="en:${esc(k)}"${ui.abiertos.has('en:' + k) || esTurnoDe('pr', k) ? ' open' : ''} style="--c:${COLOR_TIPO[p.tipo] || COLOR_TIPO.enemigo}">
-    <summary>${srcDe(p.img) ? `<img class="guardian-foto" src="${srcDe(p.img)}" alt="">` : `<span class="guardian-foto avatar-ini">${esc((p.nombre || '?').slice(0, 1))}</span>`}
+    <summary>${srcDe(imgPr(p)) ? `<img class="guardian-foto" src="${srcDe(imgPr(p))}" alt="">` : `<span class="guardian-foto avatar-ini">${esc((p.nombre || '?').slice(0, 1))}</span>`}
       <span style="min-width:0;flex:1"><b>${esc(p.nombre)}</b>${esTurnoDe('pr', k) ? ' <span class="su-turno">Su turno</span>' : ''}${p.oculto ? ' <span class="tenue">(oculto)</span>' : ''}
         <small class="tenue num">${p.derrotado ? 'Derrotado' : conPv ? `PV ${pv}/${p.pvMax}` : `${p.dano || 0} de daño`}${p.ca !== '' && p.ca != null ? ` · CA ${esc(p.ca)}` : ''}${salud ? ` · la mesa ve «${salud.texto}»` : ''}</small>
         ${conPv ? `<span class="barra-pv mini ${nivelPv(pv, +p.pvMax)}"><span style="width:${pct(pv, +p.pvMax)}%"></span></span>` : ''}</span></summary>
@@ -2893,9 +2913,7 @@ function ponerFotoPl(k, src, revisar) {
   const u = {};
   let img = src;
   if (!esGlobal(k)) { img = 'rp' + k; u[`imagenes/${img}`] = { nombre: `Retrato de ${t.nombre}`, tipo: 'retrato', src, visible: false }; }
-  // Lo que ya está en escena desde esta plantilla también cambia de foto
-  const enEscena = Object.entries(E.presencias || {}).filter(([, p]) => p && p.plantilla === k);
-  if (enEscena.length) { const id = esGlobal(k) ? imgParaCampana(src, k, t.nombre, u) : img; for (const [pk] of enEscena) u[`presencias/${pk}/img`] = id; }
+  fotoEnEscena(k, img, t.nombre, u); // lo que ya está en escena desde esta plantilla también cambia de foto
   if (esGlobal(k)) syncG.escribir({ [`banco/${k}/img`]: img, [`banco/${k}/fotoRevisar`]: revisar || null });
   else { u[`banco/${k}/img`] = img; u[`banco/${k}/fotoRevisar`] = revisar || null; }
   if (Object.keys(u).length) sync.escribir(u);
@@ -4357,6 +4375,8 @@ const ACCIONES = {
     // Lo genérico lleva su retrato adentro (las imágenes de la Biblioteca son de cada campaña)
     if (global && t.img && !/^data:image\//.test(t.img)) t.img = srcDe(t.img);
     if (!global && /^data:image\//.test(t.img)) { const u = {}; t.img = imgParaCampana(t.img, id, nombre, u); if (Object.keys(u).length) sync.escribir(u); }
+    // Si cambió la foto, lo que ya está en escena desde esta plantilla también la toma
+    if (!nuevo && t.img !== (previo.img || '')) { const u = {}; fotoEnEscena(viejo, t.img, nombre, u, global); if (Object.keys(u).length) sync.escribir(u); }
     escribirBanco(id, t);
     if (viejo && viejo !== id) escribirBanco(viejo, null);
     ui.editandoPl = null; limpiar('pl-', PL_PERSISTE);
@@ -4375,7 +4395,8 @@ const ACCIONES = {
   'pl-foto-quitar'(d) {
     ui.confirmar = null; const t = plDe(d.id); if (!t) return;
     const u = { [`banco/${d.id}/img`]: '', [`banco/${d.id}/fotoRevisar`]: null };
-    if (esGlobal(d.id)) syncG.escribir(u); else { if (t.img === 'rp' + d.id) u[`imagenes/rp${d.id}`] = null; sync.escribir(u); }
+    const ue = {}; fotoEnEscena(d.id, '', t.nombre, ue);
+    if (esGlobal(d.id)) { syncG.escribir(u); if (Object.keys(ue).length) sync.escribir(ue); } else { if (t.img === 'rp' + d.id) u[`imagenes/rp${d.id}`] = null; sync.escribir({ ...u, ...ue }); }
     aviso(`${t.nombre} quedó sin foto`);
   },
   'lote-cancelar'() { ui.lote = null; },
