@@ -131,6 +131,12 @@ for k, x in enumerate(dn):
             if y[0] == 'p' and not cab_d and plain(y[1]).startswith('Dote'): cab_d = plain(y[1]); continue
             if y[0] in ('p', 'li'): txt.append(plain(y[1]))
         dotes.append({'nombre': x[2], 'categoria': categoria, 'cabecera': cab_d, 'texto': ' '.join(txt), 'repetible': 'Repetible' in ' '.join(txt)})
+# Especies fuera del SRD (texto propio de la mesa)
+import os
+_extra = os.path.join(os.path.dirname(sys.argv[2]), 'especies-extra.json')
+if os.path.exists(_extra):
+    especies += json.load(open(_extra))['especies']
+    especies.sort(key=lambda e: e['nombre'])
 json.dump({'formato': 'mesa-del-dm/creador', 'fuente': 'SRD 5.2.1 en español (CC-BY-4.0)', 'clases': clases, 'especies': especies, 'trasfondos': trasfondos, 'dotes': dotes},
           open(sys.argv[2], 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(clases), 'clases', len(especies), 'especies', len(trasfondos), 'trasfondos', file=sys.stderr)

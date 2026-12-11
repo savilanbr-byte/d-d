@@ -1,0 +1,45 @@
+{
+  "formato": "mesa-del-dm/especies-extra",
+  "nota": "Especies que no están en el SRD 5.2.1. Texto propio de la Mesa del DM. herramientas/extraer_creador.py las añade a creador.json.",
+  "especies": [
+    {
+      "nombre": "Aasimar",
+      "tipo": "humanoide",
+      "tamano": "Mediano (entre 1,2 y 2,1 m de altura) o Pequeño (entre 60 cm y 1,2 m de altura), elegido al seleccionar la especie",
+      "velocidad": "9 m",
+      "fuente": "Mesa del DM (fuera del SRD)",
+      "rasgos": [
+        { "nombre": "Resistencia celestial", "texto": "Tienes resistencia al daño necrótico y al daño radiante." },
+        { "nombre": "Portador de luz", "texto": "Conoces el truco luz. El Carisma es tu aptitud mágica para lanzarlo." },
+        { "nombre": "Manos sanadoras", "texto": "Como acción de magia, tocas a una criatura y tiras tantos d4 como tu bonificador por competencia: la criatura recupera esa cantidad de puntos de golpe. Vuelves a poder usarlo tras finalizar un descanso largo." },
+        { "nombre": "Revelación celestial", "texto": "Desde el nivel 5 de personaje, como acción adicional, liberas durante 1 minuto (o hasta que lo termines, sin gastar acción) la chispa celestial que llevas dentro. Mientras dure, una vez en cada uno de tus turnos, cuando dañes a una criatura con un ataque o un conjuro, le haces daño adicional igual a tu bonificador por competencia (radiante o necrótico, según la forma). Cada vez que la uses eliges una forma: Alas celestiales (te brotan alas de luz o de plumas espectrales y tienes una velocidad volando igual a tu velocidad), Resplandor interior (emites luz brillante en 3 m y tenue 3 m más allá, y al final de cada uno de tus turnos cada criatura a 3 m o menos de ti sufre daño radiante igual a tu bonificador por competencia) o Mortaja necrótica (tus ojos se vuelven pozos de oscuridad y las criaturas que elijas a 3 m o menos deben superar una salvación de Carisma, CD 8 + tu modificador por Carisma + tu bonificador por competencia, o quedan asustadas hasta el final de tu siguiente turno). Vuelves a poder usarla tras finalizar un descanso largo." },
+        { "nombre": "Visión en la oscuridad", "texto": "Tienes visión en la oscuridad hasta 18 m." }
+      ],
+      "recursos": [
+        { "id": "manos-sanadoras", "nombre": "Manos sanadoras", "max": 1, "recarga": "largo", "detalle": "Cura 2d4 PV (tantos d4 como tu bonificador por competencia)" }
+      ],
+      "opciones": [],
+      "tituloOpciones": ""
+    },
+    {
+      "nombre": "Astralis",
+      "tipo": "humanoide",
+      "tamano": "Mediano (entre 1,5 y 1,9 m de altura) o Pequeño (entre 90 cm y 1,2 m de altura), elegido al seleccionar la especie",
+      "velocidad": "9 m",
+      "fuente": "Mesa del DM (especie propia de El Mundo Fracturado)",
+      "descripcion": "Nacidos de la luz de las estrellas que cayó al mundo. Su piel guarda motas de brillo que se encienden en la oscuridad y sus ojos reflejan un cielo nocturno.",
+      "rasgos": [
+        { "nombre": "Destello estelar", "texto": "Conoces el truco luces danzantes. Cuando alcanzas el nivel 3 de personaje aprendes saeta guía, y en el nivel 5, ver invisibilidad. Siempre tienes esos conjuros preparados. Puedes lanzar cada uno una vez sin gastar un espacio de conjuro y recuperas la capacidad de hacerlo así tras finalizar un descanso largo; también puedes lanzarlos con los espacios de conjuro que tengas del nivel apropiado. La Inteligencia, la Sabiduría o el Carisma es tu aptitud mágica para estos conjuros (elígela al seleccionar la especie)." },
+        { "nombre": "Paso estelar", "texto": "Como acción adicional, te desvaneces en un destello y te teletransportas hasta 9 m a un espacio desocupado que puedas ver, dejando un breve rastro de luz. Puedes usarlo una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo." },
+        { "nombre": "Mente del vacío", "texto": "Tienes resistencia al daño psíquico." },
+        { "nombre": "Brújula celeste", "texto": "Mientras puedas ver el cielo de noche, sabes dónde está el norte y la hora aproximada, y no puedes perderte salvo por medios mágicos." },
+        { "nombre": "Visión en la oscuridad", "texto": "Tienes visión en la oscuridad hasta 18 m." }
+      ],
+      "recursos": [
+        { "id": "paso-estelar", "nombre": "Paso estelar", "max": 2, "recarga": "largo", "detalle": "Teletransporte de hasta 9 m como acción adicional (usos = bonificador por competencia)" }
+      ],
+      "opciones": [],
+      "tituloOpciones": ""
+    }
+  ]
+}
