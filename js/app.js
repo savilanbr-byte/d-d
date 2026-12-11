@@ -1054,7 +1054,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261210a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261210b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1077,6 +1077,7 @@ const EMBLEMAS = {
   'c:Pícaro': '<path d="M19.5 4.5L9 15"/><path d="M19.5 4.5l-.8 4.2-8.2 7.8M19.5 4.5l-4.2.8M7 13l4 4M4.5 19.5L8 16"/>',
   'e:Aasimar': '<ellipse cx="12" cy="3.8" rx="4.5" ry="1.4"/><circle cx="12" cy="10.5" r="3.2"/><path d="M5 21c1-4.6 3.6-6.8 7-6.8s6 2.2 7 6.8"/>',
   'e:Astralis': '<path d="M11 4l1.7 5.3L18 11l-5.3 1.7L11 18l-1.7-5.3L4 11l5.3-1.7z"/><path d="M19 15.5v4M17 17.5h4M18 3v3M16.5 4.5h3"/>',
+  'e:Mutado': '<path d="M7 2.5c0 5 10 5 10 9.5S7 16.5 7 21.5M17 2.5c0 5-10 5-10 9.5s10 4.5 10 9.5"/><path d="M9 6.5h6M9 17.5h6"/>',
   'e:Dracónido': '<path d="M3 17.5c3-.6 5.5-3.6 6.2-7.8l3.1 3 1.8-5.2 2.4 4 4.5-3.2c-.6 5.4-3.8 9.6-9 10.4-3.3.5-6.4-.1-9-1.2z"/><circle cx="14.5" cy="13.5" r=".8"/>',
   'e:Elfo': '<path d="M8.5 4c-3 2-4.2 6.2-3.2 10.2.8 3 3 5.3 6 6.3 1-2 1.2-4.2.3-6.3L20.5 2.5C16 2.5 11.8 2.7 8.5 4z"/>',
   'e:Enano': '<path d="M4 4.5h11v5H4z"/><path d="M9.5 9.5v11M15 7h4.5"/>',
@@ -1092,7 +1093,7 @@ const EMBLEMAS = {
   't:Soldado': '<path d="M12 2.5l8 3v6c0 5.2-3.6 8.6-8 10-4.4-1.4-8-4.8-8-10v-6z"/><path d="M9 9l6 6M15 9l-6 6"/>',
 };
 const COLOR_OPCION = { 'c:Bárbaro': '#b5542f', 'c:Bardo': '#b34f8a', 'c:Brujo': '#6f4bb0', 'c:Clérigo': '#c9a24a', 'c:Druida': '#4f8f4a', 'c:Explorador': '#3f7f62', 'c:Guerrero': '#8a6a45', 'c:Hechicero': '#c2553a', 'c:Mago': '#3f63a8', 'c:Monje': '#3d8a8f', 'c:Paladín': '#b08b2e', 'c:Pícaro': '#4b4f5c',
-  'e:Aasimar': '#b8963e', 'e:Astralis': '#4a5fa8', 'e:Dracónido': '#a8462f', 'e:Elfo': '#4f8f4a', 'e:Enano': '#8a6a45', 'e:Gnomo': '#3d8a8f', 'e:Goliat': '#6d7280', 'e:Humano': '#9a7b4f', 'e:Mediano': '#7a8f3f', 'e:Orco': '#5c7a3d', 'e:Tiefling': '#8a2f4a',
+  'e:Aasimar': '#b8963e', 'e:Astralis': '#4a5fa8', 'e:Mutado': '#7b4a9e', 'e:Dracónido': '#a8462f', 'e:Elfo': '#4f8f4a', 'e:Enano': '#8a6a45', 'e:Gnomo': '#3d8a8f', 'e:Goliat': '#6d7280', 'e:Humano': '#9a7b4f', 'e:Mediano': '#7a8f3f', 'e:Orco': '#5c7a3d', 'e:Tiefling': '#8a2f4a',
   't:Acólito': '#c9a24a', 't:Criminal': '#4b4f5c', 't:Erudito': '#3f63a8', 't:Soldado': '#8a3a2f' };
 // Una línea propia (no del SRD) para orientar al jugador
 const RESUMEN_OPCION = {
@@ -1101,6 +1102,7 @@ const RESUMEN_OPCION = {
   'c:Guerrero': 'Maestro de las armas y las armaduras: sencillo y sólido.', 'c:Hechicero': 'Magia innata en la sangre: pocos conjuros que se pueden moldear.', 'c:Mago': 'Estudioso de la magia: la lista de conjuros más amplia.',
   'c:Monje': 'Artes marciales y disciplina: rápido y sin armadura.', 'c:Paladín': 'Guerrero sagrado: armadura pesada, juramentos y curación.', 'c:Pícaro': 'Sigilo y precisión: golpes furtivos y muchas habilidades.',
   'e:Aasimar': 'Tocados por los cielos: luz, curación y alas.', 'e:Astralis': 'Hijos de las estrellas: saltan en destellos y leen el cielo.',
+  'e:Mutado': 'Cambiados por la Fractura: cada uno con su mutación.',
   'e:Dracónido': 'Descendientes de dragones, con aliento elemental.', 'e:Elfo': 'Longevos y feéricos, con sentidos agudos.', 'e:Enano': 'Duros como la piedra, resistentes al veneno.',
   'e:Gnomo': 'Pequeños, astutos y mágicos.', 'e:Goliat': 'Altísimos, con poderes de gigante.', 'e:Humano': 'Versátiles y ambiciosos.', 'e:Mediano': 'Pequeños, valientes y con suerte.',
   'e:Orco': 'Incansables y difíciles de derribar.', 'e:Tiefling': 'Marcados por un legado de otros planos.',
@@ -1221,7 +1223,7 @@ function construirPersonaje(cr = ui.cr) {
     ...fichaVacia(cr.id.color || COLORES.find((x) => !usados.includes(x)) || COLORES[0]),
     nombre: cr.id.nombre.trim(), epiteto: cr.id.epiteto.trim(), raza: [cr.especie, cr.opcionEspecie].filter(Boolean).join(' · '), clase: cr.clase, subclase: '', nivel: 1,
     edad: cr.ap.edad, genero: cr.ap.sexo, alineamiento: cr.id.alineamiento, origen: cr.trasfondo, pin: cr.id.pin,
-    pvMax: Math.max(1, pv), ca: 10 + m('DES'), caNota: '', caBase: c && c.nombre === 'Bárbaro' ? 10 + m('DES') + m('CON') : c && c.nombre === 'Monje' ? 10 + m('DES') + m('SAB') : '',
+    pvMax: Math.max(1, pv), ca: 10 + m('DES'), caNota: '', caBase: Math.max(c && c.nombre === 'Bárbaro' ? 10 + m('DES') + m('CON') : c && c.nombre === 'Monje' ? 10 + m('DES') + m('SAB') : 0, cr.opcionEspecie === 'Piel acorazada' ? 13 + m('DES') : 0) || '',
     velocidad: e ? (e.velocidad || '9 m') : '9 m', iniciativa: conSigno(m('DES')), competencia: '+2',
     cd: lan ? String(8 + comp + m(lan.aptitud)) : '', ataqueConjuro: lan ? conSigno(comp + m(lan.aptitud)) : '',
     atributos: at, espacios: lan && lan.espacios ? { n1: lan.espacios } : {},

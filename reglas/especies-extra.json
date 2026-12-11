@@ -9,14 +9,35 @@
       "velocidad": "9 m",
       "fuente": "Mesa del DM (fuera del SRD)",
       "rasgos": [
-        { "nombre": "Resistencia celestial", "texto": "Tienes resistencia al daño necrótico y al daño radiante." },
-        { "nombre": "Portador de luz", "texto": "Conoces el truco luz. El Carisma es tu aptitud mágica para lanzarlo." },
-        { "nombre": "Manos sanadoras", "texto": "Como acción de magia, tocas a una criatura y tiras tantos d4 como tu bonificador por competencia: la criatura recupera esa cantidad de puntos de golpe. Vuelves a poder usarlo tras finalizar un descanso largo." },
-        { "nombre": "Revelación celestial", "texto": "Desde el nivel 5 de personaje, como acción adicional, liberas durante 1 minuto (o hasta que lo termines, sin gastar acción) la chispa celestial que llevas dentro. Mientras dure, una vez en cada uno de tus turnos, cuando dañes a una criatura con un ataque o un conjuro, le haces daño adicional igual a tu bonificador por competencia (radiante o necrótico, según la forma). Cada vez que la uses eliges una forma: Alas celestiales (te brotan alas de luz o de plumas espectrales y tienes una velocidad volando igual a tu velocidad), Resplandor interior (emites luz brillante en 3 m y tenue 3 m más allá, y al final de cada uno de tus turnos cada criatura a 3 m o menos de ti sufre daño radiante igual a tu bonificador por competencia) o Mortaja necrótica (tus ojos se vuelven pozos de oscuridad y las criaturas que elijas a 3 m o menos deben superar una salvación de Carisma, CD 8 + tu modificador por Carisma + tu bonificador por competencia, o quedan asustadas hasta el final de tu siguiente turno). Vuelves a poder usarla tras finalizar un descanso largo." },
-        { "nombre": "Visión en la oscuridad", "texto": "Tienes visión en la oscuridad hasta 18 m." }
+        {
+          "nombre": "Resistencia celestial",
+          "texto": "Tienes resistencia al daño necrótico y al daño radiante."
+        },
+        {
+          "nombre": "Portador de luz",
+          "texto": "Conoces el truco luz. El Carisma es tu aptitud mágica para lanzarlo."
+        },
+        {
+          "nombre": "Manos sanadoras",
+          "texto": "Como acción de magia, tocas a una criatura y tiras tantos d4 como tu bonificador por competencia: la criatura recupera esa cantidad de puntos de golpe. Vuelves a poder usarlo tras finalizar un descanso largo."
+        },
+        {
+          "nombre": "Revelación celestial",
+          "texto": "Desde el nivel 5 de personaje, como acción adicional, liberas durante 1 minuto (o hasta que lo termines, sin gastar acción) la chispa celestial que llevas dentro. Mientras dure, una vez en cada uno de tus turnos, cuando dañes a una criatura con un ataque o un conjuro, le haces daño adicional igual a tu bonificador por competencia (radiante o necrótico, según la forma). Cada vez que la uses eliges una forma: Alas celestiales (te brotan alas de luz o de plumas espectrales y tienes una velocidad volando igual a tu velocidad), Resplandor interior (emites luz brillante en 3 m y tenue 3 m más allá, y al final de cada uno de tus turnos cada criatura a 3 m o menos de ti sufre daño radiante igual a tu bonificador por competencia) o Mortaja necrótica (tus ojos se vuelven pozos de oscuridad y las criaturas que elijas a 3 m o menos deben superar una salvación de Carisma, CD 8 + tu modificador por Carisma + tu bonificador por competencia, o quedan asustadas hasta el final de tu siguiente turno). Vuelves a poder usarla tras finalizar un descanso largo."
+        },
+        {
+          "nombre": "Visión en la oscuridad",
+          "texto": "Tienes visión en la oscuridad hasta 18 m."
+        }
       ],
       "recursos": [
-        { "id": "manos-sanadoras", "nombre": "Manos sanadoras", "max": 1, "recarga": "largo", "detalle": "Cura 2d4 PV (tantos d4 como tu bonificador por competencia)" }
+        {
+          "id": "manos-sanadoras",
+          "nombre": "Manos sanadoras",
+          "max": 1,
+          "recarga": "largo",
+          "detalle": "Cura 2d4 PV (tantos d4 como tu bonificador por competencia)"
+        }
       ],
       "opciones": [],
       "tituloOpciones": ""
@@ -29,17 +50,96 @@
       "fuente": "Mesa del DM (especie propia de El Mundo Fracturado)",
       "descripcion": "Nacidos de la luz de las estrellas que cayó al mundo. Su piel guarda motas de brillo que se encienden en la oscuridad y sus ojos reflejan un cielo nocturno.",
       "rasgos": [
-        { "nombre": "Destello estelar", "texto": "Conoces el truco luces danzantes. Cuando alcanzas el nivel 3 de personaje aprendes saeta guía, y en el nivel 5, ver invisibilidad. Siempre tienes esos conjuros preparados. Puedes lanzar cada uno una vez sin gastar un espacio de conjuro y recuperas la capacidad de hacerlo así tras finalizar un descanso largo; también puedes lanzarlos con los espacios de conjuro que tengas del nivel apropiado. La Inteligencia, la Sabiduría o el Carisma es tu aptitud mágica para estos conjuros (elígela al seleccionar la especie)." },
-        { "nombre": "Paso estelar", "texto": "Como acción adicional, te desvaneces en un destello y te teletransportas hasta 9 m a un espacio desocupado que puedas ver, dejando un breve rastro de luz. Puedes usarlo una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo." },
-        { "nombre": "Mente del vacío", "texto": "Tienes resistencia al daño psíquico." },
-        { "nombre": "Brújula celeste", "texto": "Mientras puedas ver el cielo de noche, sabes dónde está el norte y la hora aproximada, y no puedes perderte salvo por medios mágicos." },
-        { "nombre": "Visión en la oscuridad", "texto": "Tienes visión en la oscuridad hasta 18 m." }
+        {
+          "nombre": "Destello estelar",
+          "texto": "Conoces el truco luces danzantes. Cuando alcanzas el nivel 3 de personaje aprendes saeta guía, y en el nivel 5, ver invisibilidad. Siempre tienes esos conjuros preparados. Puedes lanzar cada uno una vez sin gastar un espacio de conjuro y recuperas la capacidad de hacerlo así tras finalizar un descanso largo; también puedes lanzarlos con los espacios de conjuro que tengas del nivel apropiado. La Inteligencia, la Sabiduría o el Carisma es tu aptitud mágica para estos conjuros (elígela al seleccionar la especie)."
+        },
+        {
+          "nombre": "Paso estelar",
+          "texto": "Como acción adicional, te desvaneces en un destello y te teletransportas hasta 9 m a un espacio desocupado que puedas ver, dejando un breve rastro de luz. Puedes usarlo una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo."
+        },
+        {
+          "nombre": "Mente del vacío",
+          "texto": "Tienes resistencia al daño psíquico."
+        },
+        {
+          "nombre": "Brújula celeste",
+          "texto": "Mientras puedas ver el cielo de noche, sabes dónde está el norte y la hora aproximada, y no puedes perderte salvo por medios mágicos."
+        },
+        {
+          "nombre": "Visión en la oscuridad",
+          "texto": "Tienes visión en la oscuridad hasta 18 m."
+        }
       ],
       "recursos": [
-        { "id": "paso-estelar", "nombre": "Paso estelar", "max": 2, "recarga": "largo", "detalle": "Teletransporte de hasta 9 m como acción adicional (usos = bonificador por competencia)" }
+        {
+          "id": "paso-estelar",
+          "nombre": "Paso estelar",
+          "max": 2,
+          "recarga": "largo",
+          "detalle": "Teletransporte de hasta 9 m como acción adicional (usos = bonificador por competencia)"
+        }
       ],
       "opciones": [],
       "tituloOpciones": ""
+    },
+    {
+      "nombre": "Mutado",
+      "tipo": "humanoide",
+      "tamano": "Mediano (entre 1,5 y 2 m de altura) o Pequeño (entre 90 cm y 1,2 m de altura), elegido al seleccionar la especie",
+      "velocidad": "9 m",
+      "fuente": "Mesa del DM (especie propia de El Mundo Fracturado)",
+      "descripcion": "Gente a la que la Fractura cambió por dentro. Cada uno lleva una mutación distinta, y su cuerpo aprendió a sobrevivir a lo que mata a los demás.",
+      "rasgos": [
+        {
+          "nombre": "Mutación",
+          "texto": "Tu cuerpo cambió de una forma concreta. Elige una mutación de la tabla “Mutaciones”: la tienes desde el nivel 1 y no puedes cambiarla."
+        },
+        {
+          "nombre": "Sangre resistente",
+          "texto": "Tienes resistencia al daño de veneno y ventaja en las tiradas de salvación para evitar o poner fin al estado de envenenado."
+        },
+        {
+          "nombre": "Desborde mutante",
+          "texto": "Como acción adicional, dejas que la mutación tome el control por un momento: ganas puntos de golpe temporales iguales a 1d6 + tu nivel de personaje. Puedes usarlo una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo."
+        },
+        {
+          "nombre": "Visión en la oscuridad",
+          "texto": "Tienes visión en la oscuridad hasta 18 m."
+        }
+      ],
+      "recursos": [
+        {
+          "id": "desborde-mutante",
+          "nombre": "Desborde mutante",
+          "max": 2,
+          "recarga": "largo",
+          "detalle": "Acción adicional: 1d6 + nivel PV temporales (usos = bonificador por competencia)"
+        }
+      ],
+      "opciones": [
+        {
+          "nombre": "Garras",
+          "texto": "Tus manos terminan en garras. Tus ataques sin armas hacen 1d6 de daño cortante en vez del normal, y tienes una velocidad trepando igual a tu velocidad."
+        },
+        {
+          "nombre": "Piel acorazada",
+          "texto": "Placas duras te cubren el cuerpo. Mientras no lleves armadura, tu clase de armadura base es 13 + tu modificador por Destreza. Puedes usar escudo y seguir teniendo este beneficio."
+        },
+        {
+          "nombre": "Branquias",
+          "texto": "Puedes respirar aire y agua, y tienes una velocidad nadando igual a tu velocidad. Tienes resistencia al daño de frío."
+        },
+        {
+          "nombre": "Ojos de más",
+          "texto": "Tienes ojos adicionales que se mueven por su cuenta. Tienes competencia en la habilidad de Percepción y el alcance de tu visión en la oscuridad aumenta a 36 m."
+        },
+        {
+          "nombre": "Membranas",
+          "texto": "Pliegues de piel te unen brazos y costados. No sufres daño por caída si no tienes el estado de incapacitado, y por cada 1,5 m que caes puedes desplazarte hasta 1,5 m en horizontal."
+        }
+      ],
+      "tituloOpciones": "Mutaciones"
     }
   ]
 }
