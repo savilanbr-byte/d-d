@@ -1118,3 +1118,41 @@ body.cerrada .barra-inf, body.cerrada .nav-sup { display: none !important; }
 .s0-chips { flex-wrap: wrap; gap: 6px 16px; }
 .s0-panel { border-color: var(--oro); }
 .cr-pasado { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--linea); background: rgba(0, 0, 0, .18); }
+
+/* ---------- nombres enlazados a las reglas y su panel ---------- */
+.rl { position: relative; display: inline; border: 0; padding: 0; margin: 0; background: none; font: inherit; color: inherit; text-align: inherit; letter-spacing: inherit; cursor: pointer; text-decoration: underline dotted; text-decoration-color: var(--oro); text-decoration-thickness: 1.5px; text-underline-offset: 4px; -webkit-tap-highlight-color: transparent; }
+.rl::after { content: ""; position: absolute; inset: -7px -4px; } /* más fácil de tocar con el dedo */
+.rl:hover, .rl:focus-visible { color: var(--oro-claro); text-decoration-style: solid; }
+.chip .rl { opacity: 1; padding: 0; font-size: inherit; line-height: inherit; }
+.rl-i { position: relative; display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 1px solid var(--oro); border-radius: 50%; background: none; color: var(--oro); font: italic 700 12px/1 Georgia, serif; letter-spacing: 0; text-transform: none; vertical-align: middle; flex: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rl-i::after { content: ""; position: absolute; inset: -11px; }
+.rl-i:hover, .rl-i:focus-visible { background: var(--oro); color: var(--noche); }
+.cr-hab { align-items: center; }
+.cr-hab .rl-i { width: 22px; height: 22px; font-size: 14px; margin: 0 2px 0 4px; }
+body.rp-abierto { overflow: hidden; }
+.rp { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; }
+.rp[hidden] { display: none; }
+.rp-fondo { position: absolute; inset: 0; background: rgba(5, 4, 8, .66); }
+.rp-caja { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 640px; max-height: 82vh; max-height: 82dvh; background: linear-gradient(180deg, var(--losa-2), var(--losa)); border: 1px solid var(--linea); border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px rgba(0, 0, 0, .55); transition: transform .2s; outline: none; }
+.rp-cab { flex: none; padding: 8px 16px 10px; border-bottom: 1px solid var(--linea-suave); touch-action: none; }
+.rp-asa { display: block; width: 42px; height: 4px; margin: 0 auto 8px; border-radius: 2px; background: var(--tenue); opacity: .6; }
+.rp-fila { display: flex; align-items: center; gap: 10px; }
+.rp-nombre { flex: 1; min-width: 0; }
+.rp-nombre h2 { font-size: 21px; color: var(--oro-claro); line-height: 1.25; overflow-wrap: anywhere; }
+.rp-etq { font-family: var(--f-etiqueta); font-size: 14px; letter-spacing: .05em; color: var(--oro); }
+.rp-boton { flex: none; width: 44px; height: 44px; border: 1px solid var(--linea); border-radius: 50%; background: rgba(0, 0, 0, .25); color: var(--texto); font-size: 24px; line-height: 1; cursor: pointer; }
+.rp-cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 14px 18px 18px; }
+.rp-cuerpo > :last-child { margin-bottom: 0; }
+.rp-cuerpo .pre { white-space: pre-line; }
+.rp-local { padding: 10px 14px; margin: 0 0 14px; border: 1px solid var(--linea); border-left: 3px solid var(--cristal); border-radius: 8px; background: rgba(161, 123, 255, .07); }
+.rp-local p:last-child { margin: 0; }
+.rp-local-t { font-family: var(--f-etiqueta); color: var(--oro); margin: 0 0 4px !important; }
+.rp-nota, .rg-propio { font-size: 13.5px; color: var(--tenue); }
+.rp-pie { flex: none; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--linea-suave); text-align: right; }
+.rp-pie .btn { min-height: 44px; }
+.rp.entra .rp-caja { animation: rp-sube .24s ease-out; }
+.rp.entra .rp-fondo { animation: rp-aclara .24s ease-out; }
+@keyframes rp-sube { from { transform: translateY(100%); } }
+@keyframes rp-aclara { from { opacity: 0; } }
+@media (min-width: 900px) { .rp { align-items: center; } .rp-caja { border-bottom: 1px solid var(--linea); border-radius: 16px; max-height: 78vh; } .rp-asa { display: none; } .rp-cab { padding-top: 14px; } }
+@media (prefers-reduced-motion: reduce) { .rp.entra .rp-caja, .rp.entra .rp-fondo { animation: none; } .rp-caja { transition: none; } }

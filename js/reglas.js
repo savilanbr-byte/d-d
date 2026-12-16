@@ -1,5 +1,7 @@
 // Reglas: lector del SRD 5.2.1 en español (CC-BY-4.0), con índice y buscador.
 // Los datos viven en reglas/reglas-jugador.json y reglas/reglas-dm.json y se cargan al abrir la pestaña.
+// reglas/reglas-extra.json añade lo que no está en el SRD (habilidades explicadas, dotes, trasfondos y especies).
+// También resuelve los nombres enlazados en el resto de la app (resolver, fichaDeRegla), que se ven en js/panel-regla.js.
 
 export const ATRIBUCION = 'Esta obra incluye material procedente del documento de referencia del sistema 5.2.1 (“SRD 5.2.1”) de Wizards of the Coast LLC, disponible en https://www.dndbeyond.com/srd. La licencia sobre el SRD 5.2.1 se concede de acuerdo con la licencia internacional de atribución/reconocimiento 4.0 de Creative Commons, disponible en https://creativecommons.org/licenses/by/4.0/legalcode.';
 
@@ -44,12 +46,30 @@ function indexar(grupo, d) {
   for (const e of entradas.values()) if (!e.txtN) e.txtN = norm(e.txt);
 }
 
+const pedir = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+
+// Mete cada entrada propia bajo su encabezado del SRD, en orden alfabético con sus hermanas
+function sumarExtra(d, extra) {
+  for (const x of extra.entradas || []) {
+    const cap = d.capitulos.find((c) => c.id === x.cap); if (!cap) continue;
+    const ns = cap.nodos; const p = ns.findIndex((n) => n[0] === 'h' && n[3] === x.padre); if (p < 0) continue;
+    let en = ns.length;
+    for (let j = p + 1; j < ns.length; j++) {
+      if (ns[j][0] !== 'h') continue;
+      if (ns[j][1] <= ns[p][1] || (ns[j][1] === x.nivel && ns[j][2].localeCompare(x.titulo, 'es') > 0)) { en = j; break; }
+    }
+    ns.splice(en, 0, ['h', x.nivel, x.titulo, x.id], ...x.nodos);
+  }
+}
+
 export function cargar(grupo, alListo) {
-  if (datos[grupo] || cargando[grupo]) return;
-  cargando[grupo] = fetch(`reglas/reglas-${grupo}.json`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then((d) => { datos[grupo] = d; indexar(grupo, d); })
+  if (datos[grupo]) return;
+  if (cargando[grupo]) { cargando[grupo].push(alListo); return; }
+  cargando[grupo] = [alListo];
+  Promise.all([pedir(`reglas/reglas-${grupo}.json`), grupo === 'jugador' ? pedir('reglas/reglas-extra.json?v=20261215b').catch(() => ({})) : {}])
+    .then(([d, extra]) => { sumarExtra(d, extra); indexar(grupo, d); datos[grupo] = d; errores[grupo] = false; })
     .catch(() => { errores[grupo] = true; })
-    .finally(() => { delete cargando[grupo]; alListo(); });
+    .finally(() => { const l = cargando[grupo]; delete cargando[grupo]; new Set(l).forEach((f) => f()); });
 }
 
 /* ---------- dibujo de bloques ---------- */
@@ -214,4 +234,101 @@ export function vista(clave, est, alListo) {
   return `<section class="panel rg" id="rg-panel">
     <h2 class="panel-titulo">${clave === 'dm' ? 'Reglas del DM' : 'Reglas'} <span class="extra">SRD 5.2.1</span></h2>
     ${buscador}${cuerpo}${pie}</section>`;
+}
+
+/* ---------- nombres enlazados desde el resto de la app ---------- */
+const CAP = { conjuros: 'conjuros', dotes: 'dotes', clases: 'clases', origenes: 'origenes-de-personaje', glosario: 'glosario-de-reglas' };
+const ALIAS = { agotamiento: 'cansancio', agotado: 'cansancio', arcanos: 'conocimiento arcano', restringido: 'apresado' };
+const tituloLimpio = (t) => String(t).replace(/^Nivel \d+:\s*/, '').replace(/\s*\[[^\]]*\]$/, '').replace(/\s*\([^)]*\)$/, '');
+const masculino = (n) => n.replace(/a$/, 'o'); // envenenada → envenenado
+let nombres = null; // «tipo|nombre» → entrada
+const rasgosEspecie = new Map(); // id de la especie → [entradas virtuales, una por rasgo]
+
+function prepararNombres() {
+  if (nombres || !datos.jugador) return !!nombres;
+  nombres = new Map();
+  const poner = (t, e) => { const k = `${t}|${norm(tituloLimpio(e.titulo))}`; if (!nombres.has(k)) nombres.set(k, e); };
+  for (const e of entradas.values()) {
+    if (e.grupo !== 'jugador' || e.i < 0) continue;
+    const sup = () => { const l = padres(e); return l[l.length - 1].id; };
+    if (e.id.startsWith('habilidad-')) poner('hab', e);
+    else if (e.cap.id === CAP.conjuros && e.nivel === 4 && /^<i>.*(Truco|nivel \d)/i.test((e.cap.nodos[e.i + 1] || [])[1] || '')) poner('conj', e);
+    else if (e.cap.id === CAP.dotes && e.nivel === 4) poner('dote', e);
+    else if (e.cap.id === CAP.glosario && e.nivel === 4) { poner('concepto', e); if (/\[estado\]$/.test(e.titulo)) poner('estado', e); }
+    else if (e.cap.id === CAP.origenes && e.nivel === 4) {
+      const s = sup();
+      if (s === 'descripciones-de-trasfondos') poner('trasfondo', e);
+      else if (s === 'descripciones-de-las-especies') {
+        poner('especie', e);
+        // cada «Rasgo. texto» de la especie se puede ver por separado (no sale en el buscador)
+        const ns = e.cap.nodos; const l = [];
+        for (let j = e.i + 1; j < e.fin; j++) {
+          const m = ns[j][0] === 'p' && String(ns[j][1]).match(/^<b><i>(.*?)\.?<\/i><\/b>/);
+          if (l.length && !l[l.length - 1].hasta && (m || ns[j][2] === 'propio')) l[l.length - 1].hasta = j;
+          if (m) l.push({ id: e.id, virtual: true, cap: e.cap, especie: e.titulo, desde: j, titulo: plano(m[1]) });
+        }
+        if (l.length && !l[l.length - 1].hasta) l[l.length - 1].hasta = e.fin;
+        rasgosEspecie.set(e.id, l);
+      }
+    }
+  }
+  return true;
+}
+
+// Rasgo de clase o de especie. La clase y la raza de la ficha ayudan a no confundir rasgos con el mismo nombre.
+function rasgo(n, clase, raza) {
+  const cn = norm(clase); const rn = norm(raza).split(/[^a-z]+/).filter(Boolean); // por palabras: «Semielfo» no es «Elfo»
+  const deClase = [...entradas.values()].filter((e) => e.grupo === 'jugador' && e.cap.id === CAP.clases && /^Nivel \d+:/.test(e.titulo) && norm(tituloLimpio(e.titulo)) === n);
+  const claseDe = (e) => (padres(e).find((p) => p.nivel === 2) || {}).titulo || '';
+  const mia = cn && deClase.find((e) => cn.startsWith(norm(claseDe(e)).slice(0, -1)));
+  if (mia) return mia;
+  const especies = [...rasgosEspecie.entries()]; const prop = especies.filter(([id]) => { const x = norm(entradas.get(id).titulo); return rn.some((w) => w === x || masculino(w) === x); });
+  const base = n.split(':')[0].trim(); const singular = (t) => t.split(' ').map((w) => w.replace(/s$/, '')).join(' ');
+  for (const [, l] of prop) { const x = l.find((v) => norm(v.titulo) === n) || (n.includes(':') && l.find((v) => singular(base).startsWith(singular(norm(v.titulo))) || singular(norm(v.titulo)).startsWith(singular(base)))) || (n.includes(':') && l.find((v) => norm(v.titulo).split(' ').pop() === base.split(' ').pop())); if (x) return x; }
+  // sin clase ni raza que coincidan: solo si no hay duda
+  const otros = especies.flatMap(([, l]) => l.filter((v) => norm(v.titulo) === n));
+  if (!cn && deClase.length === 1) return deClase[0];
+  if (!rn.length && otros.length === 1) return otros[0];
+  return null;
+}
+
+export const reglasListas = () => prepararNombres();
+export const reglasConError = () => !!errores.jugador;
+
+// t: conj, dote, hab, rasgo, estado, concepto, trasfondo, especie o id · n: nombre → entrada o null
+export function resolver({ t, n, clase, raza }) {
+  if (!prepararNombres()) return null;
+  if (t === 'id') return entradas.get(n) || null;
+  let k = norm(n).trim();
+  if (t === 'rasgo') {
+    const d = k.match(/^dote:\s*(.*)$/); if (d) return resolver({ t: 'dote', n: d[1] });
+    return rasgo(k, clase, raza);
+  }
+  if (t === 'dote') k = k.replace(/\s*\(.*\)$/, '');
+  return nombres.get(`${t}|${k}`) || (ALIAS[k] && nombres.get(`${t}|${ALIAS[k]}`)) || (t === 'estado' && nombres.get(`estado|${masculino(k)}`)) || null;
+}
+
+// Etiqueta del panel: qué es esto, y el concepto que lo explica
+function etiqueta(e) {
+  const l = e.virtual ? [] : padres(e); const sup = l[l.length - 1] || {};
+  if (e.virtual) return [`Rasgo de ${e.especie.toLowerCase()}`, 'Rasgo'];
+  if (nombres.get(`hab|${norm(e.titulo)}`) === e) return ['Habilidad', 'Habilidad'];
+  if (nombres.get(`conj|${norm(e.titulo)}`) === e) return /Truco/i.test((e.cap.nodos[e.i + 1] || [])[1] || '') ? ['Truco', 'Truco'] : ['Conjuro', 'Conjuro'];
+  if (e.cap.id === CAP.dotes && e.nivel === 4) return [sup.titulo ? sup.titulo.replace(/^Dotes/, 'Dote').replace(/generales$/, 'general') : 'Dote', 'Dote'];
+  if (e.cap.id === CAP.clases && /^Nivel \d+:/.test(e.titulo)) { const c = (l.find((p) => p.nivel === 2) || {}).titulo || ''; return [`Rasgo de ${c.toLowerCase()} · ${e.titulo.match(/^Nivel \d+/)[0].toLowerCase()}`, 'Rasgo']; }
+  if (/\[estado\]$/.test(e.titulo)) return ['Estado', 'Estado'];
+  if (nombres.get(`trasfondo|${norm(e.titulo)}`) === e) return ['Trasfondo', 'Trasfondo'];
+  if (nombres.get(`especie|${norm(e.titulo)}`) === e) return ['Especie', 'Especie'];
+  return [e.i < 0 ? 'Reglas' : e.cap.titulo, ''];
+}
+
+// Lo que necesita el panel para mostrar una entrada
+export function fichaDeRegla(e) {
+  const [etq, concepto] = etiqueta(e);
+  const ns = e.cap.nodos;
+  const html = e.virtual
+    ? htmlNodos(ns.slice(e.desde, e.hasta).map((n, k) => (k ? n : [n[0], n[1].replace(/^<b><i>.*?<\/i><\/b>\s*/, ''), ...n.slice(2)])), 4)
+    : htmlEntrada(e);
+  const txt = e.virtual ? ns.slice(e.desde, e.hasta).map(textoNodo).join(' ').replace(/^[^.]*\.\s*/, '') : ns.slice(e.i + 1, e.fin).map(textoNodo).join(' ');
+  return { id: e.id, titulo: e.virtual ? e.titulo : tituloLimpio(e.titulo), etq, concepto, html: html.replace(/data-accion="regla-ir"/g, 'data-accion="rp-ir"').replace(/ id="rg-/g, ' id="rp-'), texto: norm(txt).replace(/\s+/g, ' ') };
 }

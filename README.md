@@ -84,6 +84,14 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 - El jugador la ve en su ficha (solo lectura) y en la pestaña Combate; el grupo de la Mesa muestra 🐾 con su vida.
 - **En combate** tiene su propio turno (al preparar se marca junto a su dueño), el jugador ataca con ella desde su panel Atacar y las criaturas la pueden elegir como objetivo. Con 0 PV queda fuera y se salta su turno. El descanso largo le devuelve la vida.
 
+## Nombres enlazados a las reglas
+
+- Los nombres de **dotes, conjuros, trucos, habilidades, rasgos y estados** llevan un subrayado punteado en la ficha, el libro de conjuros, el creador (y su resumen) y DM → Personajes. Al tocarlos sube un **panel** con la explicación; la etiqueta de arriba (p. ej. «Dote de origen») también se toca y explica qué es. Donde la casilla ya hace algo al tocarla (habilidades y conjuros del creador) y junto a los títulos hay un botón **ⓘ**.
+- El panel se cierra deslizando hacia abajo, tocando afuera, con ×, Escape o «atrás». **Ver en Reglas** abre la página completa.
+- Si la ficha dice algo distinto a las reglas (una adaptación del DM), el panel muestra primero «En esta ficha» y luego «En las reglas». Lo que no existe en las reglas muestra el texto de la ficha.
+- Técnico: `js/panel-regla.js` (panel e historial) y `resolver` / `fichaDeRegla` en `js/reglas.js`. En `js/app.js`, `enlaceRegla(tipo, nombre, de)` y `infoRegla(tipo, nombre)`. Las reglas (unos 230 KB comprimidos) se descargan al tocar el primer enlace.
+- `reglas/reglas-extra.json` añade a la pestaña Reglas lo que no está en el SRD: las 18 habilidades explicadas, 4 conceptos (dote, especie, rasgo, trasfondo), 6 dotes, 12 trasfondos y 3 especies. Se genera con `python3 herramientas/generar_reglas_extra.py reglas` desde `explicaciones.json`, `trasfondos-extra.json` y `especies-extra.json`: hay que volver a correrlo si cambia alguno.
+
 ## Creador de personajes
 
 - **Paso a paso:** Especie → Clase → Trasfondo → Atributos → Habilidades → Equipo → Conjuros (si es lanzador) → Apariencia → Identidad → Tu pasado → Resumen. Cada opción es una tarjeta con su emblema y lo que aporta; no deja avanzar si falta algo.
@@ -286,6 +294,8 @@ En **DM → Banco PNJ → Importar** se carga un archivo `.json` con este format
 | `js/sync.js` | Sincronización en vivo (Firebase) o de demostración, lista de campañas y crear campaña |
 | `js/app.js` | Vistas, creador de personajes y panel del DM |
 | `reglas/creador.json` | Clases, especies y trasfondos para el creador de personajes (SRD + extras) |
+| `reglas/explicaciones.json`, `reglas/reglas-extra.json` | Textos propios de la pestaña Reglas (el segundo se genera) |
+| `js/panel-regla.js` | Panel con la explicación de un nombre enlazado |
 | `reglas/especies-extra.json`, `reglas/trasfondos-extra.json` | Especies y trasfondos oficiales que no están en el SRD |
 | `herramientas/extraer_creador.py` | Genera `reglas/creador.json` |
 | `reglas/conjuros.json` | Los 339 conjuros del SRD 5.2.1 para el libro de conjuros (se carga solo al dar conjuros) |
