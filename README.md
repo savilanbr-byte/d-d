@@ -136,10 +136,11 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 ## Combate (pestaña propia)
 
 - La pestaña **Combate** (junto a Mesa, Mi personaje, Historia, Reglas y DM) **solo aparece mientras hay un combate**. Al empezar, los celulares que estaban en la Mesa o en Mi personaje pasan solos a Combate; al terminar, vuelven a la Mesa. En **modo TV**, durante el combate se ve esta pestaña.
-- El DM **prepara** el combate en DM → Mesa: de los jugadores escribe el total que le dicen; de las criaturas escribe **lo que salió en su d20** y la app suma el modificador. Al sumar criaturas del banco, un d20 para el grupo.
+- El DM **prepara** el combate en DM → Mesa: escribe el **total** de iniciativa de cada jugador y de cada criatura, con el modificador ya sumado. Al sumar criaturas del banco, un total para el grupo.
+- **Regla de los dados:** lo que se escribe a mano es siempre el **total, con los modificadores ya sumados**, y la app no le suma nada (junto a cada casilla recuerda qué sumar: «d20 +5», «1d6 + 2»). Lo que se tira con un botón de la app sí lleva los modificadores. Vale para ataques, daño, salvaciones de las criaturas, iniciativa y los PV al subir de nivel.
 - **Todos ven**: turno y ronda en grande, orden de iniciativa, enemigos en escena con su salud aproximada, el mapa, el grupo y **Tiradas y resultados** (las tiradas de los jugadores con sus números; de las criaturas solo «golpea» o «falla»).
 - **Cada jugador** ve su estado (PV, CA, concentración, «¡Es tu turno!») y el panel **Atacar** (ataques, conjuros, dados físicos o de la app, enviar al DM, curar a un compañero).
-- **El DM** ve la cola de ataques de los jugadores (sugerencia por CA; para salvaciones de las criaturas escribe su d20 y la app suma el modificador), las **criaturas** con un formulario por ataque: contra quién, lo que salió en el d20 (la app suma el bono y compara con la CA) y lo que sumaron los dados de daño (la app agrega el modificador); **Golpea**, **Mitad** o **Falla** restan la vida y lo anotan. También turnos, sumar combatientes, terminar el combate y **Tus números** (solo el DM ve el detalle de sus tiradas). Ninguna tirada de criatura es automática.
+- **El DM** ve la cola de ataques de los jugadores (sugerencia por CA; para salvaciones de las criaturas escribe el total), las **criaturas** con un formulario por ataque: contra quién, el total para golpear (la app lo compara con la CA) y el total de daño; **Golpea**, **Mitad** o **Falla** restan la vida y lo anotan. También turnos, sumar combatientes, terminar el combate y **Tus números** (solo el DM ve el detalle de sus tiradas). Ninguna tirada de criatura es automática.
 
 ## Generador de mapas (DM → Generador)
 

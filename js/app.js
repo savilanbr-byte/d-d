@@ -1,11 +1,11 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261216a';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261216a';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261216a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261216a';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261216a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261216a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261216a';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261216a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261216b';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261216b';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261216b';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261216b';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261216b';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261216b';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261216b';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261216b';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -975,7 +975,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261216a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261216b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1077,7 +1077,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261216a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261216b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1671,9 +1671,9 @@ function vistaSubida() {
     cuerpo = `<p class="cr-guia">Tira tu <b>dado de golpe (d${dado})</b> y súmale tu modificador de Constitución (<b>${conSigno(con)}</b>)${extraPv ? ` y +${extraPv} por ${deDonde}` : ''}. Siempre ganas al menos 1 PV.</p>
       <div class="sn-dado">${ilustracion(`c:${c ? c.nombre : ''}`, f.clase, 'cr-ilu grande')}
         <div style="min-width:0;flex:1">
-          ${sn.tirado ? `<p class="sn-res">Sacaste <b class="num">${sn.dado}</b> en el d${dado} → ganas <b class="num">${sn.pv}</b> PV</p>` : `<button type="button" class="btn btn-oro" data-accion="sn-tirar">Tirar d${dado} en la app</button>
-          <p class="tenue" style="margin:10px 0 4px">¿Tiraste un dado de verdad? Escribe lo que salió en el d${dado}:</p>
-          <div class="agregar" style="margin:0"><label class="sr" for="sn-fisico">Resultado del dado</label><input id="sn-fisico" type="number" min="1" max="${dado}" inputmode="numeric" data-borrador data-enter="sn-fisico" value="${val('sn-fisico')}"><button type="button" class="btn btn-peq" data-accion="sn-fisico">Usar este</button></div>`}
+          ${sn.tirado && sn.aMano ? `<p class="sn-res">Escribiste un total de <b class="num">${sn.pv}</b> PV</p>` : sn.tirado ? `<p class="sn-res">Sacaste <b class="num">${sn.dado}</b> en el d${dado} → ganas <b class="num">${sn.pv}</b> PV</p>` : `<button type="button" class="btn btn-oro" data-accion="sn-tirar">Tirar d${dado} en la app</button>
+          <p class="tenue" style="margin:10px 0 4px">¿Tiraste un dado de verdad? Escribe el total, ya sumado: <b class="num">d${dado}${con + extraPv ? ` ${conSigno(con + extraPv)}` : ''}</b></p>
+          <div class="agregar" style="margin:0"><label class="sr" for="sn-fisico">Total de PV</label><input id="sn-fisico" type="number" min="1" inputmode="numeric" placeholder="total" data-borrador data-enter="sn-fisico" value="${val('sn-fisico')}"><button type="button" class="btn btn-peq" data-accion="sn-fisico">Usar este</button></div>`}
           <p class="tenue" style="margin:10px 0 0;font-size:14px">PV máximos: ${f.pvMax || 0} → <b>${(+f.pvMax || 0) + (+sn.pv || 0)}</b></p>
         </div></div>`;
   } else if (k === 'rasgos') {
@@ -1721,7 +1721,7 @@ function htmlCambiosSubida(id, p) {
   const espTxt = (e) => Object.entries(e || {}).map(([k, v]) => `${v}×N${k.slice(1)}`).join(' ') || '—';
   return `<ul class="lista sn-cambios">
     ${fila('Nivel', f.nivel || 1, r.n)}
-    ${fila('PV máximos', f.pvMax || 0, nf.pvMax)}<li><span class="tenue" style="font-size:14px">Dado: ${esc(String(p.dado || '—'))} · ${conSigno(modAtr(id, 'CON'))} CON${r.pvGanados !== +p.pv ? ' · más lo que sube la CON en todos los niveles' : ''}</span><span></span></li>
+    ${fila('PV máximos', f.pvMax || 0, nf.pvMax)}<li><span class="tenue" style="font-size:14px">${p.aMano ? `Total escrito a mano: ${esc(String(p.pv))} (ya con ${conSigno(modAtr(id, 'CON'))} CON)` : `Dado: ${esc(String(p.dado || '—'))} · ${conSigno(modAtr(id, 'CON'))} CON`}${r.pvGanados !== +p.pv ? ' · más lo que sube la CON en todos los niveles' : ''}</span><span></span></li>
     ${fila('Bono de competencia', conSigno(r.compVieja), conSigno(r.compNueva))}
     ${cambiosAtr.map((a) => fila(NOMBRE_ATRIBUTO[a], r.viejos[a], r.nuevos[a])).join('')}
     ${f.cd || nf.cd ? fila('CD de conjuros', f.cd, nf.cd) + fila('Ataque de conjuro', f.ataqueConjuro, nf.ataqueConjuro) : ''}
@@ -1756,7 +1756,7 @@ function htmlAnuncio() {
 
 function fijarDadoSubida(r) {
   const sn = ui.sn; const f = F(sn.id);
-  sn.dado = r; sn.pv = Math.max(1, r + modAtr(sn.id, 'CON') + pvExtraPorNivel(f.rasgos)); sn.tirado = true; guardarSn();
+  sn.dado = r; sn.pv = Math.max(1, r + modAtr(sn.id, 'CON') + pvExtraPorNivel(f.rasgos)); sn.tirado = true; sn.aMano = false; guardarSn();
 }
 function alternarConjSubida(campo, nombre) {
   const sn = ui.sn; const c = claseDeFicha(F(sn.id)); const fila = c.tabla[sn.a - 1]; const ant = c.tabla[sn.a - 2];
@@ -2256,11 +2256,11 @@ function dmCombate() {
   ];
   return `<section class="panel">
     <h2 class="panel-titulo">${icono('espadas')} Preparar combate</h2>
-    <p class="tenue" style="margin:0 0 10px;font-size:15px">Marca quién pelea. De los jugadores escribe el total que te digan; de las criaturas escribe lo que salió en tu d20 y la app le suma su modificador.</p>
+    <p class="tenue" style="margin:0 0 10px;font-size:15px">Marca quién pelea. Escribe el total de iniciativa de cada uno, con su modificador ya sumado: la app no le suma nada.</p>
     ${cands.length ? `<ul class="prep">${cands.map((x) => { const marcado = ui.borradores['cb-' + x.k] ?? x.def; return `<li style="--c:${x.color}">
       <label class="check"><input type="checkbox" id="cb-${x.k}" data-borrador-check${marcado ? ' checked' : ''}> ${esc(x.nombre)}${x.mod ? ` <span class="tenue num">(${esc(x.mod)})</span>` : ''}</label>
-      <label class="sr" for="ini-${x.k}">${x.k.startsWith('pr-') ? 'd20' : 'Iniciativa'} de ${esc(x.nombre)}</label><input class="campo num ini-in" id="ini-${x.k}" type="number" inputmode="numeric" placeholder="${x.k.startsWith('pr-') ? 'd20' : 'total'}" data-borrador value="${val('ini-' + x.k)}">
-      <span class="tenue num ini-nota">${x.k.startsWith('pr-') ? `d20 ${esc(conSigno(modDe(x.mod)))}` : 'total'}</span></li>`; }).join('')}</ul>` : '<p class="tenue">No hay personajes ni presencias en escena todavía.</p>'}
+      <label class="sr" for="ini-${x.k}">Iniciativa total de ${esc(x.nombre)}</label><input class="campo num ini-in" id="ini-${x.k}" type="number" inputmode="numeric" placeholder="total" data-borrador value="${val('ini-' + x.k)}">
+      <span class="tenue num ini-nota">${x.mod ? `d20 ${esc(conSigno(modDe(x.mod)))}` : 'total'}</span></li>`; }).join('')}</ul>` : '<p class="tenue">No hay personajes ni presencias en escena todavía.</p>'}
     ${htmlBancoCombate()}
     <p class="sub" style="margin-top:12px">Otro combatiente (opcional)</p>
     <div class="form-grid dos"><div><label class="etq" for="cb-extra-nombre">Nombre</label><input class="campo" id="cb-extra-nombre" data-borrador value="${val('cb-extra-nombre')}"></div><div><label class="etq" for="cb-extra-ini">Iniciativa</label><input class="campo num" id="cb-extra-ini" type="number" inputmode="numeric" data-borrador value="${val('cb-extra-ini')}"></div></div>
@@ -2393,8 +2393,9 @@ function dmMesa() {
 
 /* ================= PESTAÑA COMBATE =================
    Solo aparece mientras hay combate. Reúne la iniciativa, el mapa, los enemigos, el panel Atacar de cada jugador,
-   la cola y los controles del DM y el registro de tiradas. Los dados de las criaturas los escribe el DM (lo que salió en
-   el dado) y la app suma los bonos; los jugadores solo ven el resultado («golpea» / «falla»). */
+   la cola y los controles del DM y el registro de tiradas. Los jugadores solo ven el resultado de las criaturas («golpea» / «falla»).
+   REGLA DE LOS DADOS (toda la app): lo que se escribe a mano es el TOTAL, con los modificadores ya sumados, y la app no le suma
+   nada; solo muestra qué hay que sumar. Lo que se tira con un botón de la app sí lleva los modificadores. */
 // Separa un texto de daño en dados, modificador fijo y tipo: «1d6 + 2 cortante» → { dados: '1d6', mod: 2, tipo: 'cortante' }
 function partesDano(texto) {
   const t = String(texto || '').replace(/[−–]/g, '-');
@@ -2404,26 +2405,40 @@ function partesDano(texto) {
   return { dados: dados.join(' + '), mod, tipo: tipoDeDano(texto) };
 }
 
-// Formulario de un ataque de criatura: objetivo, lo que salió en el d20, lo que salió en los dados de daño
+// Lo que hay que sumar a mano, para recordarlo junto a la casilla: «1d6 + 2»
+const textoDano = (pd) => [pd.dados, pd.mod ? `${pd.mod > 0 ? '+' : '−'} ${Math.abs(pd.mod)}` : ''].filter(Boolean).join(' ');
+// Daño de una criatura: el total que escribió el DM; si el ataque no tiene dados, su daño fijo. null si falta escribirlo.
+function danoEscrito(pre, pd) {
+  const el = $('#' + pre + '-dano'); const v = parseInt(el && el.value, 10);
+  if (!pd.dados) return Math.max(0, pd.mod);
+  if (Number.isFinite(v)) return Math.max(0, v);
+  aviso(`Escribe el total del daño (${textoDano(pd)})`); if (el) el.focus(); return null;
+}
+const golpeEscrito = (pre) => parseInt(($('#' + pre + '-golpe') || {}).value, 10);
+// Formulario de un ataque de criatura: objetivo, total para golpear y total de daño (ya con modificadores)
 function htmlAtaquePnj(k, p, i, a) {
   const pre = `na-${k}-${i}`; const b = ui.borradores;
   const pjs = listaPj().filter(([id]) => tienePv(id));
   const blancos = [...pjs.map(([id]) => [id, F(id).nombre]), ...conMascota().filter(([id]) => +mascotaDe(id).pvMax > 0).map(([id]) => [`ms:${id}`, `${mascotaDe(id).nombre} (mascota de ${F(id).nombre})`])];
   const obj = b[pre + '-obj'] || (blancos[0] || [])[0] || '';
   const bono = bonoNum(a.bono); const salva = bono == null;
-  const d20 = parseInt(b[pre + '-d20'], 10); const pd = partesDano(a.dano);
-  let sug = '';
-  if (!salva && Number.isFinite(d20)) {
-    const total = d20 + bono; const caPj = !obj ? '' : obj.startsWith('ms:') ? (mascotaDe(obj.slice(3)) || {}).ca : caDe(obj).valor;
-    sug = d20 === 20 ? `¡20 natural! Crítico: acierta. Tira el doble de dados de daño.` : d20 === 1 ? '1 natural: falla' : caPj !== '' && caPj != null ? `${total} contra CA ${caPj}: ${total >= +caPj ? 'acierta' : 'falla'}` : `${total} para golpear`;
+  const total = parseInt(b[pre + '-golpe'], 10); const pd = partesDano(a.dano);
+  let sug = ''; let clase = '';
+  if (!salva && Number.isFinite(total)) {
+    const caPj = !obj ? '' : obj.startsWith('ms:') ? (mascotaDe(obj.slice(3)) || {}).ca : caDe(obj).valor;
+    const conCa = caPj !== '' && caPj != null; const da = conCa && total >= +caPj;
+    if (conCa) clase = da ? 'si' : 'no';
+    sug = conCa ? `${total} contra CA ${caPj}: ${da ? 'acierta' : 'falla'}` : `${total} para golpear`;
+    // Solo con el total no se sabe qué salió en el dado: se avisa cuando pudo ser un 20 o un 1 natural
+    if (total === bono + 20) sug += `. Si fue un 20 natural, es crítico${da ? '' : ' y acierta'}: tira el doble de dados de daño`;
+    else if (total === bono + 1 && da) sug += '. Si fue un 1 natural, falla';
   }
-  const clase = sug.includes('acierta') ? 'si' : sug.includes('falla') ? 'no' : '';
   return `<div class="atq-pnj ${clase}">
     <div class="atq-pnj-cab"><b>${esc(a.nombre)}</b><small class="tenue">${esc([a.bono, a.dano].filter(Boolean).join(' · '))}</small></div>
     <div class="atq-pnj-campos">
       <label class="mini-campo"><span>Contra</span><select class="campo" id="${pre}-obj" data-borrador data-cambio="redibujar">${blancos.map(([v, n]) => `<option value="${esc(v)}"${obj === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      ${salva ? `<span class="chip">${esc(a.bono || 'Sin tirada')}: salva el objetivo</span>` : `<label class="mini-campo"><span>d20</span><input class="campo num campo-cant" id="${pre}-d20" type="number" min="1" max="20" inputmode="numeric" placeholder="—" data-borrador data-cambio="redibujar" value="${val(pre + '-d20')}"></label><span class="tenue">${conSigno(bono)}</span>`}
-      ${pd.dados ? `<label class="mini-campo"><span>Daño (${esc(pd.dados)}${d20 === 20 ? ' ×2' : ''})</span><input class="campo num campo-cant" id="${pre}-dano" type="number" min="0" inputmode="numeric" placeholder="—" data-borrador value="${val(pre + '-dano')}"></label>${pd.mod ? `<span class="tenue">${conSigno(pd.mod)}</span>` : ''}` : pd.mod ? `<span class="chip">${pd.mod} de daño</span>` : ''}
+      ${salva ? `<span class="chip">${esc(a.bono || 'Sin tirada')}: salva el objetivo</span>` : `<label class="mini-campo"><span>Golpe total (d20 ${conSigno(bono)})</span><input class="campo num campo-cant" id="${pre}-golpe" type="number" inputmode="numeric" placeholder="total" data-borrador data-cambio="redibujar" value="${val(pre + '-golpe')}"></label>`}
+      ${pd.dados ? `<label class="mini-campo"><span>Daño total (${esc(textoDano(pd))})</span><input class="campo num campo-cant" id="${pre}-dano" type="number" min="0" inputmode="numeric" placeholder="total" data-borrador value="${val(pre + '-dano')}"></label>` : pd.mod ? `<span class="chip">${pd.mod} de daño</span>` : ''}
     </div>
     ${sug ? `<div class="accion-sug">${esc(sug)}</div>` : ''}
     <div class="fila" style="gap:6px;margin-top:6px"><button type="button" class="btn btn-peq btn-oro" data-accion="na-aplicar" data-k="${esc(k)}" data-i="${i}" data-f="1">${salva ? 'Falla la salvación: todo' : 'Golpea'}</button><button type="button" class="btn btn-peq" data-accion="na-aplicar" data-k="${esc(k)}" data-i="${i}" data-f="0.5">Mitad</button><button type="button" class="btn btn-peq btn-peligro" data-accion="na-falla" data-k="${esc(k)}" data-i="${i}">${salva ? 'Sin daño' : 'Falla'}</button></div>
@@ -2518,7 +2533,7 @@ function vistaCombate() {
       <div class="columna">
         ${htmlAccionesDM() ? `<section class="panel cola-dm"><h2 class="panel-titulo">Ataques de los jugadores</h2>${htmlAccionesDM()}</section>` : ''}
         <section class="panel"><h2 class="panel-titulo">Criaturas <span class="extra">tú tiras sus dados</span></h2>
-          <p class="tenue" style="margin:0 0 8px;font-size:14px">Escribe lo que salió en el dado: la app suma los bonos, compara con la CA y, al confirmar, resta la vida. Los jugadores solo ven si golpea o falla.</p>
+          <p class="tenue" style="margin:0 0 8px;font-size:14px">Escribe los totales, con los modificadores ya sumados (cada casilla te recuerda cuáles). La app compara con la CA y, al confirmar, resta la vida. Los jugadores solo ven si golpea o falla.</p>
           <div class="enemigos">${enemigos.map(([k, p]) => htmlEnemigoCombate(k, p)).join('') || '<p class="tenue" style="margin:0">No hay criaturas en escena.</p>'}</div></section>
         <section class="panel">${htmlBancoCombate()}
           <p class="sub" style="margin-top:14px">Sumar a alguien más</p>
@@ -2579,16 +2594,15 @@ function htmlMascotaTarjeta(id, conDM) {
 // Una criatura le pega a la mascota de un personaje (lo llama 'na-aplicar')
 function danarMascota(d, p, a, pre, dueno) {
   const m = mascotaDe(dueno); if (!m) return;
-  const pd = partesDano(a.dano); const el = $('#' + pre + '-dano'); const dados = parseInt(el && el.value, 10);
-  if (pd.dados && !Number.isFinite(dados)) { aviso(`Escribe lo que salió en los dados de daño (${pd.dados})`); if (el) el.focus(); return; }
-  const n = Math.floor(Math.max(0, (Number.isFinite(dados) ? dados : 0) + pd.mod) * +d.f);
+  const total = danoEscrito(pre, partesDano(a.dano)); if (total == null) return;
+  const n = Math.floor(total * +d.f);
   const v = Math.max(0, pvMasc(m) - n);
   const u = { [`personajes/${dueno}/mascota/pv`]: v };
   anotar(u, `${nombreVisiblePr(d.k)} golpea a ${m.nombre}${v <= 0 ? ` y ${m.nombre} cae` : ''}`, 'pnj');
   sync.escribir(u);
-  const d20 = parseInt(($('#' + pre + '-d20') || {}).value, 10); const bono = bonoNum(a.bono);
-  registrar(`${p.nombre} · ${a.nombre} → ${m.nombre}: ${n} de daño`, `${Number.isFinite(d20) && bono != null ? `d20 ${d20} ${conSigno(bono)} = ${d20 + bono} · ` : ''}dados ${Number.isFinite(dados) ? dados : 0} ${conSigno(pd.mod)}`);
-  delete ui.borradores[pre + '-d20']; delete ui.borradores[pre + '-dano'];
+  const golpe = golpeEscrito(pre);
+  registrar(`${p.nombre} · ${a.nombre} → ${m.nombre}: ${n} de daño`, `${Number.isFinite(golpe) ? `${golpe} para golpear · ` : ''}daño ${total}${+d.f < 1 ? ' · mitad' : ''}`);
+  delete ui.borradores[pre + '-golpe']; delete ui.borradores[pre + '-dano'];
   aviso(`${m.nombre}: −${n} PV → ${v}/${m.pvMax}`);
 }
 
@@ -2755,13 +2769,15 @@ function sugerencia(x, p) {
 }
 const textoAccion = (x) => `${(presencia(x.objetivo) || {}).nombre || '¿?'} · ${x.ataque}${x.golpe !== '' && x.golpe != null ? ` · ${x.golpe} para golpear` : ''}${x.dano !== '' && x.dano != null ? ` · ${x.dano} de daño` : ''}`;
 
+// Modificador de una criatura para una salvación (null si su plantilla no trae el atributo)
+function modSalvaPr(p, attr) { const v = ((plantillaDe(p) || {}).atributos || {})[attr]; return v === '' || v == null ? null : Math.floor((+v - 10) / 2); }
 function htmlAccionesDM() {
   const l = accionesPend(); if (!l.length) return '';
   return `<div class="acciones-dm"><p class="sub" style="margin-top:0">Ataques de los jugadores</p>${l.map(([k, x]) => {
     const p = presencia(x.objetivo);
-    const sv = x.salva ? String(ui.borradores['sv-' + k] || '').split('|') : null;
-    const s = !x.salva ? sugerencia(x, p) : !sv[0] ? { clase: '', texto: `Tira tu d20 por su salvación de ${NOMBRE_SALVA[x.salva.attr] || x.salva.attr} (CD ${x.salva.cd}) y escríbelo` }
-      : +sv[1] === 20 ? { clase: 'no', texto: `¡20 natural! (${sv[0]}): ${x.salva.mitad ? 'recibe la mitad' : 'no le pasa nada'}` } : +sv[0] >= +x.salva.cd ? { clase: 'no', texto: `Supera (${sv[0]}): ${x.salva.mitad ? 'recibe la mitad' : 'no le pasa nada'}` } : { clase: 'si', texto: `Falla (${sv[0]}): recibe todo el daño` };
+    const sv = x.salva ? String(ui.borradores['sv-' + k] ?? '') : null; const ms = x.salva && p ? modSalvaPr(p, x.salva.attr) : null;
+    const s = !x.salva ? sugerencia(x, p) : sv === '' ? { clase: '', texto: `Tira su salvación de ${NOMBRE_SALVA[x.salva.attr] || x.salva.attr} (CD ${x.salva.cd}) y escribe el total: d20 ${ms == null ? '+ su modificador' : conSigno(ms)}` }
+      : +sv >= +x.salva.cd ? { clase: 'no', texto: `Supera (${sv}): ${x.salva.mitad ? 'recibe la mitad' : 'no le pasa nada'}` } : { clase: 'si', texto: `Falla (${sv}): recibe todo el daño` };
     const golpe = x.salva ? `salvación de ${NOMBRE_SALVA[x.salva.attr] || x.salva.attr} CD ${x.salva.cd}${x.salva.mitad ? ' (mitad si supera)' : ''}` : x.golpe !== '' && x.golpe != null ? `${x.golpe} para golpear${x.nat ? ` (d20: ${x.nat})` : ''}` : 'sin tirada para golpear';
     const dano = x.dano !== '' && x.dano != null ? `${x.dano} de daño${x.tipoDano ? ' ' + x.tipoDano : ''}${x.critico ? ' (crítico)' : ''}` : 'sin daño';
     return `<div class="accion ${s.clase}" style="--c:${F(x.de).color || 'var(--oro)'}">
@@ -2769,7 +2785,7 @@ function htmlAccionesDM() {
         <div class="recurso-det">${esc(golpe)} · ${esc(dano)}${p && +p.pvMax > 0 ? ` · le quedan ${pvPr(p)} PV` : ''}</div>
         <div class="accion-sug">${esc(s.texto)}</div></div>
       <div class="fila accion-botones">${p ? `<label class="sr" for="ad-${esc(k)}">Daño a aplicar</label><input class="campo num campo-cant" id="ad-${esc(k)}" type="number" min="0" inputmode="numeric" data-borrador value="${val('ad-' + k, x.dano)}">
-        ${x.salva ? `<label class="sr" for="svd-${esc(k)}">d20 de la salvación</label><input class="campo num campo-cant" id="svd-${esc(k)}" type="number" min="1" max="20" inputmode="numeric" placeholder="d20" data-borrador data-enter="acc-salva" data-k="${esc(k)}" value="${val('svd-' + k)}"><button type="button" class="btn btn-peq" data-accion="acc-salva" data-k="${esc(k)}">Salvación</button>
+        ${x.salva ? `<label class="sr" for="svd-${esc(k)}">Total de la salvación</label><input class="campo num campo-cant" id="svd-${esc(k)}" type="number" inputmode="numeric" placeholder="total" data-borrador data-enter="acc-salva" data-k="${esc(k)}" value="${val('svd-' + k)}"><button type="button" class="btn btn-peq" data-accion="acc-salva" data-k="${esc(k)}">Salvación</button>
         <button type="button" class="btn btn-peq btn-oro" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="1">Todo el daño</button>
         <button type="button" class="btn btn-peq" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="0.5">Mitad</button>
         <button type="button" class="btn btn-peq btn-peligro" data-accion="acc-fallo" data-k="${esc(k)}">Sin daño</button>` : `<button type="button" class="btn btn-peq btn-oro" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="1">Acierta</button>
@@ -2789,6 +2805,7 @@ function htmlCombateJugador(id) {
   const elegido = sel === 'otro' ? null : ataques[+sel];
   const multi = !!(elegido && elegido.salva);
   const modo = b['ja-modo'] || 'normal';
+  const bonoSel = elegido ? bonoNum(elegido.bono) : null; const danoSel = elegido ? textoDano(partesDano(elegido.dano)) : '';
   const mias = accionesPend().filter(([, x]) => x.de === id);
   const compas = listaPj().filter(([oid]) => oid !== id && tienePv(oid));
   return `<section class="panel ancho combate-jugador">
@@ -2800,8 +2817,9 @@ function htmlCombateJugador(id) {
     ${sel === 'otro' ? `<div style="margin-top:8px"><label class="etq" for="ja-otro">¿Qué usas?</label><input class="campo" style="width:100%" id="ja-otro" data-borrador placeholder="Ej. Rayo de escarcha" value="${val('ja-otro')}"></div>` : ''}
     <div class="form-grid dos" style="margin-top:10px">
       <div><label class="etq" for="ja-golpe">Tirada para golpear (total)</label><input class="campo num" style="width:100%" id="ja-golpe" type="number" inputmode="numeric" placeholder="—" data-borrador value="${val('ja-golpe')}">
-        <p class="ayuda" style="margin:4px 0 0">Con dados físicos, escribe el total. Vacía si el enemigo hace una salvación.</p></div>
+        <p class="ayuda" style="margin:4px 0 0">${multi ? 'Déjala vacía: el enemigo hace una salvación.' : bonoSel != null ? `Con tus dados, suma tú: <b class="num">d20 ${conSigno(bonoSel)}</b>` : 'Con tus dados, escribe el total con tus modificadores ya sumados. Vacía si el enemigo hace una salvación.'}</p></div>
       <div><label class="etq" for="ja-dano">Daño (total)</label><input class="campo num" style="width:100%" id="ja-dano" type="number" min="0" inputmode="numeric" placeholder="—" data-borrador value="${val('ja-dano')}">
+        <p class="ayuda" style="margin:4px 0 0">${danoSel ? `Con tus dados, suma tú: <b class="num">${esc(danoSel)}</b>` : 'Con tus dados, escribe el total ya sumado.'}</p>
         <label class="check" style="margin-top:6px"><input type="checkbox" id="ja-crit" data-borrador-check${b['ja-crit'] ? ' checked' : ''}> ¡20 natural! Crítico</label></div>
     </div>
     ${b['ja-detalle'] ? `<p class="tenue num" style="margin:8px 0 0;font-size:14px">${esc(b['ja-detalle'])}</p>` : ''}
@@ -2919,7 +2937,7 @@ function htmlBancoCombate() {
     <p class="sub" style="margin-top:0">Sumar desde el banco</p>
     <div class="fila" style="flex-wrap:nowrap;gap:8px"><label class="sr" for="cbpl-sel">Plantilla del banco</label><select class="campo" id="cbpl-sel" data-borrador style="flex:1;min-width:0">${opcionesBanco(ui.borradores['cbpl-sel'] || '')}</select>
       <label class="sr" for="cbpl-cant">Cuántos</label><input class="campo num campo-cant" id="cbpl-cant" type="number" min="1" max="20" inputmode="numeric" data-borrador data-enter="cb-banco" value="${val('cbpl-cant', '1')}"></div>
-    <div class="fila" style="gap:8px;margin-top:8px"><label class="etq" for="cbpl-d20" style="margin:0">Tu d20 de iniciativa para el grupo</label><input class="campo num campo-cant" id="cbpl-d20" type="number" min="1" max="20" inputmode="numeric" placeholder="d20" data-borrador value="${val('cbpl-d20')}"><span class="tenue" style="font-size:14px">la app suma su modificador</span></div>
+    <div class="fila" style="gap:8px;margin-top:8px"><label class="etq" for="cbpl-ini" style="margin:0">Iniciativa total del grupo</label><input class="campo num campo-cant" id="cbpl-ini" type="number" inputmode="numeric" placeholder="total" data-borrador value="${val('cbpl-ini')}"><span class="tenue" style="font-size:14px">tu d20 con su modificador ya sumado</span></div>
     ${opcionesEscena('cbpl', false)}
     <div class="fila" style="margin-top:8px"><button type="button" class="btn btn-peq btn-oro" data-accion="cb-banco">Sumar al combate</button></div>
   </div>`;
@@ -4071,7 +4089,7 @@ const ACCIONES = {
     const ini = (k) => { const v = parseInt(ui.borradores['ini-' + k], 10); return Number.isFinite(v) ? v : ''; };
     for (const [id] of listaPj()) if (ui.borradores['cb-pj-' + id] ?? true) { const des = (F(id).atributos || {}).DES; add('pj', id, F(id).nombre, ini('pj-' + id), des === '' || des == null ? 0 : Math.floor((+des - 10) / 2)); }
     for (const [id] of conMascota()) if (ui.borradores['cb-ms-' + id] ?? true) add('ms', id, mascotaDe(id).nombre, ini('ms-' + id), modDe(mascotaDe(id).ini));
-    for (const [k, p] of porOrden(E.presencias)) if (!p.derrotado && (ui.borradores['cb-pr-' + k] ?? p.tipo !== 'neutral')) { const d20 = ini('pr-' + k); add('pr', k, p.nombre, d20 === '' ? '' : d20 + modDe(p.ini), modDe(p.ini)); }
+    for (const [k, p] of porOrden(E.presencias)) if (!p.derrotado && (ui.borradores['cb-pr-' + k] ?? p.tipo !== 'neutral')) add('pr', k, p.nombre, ini('pr-' + k), modDe(p.ini));
     const extra = (ui.borradores['cb-extra-nombre'] || '').trim();
     if (extra) { const v = parseInt(ui.borradores['cb-extra-ini'], 10); add('otro', '', extra, Number.isFinite(v) ? v : '', 0); }
     if (!Object.keys(part).length) { aviso('Marca al menos a un combatiente'); return; }
@@ -4726,13 +4744,11 @@ const ACCIONES = {
   },
   'acc-salva'(d) {
     const x = (C().acciones || {})[d.k]; if (!x || !x.salva) return;
-    const p = presencia(x.objetivo); const t = plantillaDe(p) || {};
-    const v = (t.atributos || {})[x.salva.attr]; const m = v === '' || v == null ? 0 : Math.floor((+v - 10) / 2);
-    const el = $('#svd-' + d.k); const nat = parseInt(el && el.value, 10);
-    if (!(nat >= 1 && nat <= 20)) { aviso('Escribe lo que salió en tu d20'); if (el) el.focus(); return; }
-    const total = nat + m;
-    ui.borradores['sv-' + d.k] = `${total}|${nat}|${m}`;
-    registrar(`${p ? p.nombre : '¿?'} · salvación de ${NOMBRE_SALVA[x.salva.attr]}: ${total}`, `d20 ${nat} ${conSigno(m)} contra CD ${x.salva.cd}`);
+    const p = presencia(x.objetivo);
+    const el = $('#svd-' + d.k); const total = parseInt(el && el.value, 10);
+    if (!Number.isFinite(total)) { aviso('Escribe el total de la salvación'); if (el) el.focus(); return; }
+    ui.borradores['sv-' + d.k] = String(total);
+    registrar(`${p ? p.nombre : '¿?'} · salvación de ${NOMBRE_SALVA[x.salva.attr]}: ${total}`, `contra CD ${x.salva.cd}`);
   },
   'inv-clase'(d) { ui.borradores[(d.p || 'inv') + '-clase'] = d.c; },
   'inv-modo'(d) { ui.borradores['inv-modo'] = d.m; },
@@ -4962,8 +4978,10 @@ if (!esDM()) return;
   'sn-fisico'() {
     const sn = ui.sn; const c = claseDeFicha(F(sn.id)); const dado = c ? c.dado : 8;
     const v = parseInt(($('#sn-fisico') || {}).value, 10);
-    if (!(v >= 1 && v <= dado)) { aviso(`Escribe un número del 1 al ${dado}`); return; }
-    delete ui.borradores['sn-fisico']; fijarDadoSubida(v); aviso(`+${sn.pv} PV`);
+    // v es el total: dado + CON (+ extras como Aguante enano o Duro). Solo se revisa que sea posible.
+    const suma = modAtr(sn.id, 'CON') + pvExtraPorNivel(F(sn.id).rasgos); const min = Math.max(1, 1 + suma); const max = Math.max(1, dado + suma);
+    if (!(v >= min && v <= max)) { aviso(`Escribe el total, entre ${min} y ${max} (d${dado}${suma ? ` ${conSigno(suma)}` : ''})`); return; }
+    delete ui.borradores['sn-fisico']; Object.assign(sn, { dado: '', pv: v, tirado: true, aMano: true }); guardarSn(); aviso(`+${sn.pv} PV`);
   },
   'sn-modo'(d) { ui.sn.mejora = { modo: d.m, a1: '', a2: '', dote: '', doteTexto: '' }; guardarSn(); },
   'sn-dote'(d) { const x = (datosCreador.dotes || []).find((y) => y.nombre === d.n); ui.sn.mejora.dote = d.n; ui.sn.mejora.doteTexto = x ? x.texto : ''; guardarSn(); },
@@ -4979,7 +4997,7 @@ if (!esDM()) return;
   'sn-enviar'() {
     const sn = ui.sn; const pasos = pasosSubida(); const fa = pasos.map(([k]) => faltaSubida(k)).find(Boolean); if (fa) { aviso(fa); return; }
     const c = claseDeFicha(F(sn.id));
-    const propuesta = { pv: sn.pv, dado: sn.dado, mejora: sn.mejora, trucos: sn.trucos, conjuros: sn.conjuros, rasgos: c ? rasgosDeNivel(c, sn.a).map((r) => ({ nombre: r.nombre, texto: r.texto })) : [] };
+    const propuesta = { pv: sn.pv, dado: sn.dado, aMano: !!sn.aMano, mejora: sn.mejora, trucos: sn.trucos, conjuros: sn.conjuros, rasgos: c ? rasgosDeNivel(c, sn.a).map((r) => ({ nombre: r.nombre, texto: r.texto })) : [] };
     if (esDM()) aplicarSubida(sn.id, propuesta);
     else { sync.escribir({ [`personajes/${sn.id}/subida/estado`]: 'enviada', [`personajes/${sn.id}/subida/propuesta`]: propuesta, [`personajes/${sn.id}/subida/rechazo`]: '' }); aviso('Enviado al DM para que lo revise'); }
     ls.set('mesa-subida-' + sn.id, ''); ui.sn = null; window.scrollTo(0, 0);
@@ -4993,16 +5011,14 @@ if (!esDM()) return;
     const pre = `na-${d.k}-${d.i}`; const pj = ($('#' + pre + '-obj') || {}).value;
     if (pj && pj.startsWith('ms:')) { danarMascota(d, p, a, pre, pj.slice(3)); return; }
     if (!pj || !tienePv(pj)) { aviso('Elige a quién ataca'); return; }
-    const pd = partesDano(a.dano); const el = $('#' + pre + '-dano'); const dados = parseInt(el && el.value, 10);
-    if (pd.dados && !Number.isFinite(dados)) { aviso(`Escribe lo que salió en los dados de daño (${pd.dados})`); if (el) el.focus(); return; }
-    const total = Math.max(0, (Number.isFinite(dados) ? dados : 0) + pd.mod); const n = Math.floor(total * +d.f);
+    const total = danoEscrito(pre, partesDano(a.dano)); if (total == null) return; const n = Math.floor(total * +d.f);
     const antes = pvDe(pj); const v = Math.max(0, antes - n);
     const u = { [`personajes/${pj}/estado/pv`]: v };
-    const d20 = parseInt(($('#' + pre + '-d20') || {}).value, 10); const bono = bonoNum(a.bono);
+    const golpe = golpeEscrito(pre); const bono = bonoNum(a.bono);
     anotar(u, `${nombreVisiblePr(d.k)} ${bono == null ? `alcanza a ${F(pj).nombre} con ${a.nombre}` : `golpea a ${F(pj).nombre}`}${v <= 0 ? ` y ${F(pj).nombre} cae inconsciente` : ''}`, 'pnj');
     sync.escribir(u);
-    registrar(`${p.nombre} · ${a.nombre} → ${F(pj).nombre}: ${n} de daño`, `${Number.isFinite(d20) && bono != null ? `d20 ${d20} ${conSigno(bono)} = ${d20 + bono} · ` : ''}dados ${Number.isFinite(dados) ? dados : 0} ${conSigno(pd.mod)}${+d.f < 1 ? ' · mitad' : ''}`);
-    delete ui.borradores[pre + '-d20']; delete ui.borradores[pre + '-dano'];
+    registrar(`${p.nombre} · ${a.nombre} → ${F(pj).nombre}: ${n} de daño`, `${Number.isFinite(golpe) ? `${golpe} para golpear · ` : ''}daño ${total}${+d.f < 1 ? ' · mitad' : ''}`);
+    delete ui.borradores[pre + '-golpe']; delete ui.borradores[pre + '-dano'];
     const conc = S(pj).concentra;
     aviso(`${F(pj).nombre}: −${n} PV → ${v}/${F(pj).pvMax}${conc && n > 0 ? ` · salvación de CON CD ${Math.max(10, Math.floor(n / 2))} para mantener ${conc}` : ''}`);
   },
@@ -5012,9 +5028,9 @@ if (!esDM()) return;
     const blanco = pj && pj.startsWith('ms:') ? (mascotaDe(pj.slice(3)) || {}).nombre : F(pj).nombre;
     const u = {}; anotar(u, bonoNum(a.bono) == null ? `${blanco || 'Alguien'} resiste ${a.nombre} de ${nombreVisiblePr(d.k)}` : `${nombreVisiblePr(d.k)} falla contra ${blanco || 'alguien'}`, 'pnj');
     if (Object.keys(u).length) sync.escribir(u);
-    const d20 = parseInt(($('#' + pre + '-d20') || {}).value, 10);
-    registrar(`${p.nombre} · ${a.nombre} → ${blanco || '¿?'}: falla`, Number.isFinite(d20) ? `d20 ${d20}` : '');
-    delete ui.borradores[pre + '-d20']; delete ui.borradores[pre + '-dano'];
+    const golpe = golpeEscrito(pre);
+    registrar(`${p.nombre} · ${a.nombre} → ${blanco || '¿?'}: falla`, Number.isFinite(golpe) ? `${golpe} para golpear` : '');
+    delete ui.borradores[pre + '-golpe']; delete ui.borradores[pre + '-dano'];
   },
   /* mascotas */
   'ms-guardar'(d) {
@@ -5225,9 +5241,9 @@ function ponerEnEscena(tid, cant, pre = 'pl', modo = 'escena') {
   const oculto = !!b[pre + '-opt-oculto'];
   const tirarPv = !!b[pre + '-opt-tirarpv'] && !!t.dadosPv;
   const alCombate = !!C().activo && modo === 'combate';
-  const d20 = parseInt(b[pre + '-d20'], 10);
-  if (alCombate && !(d20 >= 1 && d20 <= 20)) { aviso('Escribe lo que salió en tu d20 de iniciativa'); const el = $('#' + pre + '-d20'); if (el) el.focus(); return; }
   const mod = modDe(t.ini);
+  const ini = parseInt(b[pre + '-ini'], 10); // total, con el modificador ya sumado
+  if (alCombate && !Number.isFinite(ini)) { aviso(`Escribe la iniciativa total (d20 ${conSigno(mod)})`); const el = $('#' + pre + '-ini'); if (el) el.focus(); return; }
   const u = {}; const base = Date.now(); const inis = [];
   const img = imgParaCampana(t.img, tid, t.nombre, u); // un genérico deja su retrato en esta campaña una vez
   nombresCopias(t.nombre, cant).forEach((nombre, i) => {
@@ -5235,12 +5251,12 @@ function ponerEnEscena(tid, cant, pre = 'pl', modo = 'escena') {
     if (tirarPv) { const r = tirarExpr(t.dadosPv); if (r) pvMax = Math.max(1, r.total); }
     const k = nuevoId('pr') + i;
     u[`presencias/${k}`] = { nombre, tipo: t.tipo || 'enemigo', img, dano: 0, derrotado: false, orden: base + i, plantilla: tid, pvMax: pvMax || '', ca: t.ca ?? '', ini: t.ini || '', ataques: (t.ataques || []).map((a) => ({ nombre: a.nombre || '', bono: a.bono || '', dano: a.dano || '' })), oculto };
-    if (alCombate) { const v = d20 + mod; u[`combate/participantes/${nuevoId('c')}${i}`] = { tipo: 'pr', ref: k, nombre, ini: v, desempate: mod }; inis.push(`${nombre} ${v}`); }
-    else if (modo === 'prep') { if (d20 >= 1) b['ini-pr-' + k] = String(d20); b['cb-pr-' + k] = true; }
+    if (alCombate) { u[`combate/participantes/${nuevoId('c')}${i}`] = { tipo: 'pr', ref: k, nombre, ini, desempate: mod }; inis.push(`${nombre} ${ini}`); }
+    else if (modo === 'prep') { if (Number.isFinite(ini)) b['ini-pr-' + k] = String(ini); b['cb-pr-' + k] = true; }
   });
   sync.escribir(u);
-  if (inis.length) registrar(`Iniciativa: ${inis.join(' · ')}`, `d20 ${d20} ${conSigno(mod)}`);
-  delete b[pre + '-d20'];
+  if (inis.length) registrar(`Iniciativa: ${inis.join(' · ')}`, '');
+  delete b[pre + '-ini'];
   aviso(`${cant === 1 ? `${t.nombre} está` : `${cant} × ${t.nombre} están`} en escena${oculto ? ' (ocultos en la mesa)' : ''}${alCombate ? ' y en el combate' : modo === 'prep' ? ', listos para el combate' : ''}`);
 }
 
@@ -5420,6 +5436,7 @@ document.addEventListener('input', (ev) => {
   if (t.dataset && t.dataset.gen && t.type === 'range') { const o = $('#gen-o-' + t.dataset.gen); if (o) o.textContent = genSalida(t.dataset.gen, +t.value); }
   if (t.id === 'gen-nombre' && ui.gen) { ui.gen.nombre = t.value; ui.gen.nombreEditado = true; }
   if (t.dataset && t.dataset.cr && ui.cr) { const [g, k] = t.dataset.cr.split('.'); ui.cr[g][k] = t.value; guardarCr(); clearTimeout(render.c); render.c = setTimeout(render, 350); }
+  if (t.id === 'ja-dano' && ui.borradores['ja-detalle']) ui.borradores['ja-detalle'] = ui.borradores['ja-detalle'].replace(/ · Daño .*$/, ''); // el detalle era de la tirada de la app
   if (t.id === 'ja-golpe') { delete ui.borradores['ja-nat']; delete ui.borradores['ja-detalle']; }
   if (t.dataset && 'filtro' in t.dataset) { clearTimeout(render.f); render.f = setTimeout(render, 160); }
   if (t.dataset && t.dataset.buscar) { ui.reglas[t.dataset.buscar].q = t.value; clearTimeout(render.t); render.t = setTimeout(render, 140); }
