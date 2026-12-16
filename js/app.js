@@ -1,11 +1,11 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261215b';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261215b';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261215b';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261215b';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261215b';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261215b';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261215b';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261215b';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261216a';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261216a';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261216a';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261216a';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261216a';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261216a';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261216a';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261216a';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -750,13 +750,25 @@ function desequiparIncompatibles(id, o, excepto) {
 }
 // Ataques de un personaje: los de sus armas equipadas y los que escribió a mano en la ficha
 const ataquesMascota = (id) => { const m = mascotaDe(id); return m && pvMasc(m) > 0 ? (m.ataques || []).filter((a) => a && a.nombre).map((a) => ({ nombre: `${m.nombre}: ${a.nombre}`, bono: a.bono, dano: a.dano, mascota: true, nota: 'Mascota' })) : []; };
-const ataquesPj = (id, conConjuros = false) => [...objetosDe(id).filter(([, o]) => o.equipado && o.clase === 'arma').flatMap(([, o]) => ataquesDeArma(id, o)), ...(F(id).ataques || []).filter((a) => a && a.nombre), ...(conConjuros ? [...conjurosDeCombate(id), ...ataquesMascota(id)] : [])];
+// Rasgos de especie que cambian los números de la ficha: se reconocen por su nombre (salen de reglas/especies-extra.json)
+const tieneRasgo = (rasgos, nombre) => (rasgos || []).some((r) => r && r.nombre === nombre);
+const CAPARAZON = 'Caparazón de tortle'; const CA_CAPARAZON = 17; // CA base fija y sin armadura
+const INICIATIVA_LIEBRE = 'Iniciativa de liebre'; // suma la competencia a la iniciativa
+const ARMAS_NATURALES = { 'Cuernos de minotauro': { nombre: 'Cuernos', dado: '1d6', tipo: 'perforante' }, 'Garras de tortle': { nombre: 'Garras', dado: '1d6', tipo: 'cortante' } };
+// Se calculan al momento, así suben solos con la Fuerza y la competencia. El monje puede usar Destreza (Artes marciales).
+function ataquesNaturales(id) {
+  const f = F(id); const puestos = (f.ataques || []).map((a) => norm((a || {}).nombre || ''));
+  return Object.entries(ARMAS_NATURALES).filter(([r, w]) => tieneRasgo(f.rasgos, r) && !puestos.includes(norm(w.nombre)))
+    .flatMap(([, w]) => ataquesDeArma(id, { ...w, competente: true, sutil: /^monje/i.test(f.clase || ''), props: 'Ataque sin armas' }));
+}
+const ataquesPj = (id, conConjuros = false) => [...objetosDe(id).filter(([, o]) => o.equipado && o.clase === 'arma').flatMap(([, o]) => ataquesDeArma(id, o)), ...ataquesNaturales(id), ...(F(id).ataques || []).filter((a) => a && a.nombre), ...(conConjuros ? [...conjurosDeCombate(id), ...ataquesMascota(id)] : [])];
 
 // CA: si hay armadura, escudo u objetos de CA equipados se calcula; si no, la que se escribió en la ficha
 function caDe(id) {
   const f = F(id);
   const eq = objetosDe(id).map(([, o]) => o).filter((o) => o.equipado);
-  const arm = eq.find((o) => o.clase === 'armadura'); const esc0 = eq.find((o) => o.clase === 'escudo');
+  const caparazon = tieneRasgo(f.rasgos, CAPARAZON); // no puede llevar armadura: si la tiene puesta, no cuenta
+  const arm = caparazon ? null : eq.find((o) => o.clase === 'armadura'); const esc0 = eq.find((o) => o.clase === 'escudo');
   const extras = eq.filter((o) => o.clase === 'objeto' && +o.bonoCA);
   if (!arm && !esc0 && !extras.length) return { valor: f.ca, nota: f.caNota || '' };
   const des = modAtr(id, 'DES'); const partes = []; let v;
@@ -766,7 +778,8 @@ function caDe(id) {
     partes.push(arm.nombre);
   } else {
     v = +f.caBase || 10 + des;
-    partes.push(+f.caBase ? 'sin armadura' : '10 + DES');
+    if (caparazon) v = Math.max(CA_CAPARAZON, +f.caBase || 0);
+    partes.push(caparazon && v === CA_CAPARAZON ? 'Caparazón' : +f.caBase ? 'sin armadura' : '10 + DES');
   }
   if (esc0) { v += 2 + (+esc0.magia || 0); partes.push(esc0.nombre); }
   for (const o of extras) { v += +o.bonoCA; partes.push(o.nombre); }
@@ -962,7 +975,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261215b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261216a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1064,7 +1077,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261215b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261216a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1088,6 +1101,12 @@ const EMBLEMAS = {
   'e:Aasimar': '<ellipse cx="12" cy="3.8" rx="4.5" ry="1.4"/><circle cx="12" cy="10.5" r="3.2"/><path d="M5 21c1-4.6 3.6-6.8 7-6.8s6 2.2 7 6.8"/>',
   'e:Genasi': '<path d="M12 2.5c3.6 4.3 6 7.4 6 11a6 6 0 0 1-12 0c0-3.6 2.4-6.7 6-11z"/><path d="M12 18a3 3 0 0 1-3-3c0-1.9 1.5-2.7 1.9-4.7 1.9 1 4.1 2.6 4.1 4.7a3 3 0 0 1-3 3z"/>',
   'e:Tabaxi': '<path d="M5 3.5l4 3.3a9 9 0 0 1 6 0l4-3.3v8.7c0 4.7-3 8.3-7 8.3s-7-3.6-7-8.3z"/><path d="M9 11.5h.01M15 11.5h.01M12 14.5V16M10.5 17c.6 0 1.2-.4 1.5-1 .3.6.9 1 1.5 1M2 13.5l3 .5M2 17l3.5-1M22 13.5l-3 .5M22 17l-3.5-1"/>',
+  'e:Firbolg': '<path d="M12 21.5v-8M12 13.5C8 13.5 5 11.2 5 7.8c0-1 .3-2 .8-2.8C6.4 3.4 9 2.5 12 2.5s5.6.9 6.2 2.5c.5.8.8 1.8.8 2.8 0 3.4-3 5.7-7 5.7z"/><path d="M12 17.5l-3.5-2M12 13.5V7M12 10L9.3 8M12 9l2.7-2M8.5 21.5h7"/>',
+  'e:Goblin': '<path d="M7 10L1.5 6.5C2 11 4 13.8 7.2 14.5M17 10l5.5-3.5c-.5 4.5-2.5 7.3-5.7 8"/><path d="M7 10c0-3.2 2-5.5 5-5.5s5 2.3 5 5.5c0 5.5-2 10-5 10s-5-4.5-5-10z"/><path d="M9.3 10.2l1.6.8M14.7 10.2l-1.6.8M9.7 15.5c1.5 1 3.1 1 4.6 0M10.8 16.1v1.2"/>',
+  'e:Harengon': '<path d="M9.6 11.3C7.4 9 6.6 5.5 7.4 2.5c2.5 1.3 3.8 4.2 3.8 8M14.4 11.3c2.2-2.3 3-5.8 2.2-8.8-2.5 1.3-3.8 4.2-3.8 8"/><path d="M6.5 15.8c0-3 2.4-5.3 5.5-5.3s5.5 2.3 5.5 5.3-2.4 5.7-5.5 5.7-5.5-2.7-5.5-5.7z"/><path d="M9.8 14.8h.01M14.2 14.8h.01M12 17v1.2M10.6 19c.6 0 1.1-.3 1.4-.8.3.5.8.8 1.4.8"/>',
+  'e:Kobold': '<path d="M12 21.5c-1.9 0-2.9-1.1-3.4-3L6.2 11.5c-.3-3.5 2.4-5.7 5.8-5.7s6.1 2.2 5.8 5.7l-2.4 7c-.5 1.9-1.5 3-3.4 3z"/><path d="M8 7.2C5.9 6.4 4.6 4.5 4.8 2M16 7.2c2.1-.8 3.4-2.7 3.2-5.2M6.5 12.3l-4 .2 2.3 2-1.3 2.3 4.4-.5M17.5 12.3l4 .2-2.3 2 1.3 2.3-4.4-.5M12 5.8v3"/><path d="M8.7 11.3l1.8 1.2M15.3 11.3l-1.8 1.2M10.9 18.3h.01M13.1 18.3h.01"/>',
+  'e:Minotauro': '<path d="M7.5 8C4.5 8 2.3 6.2 2 3c1.6 1.5 3.4 1.9 6 2M16.5 8c3 0 5.2-1.8 5.5-5-1.6 1.5-3.4 1.9-6 2"/><path d="M7.5 8C8 5.7 9.6 4.5 12 4.5s4 1.2 4.5 3.5c.3 2.6-.5 5-1.3 7 .5 3.3-.9 6-3.2 6s-3.7-2.7-3.2-6c-.8-2-1.6-4.4-1.3-7z"/><path d="M9.9 10.3h.01M14.1 10.3h.01M10.9 16.5h.01M13.1 16.5h.01M10.7 18.3c.7 1.3 1.9 1.3 2.6 0"/>',
+  'e:Tortle': '<path d="M3 15.5C3 10 6.5 6.5 11 6.5s8 3.5 8 9z"/><path d="M8 15.5l-1.2-3.8L9 8.8h4l2.2 2.9-1.2 3.8M6.8 11.7L4.2 10.5M15.2 11.7l2.6-1.2"/><path d="M19 13.5c.3-1.9 1.2-2.8 2.3-2.5 1.2.3 1.4 2 .5 3.3-.6.9-1.6 1.2-2.8 1.2M5.5 15.5v3h3v-3M13.5 15.5v3h3v-3"/>',
   'e:Dracónido': '<path d="M3 17.5c3-.6 5.5-3.6 6.2-7.8l3.1 3 1.8-5.2 2.4 4 4.5-3.2c-.6 5.4-3.8 9.6-9 10.4-3.3.5-6.4-.1-9-1.2z"/><circle cx="14.5" cy="13.5" r=".8"/>',
   'e:Elfo': '<path d="M8.5 4c-3 2-4.2 6.2-3.2 10.2.8 3 3 5.3 6 6.3 1-2 1.2-4.2.3-6.3L20.5 2.5C16 2.5 11.8 2.7 8.5 4z"/>',
   'e:Enano': '<path d="M4 4.5h11v5H4z"/><path d="M9.5 9.5v11M15 7h4.5"/>',
@@ -1115,7 +1134,7 @@ const EMBLEMAS = {
   't:Soldado': '<path d="M12 2.5l8 3v6c0 5.2-3.6 8.6-8 10-4.4-1.4-8-4.8-8-10v-6z"/><path d="M9 9l6 6M15 9l-6 6"/>',
 };
 const COLOR_OPCION = { 'c:Bárbaro': '#b5542f', 'c:Bardo': '#b34f8a', 'c:Brujo': '#6f4bb0', 'c:Clérigo': '#c9a24a', 'c:Druida': '#4f8f4a', 'c:Explorador': '#3f7f62', 'c:Guerrero': '#8a6a45', 'c:Hechicero': '#c2553a', 'c:Mago': '#3f63a8', 'c:Monje': '#3d8a8f', 'c:Paladín': '#b08b2e', 'c:Pícaro': '#4b4f5c',
-  'e:Aasimar': '#b8963e', 'e:Dracónido': '#a8462f', 'e:Elfo': '#4f8f4a', 'e:Enano': '#8a6a45', 'e:Gnomo': '#3d8a8f', 'e:Genasi': '#2f7f9a', 'e:Goliat': '#6d7280', 'e:Humano': '#9a7b4f', 'e:Mediano': '#7a8f3f', 'e:Orco': '#5c7a3d', 'e:Tabaxi': '#b0702e', 'e:Tiefling': '#8a2f4a',
+  'e:Aasimar': '#b8963e', 'e:Dracónido': '#a8462f', 'e:Elfo': '#4f8f4a', 'e:Enano': '#8a6a45', 'e:Firbolg': '#3f7f62', 'e:Goblin': '#8c8f2c', 'e:Harengon': '#a07a5c', 'e:Kobold': '#c2553a', 'e:Minotauro': '#74483a', 'e:Tortle': '#2f8a68', 'e:Gnomo': '#3d8a8f', 'e:Genasi': '#2f7f9a', 'e:Goliat': '#6d7280', 'e:Humano': '#9a7b4f', 'e:Mediano': '#7a8f3f', 'e:Orco': '#5c7a3d', 'e:Tabaxi': '#b0702e', 'e:Tiefling': '#8a2f4a',
   't:Acólito': '#c9a24a', 't:Criminal': '#4b4f5c', 't:Erudito': '#3f63a8', 't:Soldado': '#8a3a2f',
   't:Artesano': '#8a6a45', 't:Artista': '#b34f8a', 't:Charlatán': '#6f4bb0', 't:Ermitaño': '#3f7f62', 't:Escriba': '#4a5fa8', 't:Granjero': '#7a8f3f', 't:Guardia': '#6d7280', 't:Guía': '#4f8f4a', 't:Marinero': '#2f7f9a', 't:Mercader': '#b5762f', 't:Noble': '#8a2f4a', 't:Vagabundo': '#7a6552' };
 // Una línea propia (no del SRD) para orientar al jugador
@@ -1125,6 +1144,8 @@ const RESUMEN_OPCION = {
   'c:Guerrero': 'Maestro de las armas y las armaduras: sencillo y sólido.', 'c:Hechicero': 'Magia innata en la sangre: pocos conjuros que se pueden moldear.', 'c:Mago': 'Estudioso de la magia: la lista de conjuros más amplia.',
   'c:Monje': 'Artes marciales y disciplina: rápido y sin armadura.', 'c:Paladín': 'Guerrero sagrado: armadura pesada, juramentos y curación.', 'c:Pícaro': 'Sigilo y precisión: golpes furtivos y muchas habilidades.',
   'e:Aasimar': 'Tocados por los cielos: luz, curación y alas.', 'e:Genasi': 'Sangre de genio: aire, tierra, fuego o agua.', 'e:Tabaxi': 'Felinos curiosos: veloces, sigilosos y con garras.',
+  'e:Firbolg': 'Gigantes amables del bosque, que se vuelven invisibles.', 'e:Goblin': 'Pequeños y escurridizos: pegan y desaparecen.', 'e:Harengon': 'Gente conejo: rápidos, saltarines y con suerte.',
+  'e:Kobold': 'Diminutos con sangre de dragón: su grito ayuda al grupo.', 'e:Minotauro': 'Cuernos, embestidas y nunca se pierden.', 'e:Tortle': 'Gente tortuga: un caparazón que vale por armadura.',
   'e:Dracónido': 'Descendientes de dragones, con aliento elemental.', 'e:Elfo': 'Longevos y feéricos, con sentidos agudos.', 'e:Enano': 'Duros como la piedra, resistentes al veneno.',
   'e:Gnomo': 'Pequeños, astutos y mágicos.', 'e:Goliat': 'Altísimos, con poderes de gigante.', 'e:Humano': 'Versátiles y ambiciosos.', 'e:Mediano': 'Pequeños, valientes y con suerte.',
   'e:Orco': 'Incansables y difíciles de derribar.', 'e:Tiefling': 'Marcados por un legado de otros planos.',
@@ -1178,7 +1199,8 @@ const habilidadesFijas = () => [...new Set([...habilidadesTrasfondo(), ...habili
 // PV extra por nivel que dan algunos rasgos (Aguante enano, dote Duro)
 const pvExtraPorNivel = (rasgos) => ((rasgos || []).some((r) => r.nombre === 'Aguante enano') ? 1 : 0) + ((rasgos || []).some((r) => r.nombre === 'Dote: Duro') ? 2 : 0);
 const opcionesHabClase = () => { const c = crCla(); if (!c) return []; const op = c.habilidades.opciones[0] === '*' ? HABILIDADES.map(([h]) => h) : c.habilidades.opciones; return op.filter((h) => ATR_HAB[h]); };
-const habEspecieOpciones = () => { const e = crEsp(); if (!e) return null; const r = (e.rasgos || []).map((x) => x.nombre); if (r.includes('Diestro')) return HABILIDADES.map(([h]) => h); if (r.includes('Sentidos agudos')) return ['Percepción', 'Perspicacia', 'Supervivencia']; return null; };
+// Habilidad a elegir: «eligeHabilidad» en la especie (Tortle) o en su opción (Kobold: Astucia); en las del SRD, según el rasgo
+const habEspecieOpciones = () => { const e = crEsp(); if (!e) return null; const o = (e.opciones || []).find((x) => x.nombre === ui.cr.opcionEspecie); const propia = (o && o.eligeHabilidad) || e.eligeHabilidad; if (propia) return propia.filter((h) => ATR_HAB[h]); const r = (e.rasgos || []).map((x) => x.nombre); if (r.includes('Diestro')) return HABILIDADES.map(([h]) => h); if (r.includes('Sentidos agudos')) return ['Percepción', 'Perspicacia', 'Supervivencia']; return null; };
 const lanzadorCr = () => { const c = crCla(); return c && c.lanzador ? c.lanzador : null; };
 const nConjuros1 = () => { const l = lanzadorCr(); if (!l) return 0; return ui.cr.clase === 'Mago' ? 6 : l.preparados; };
 function pasosCr() {
@@ -1245,6 +1267,9 @@ function construirPersonaje(cr = ui.cr) {
     ...(t && t.dote ? [{ nombre: `Dote: ${t.dote}`, texto: t.doteTexto || 'Dote de origen de tu trasfondo (consulta el capítulo «Dotes» en Reglas).' }] : []),
   ];
   const pv = (c ? c.dado : 8) + m('CON') + pvExtraPorNivel(rasgos);
+  const caparazon = tieneRasgo(rasgos, CAPARAZON);
+  const caClase = c && c.nombre === 'Bárbaro' ? 10 + m('DES') + m('CON') : c && c.nombre === 'Monje' ? 10 + m('DES') + m('SAB') : 0;
+  const caBase = caparazon ? Math.max(CA_CAPARAZON, caClase) : caClase;
   const recursos = [...((e && e.recursos) || []), ...((t && t.recursos) || [])].map((r) => ({ ...r }));
   if (c && c.nombre === 'Bárbaro') recursos.push({ id: 'furia', nombre: 'Furia', max: +((c.nivel1 || {})['N.º de furias']) || 2, recarga: 'largo', detalle: `Daño por furia ${(c.nivel1 || {})['Daño por furia'] || '+2'}` });
   if (c && c.nombre === 'Guerrero') recursos.push({ id: 'tomar-aliento', nombre: 'Tomar aliento', max: +((c.nivel1 || {})['Tomar aliento']) || 2, recarga: 'corto', detalle: 'Recuperas 1d10 + nivel PV' });
@@ -1256,8 +1281,8 @@ function construirPersonaje(cr = ui.cr) {
     ...fichaVacia(cr.id.color || COLORES.find((x) => !usados.includes(x)) || COLORES[0]),
     nombre: cr.id.nombre.trim(), epiteto: cr.id.epiteto.trim(), raza: [cr.especie, cr.opcionEspecie].filter(Boolean).join(' · '), clase: cr.clase, subclase: '', nivel: 1,
     edad: cr.ap.edad, genero: cr.ap.sexo, alineamiento: cr.id.alineamiento, origen: cr.trasfondo, pin: cr.id.pin,
-    pvMax: Math.max(1, pv), ca: 10 + m('DES'), caNota: '', caBase: (c && c.nombre === 'Bárbaro' ? 10 + m('DES') + m('CON') : c && c.nombre === 'Monje' ? 10 + m('DES') + m('SAB') : 0) || '',
-    velocidad: (op && op.velocidad) || (e && e.velocidad) || '9 m', iniciativa: conSigno(m('DES')), competencia: '+2',
+    pvMax: Math.max(1, pv), ca: caBase || 10 + m('DES'), caNota: caparazon && caBase === CA_CAPARAZON ? 'Caparazón' : '', caBase: caBase || '',
+    velocidad: (op && op.velocidad) || (e && e.velocidad) || '9 m', iniciativa: conSigno(m('DES') + (tieneRasgo(rasgos, INICIATIVA_LIEBRE) ? comp : 0)), competencia: '+2',
     cd: lan ? String(8 + comp + m(lan.aptitud)) : '', ataqueConjuro: lan ? conSigno(comp + m(lan.aptitud)) : '',
     atributos: at, espacios: lan && lan.espacios ? { n1: lan.espacios } : {},
     salvaciones: (c ? c.salvaciones : []).map((a) => ({ nombre: NOMBRE_ATRIBUTO[a], valor: conSigno(m(a) + comp) })),
@@ -1268,7 +1293,7 @@ function construirPersonaje(cr = ui.cr) {
   const eqC = equipoDesdeTexto(textoEquipo(c && c.equipo, cr.equipoClase), cr.clase);
   const eqT = equipoDesdeTexto(textoEquipo(t && t.equipo, cr.equipoTrasfondo), cr.clase);
   const objetos = {}; let i = 0;
-  for (const o of [...eqC.objetos, ...eqT.objetos]) { if (o.clase === 'armadura' && Object.values(objetos).some((x) => x.clase === 'armadura' && x.equipado)) o.equipado = false; if (o.clase === 'escudo' && Object.values(objetos).some((x) => x.clase === 'escudo' && x.equipado)) o.equipado = false; objetos[`o${Date.now().toString(36)}${i}`] = { ...o, orden: Date.now() + i }; i++; }
+  for (const o of [...eqC.objetos, ...eqT.objetos]) { if (o.clase === 'armadura' && caparazon) o.equipado = false; if (o.clase === 'armadura' && Object.values(objetos).some((x) => x.clase === 'armadura' && x.equipado)) o.equipado = false; if (o.clase === 'escudo' && Object.values(objetos).some((x) => x.clase === 'escudo' && x.equipado)) o.equipado = false; objetos[`o${Date.now().toString(36)}${i}`] = { ...o, orden: Date.now() + i }; i++; }
   const monedas = {}; for (const mo of [eqC.monedas, eqT.monedas]) for (const [k, v] of Object.entries(mo)) monedas[k] = (monedas[k] || 0) + v;
   const libro = {}; i = 0;
   for (const nombre of [...cr.trucos, ...cr.conjuros]) { const cj = (catalogoConj || []).find((x) => x.nombre === nombre); if (!cj) continue; const { clases, ...copia } = cj; libro[`cj${Date.now().toString(36)}${i}`] = { ...copia, orden: Date.now() + i }; i++; }
@@ -1582,12 +1607,16 @@ function calcularSubida(id, p) {
   const ficha = { ...f, nivel: n, pvMax: (+f.pvMax || 0) + pvGanados, competencia: conSigno(compNueva), atributos: nuevos };
   ficha.salvaciones = (f.salvaciones || []).map((s) => ({ ...s, valor: ajustar(s.valor, atrDeNombre(s.nombre)) }));
   ficha.habilidades = (f.habilidades || []).map((s) => ({ ...s, valor: ajustar(s.valor, ATR_HAB[s.nombre] || '') }));
-  if (bonoNum(f.iniciativa) != null) ficha.iniciativa = conSigno(bonoNum(f.iniciativa) + dMod('DES'));
+  if (bonoNum(f.iniciativa) != null) ficha.iniciativa = conSigno(bonoNum(f.iniciativa) + dMod('DES') + (tieneRasgo(f.rasgos, INICIATIVA_LIEBRE) ? dComp : 0));
   const apt = c && c.lanzador ? c.lanzador.aptitud : '';
   if (modDe(f.cd)) ficha.cd = String(modDe(f.cd) + dComp + (apt ? dMod(apt) : 0));
   if (bonoNum(f.ataqueConjuro) != null) ficha.ataqueConjuro = conSigno(bonoNum(f.ataqueConjuro) + dComp + (apt ? dMod(apt) : 0));
   if (c && c.lanzador && fila) ficha.espacios = espaciosDeFila(fila);
-  if (+f.caBase && c && /bárbaro|monje/i.test(c.nombre)) ficha.caBase = +f.caBase + dMod('DES') + dMod(c.nombre === 'Bárbaro' ? 'CON' : 'SAB');
+  if (tieneRasgo(f.rasgos, CAPARAZON)) {
+    const caClase = c && /bárbaro|monje/i.test(c.nombre) ? 10 + md(nuevos, 'DES') + md(nuevos, c.nombre === 'Bárbaro' ? 'CON' : 'SAB') : 0;
+    ficha.caBase = Math.max(CA_CAPARAZON, caClase);
+    if (+f.ca === Math.max(CA_CAPARAZON, +f.caBase || 0)) ficha.ca = ficha.caBase; // si el DM la cambió a mano, se respeta
+  } else if (+f.caBase && c && /bárbaro|monje/i.test(c.nombre)) ficha.caBase = +f.caBase + dMod('DES') + dMod(c.nombre === 'Bárbaro' ? 'CON' : 'SAB');
   // recursos de la tabla
   const recursos = (f.recursos || []).map((r) => (r.porCompetencia ? { ...r, max: compNueva } : { ...r }));
   const upsert = (rid, nombre, max, recarga, detalle) => { const r = recursos.find((x) => x.id === rid); if (r) { r.max = max; if (detalle) r.detalle = detalle; } else if (max > 0) recursos.push({ id: rid, nombre, max, recarga, detalle: detalle || '' }); };
@@ -4728,6 +4757,7 @@ const ACCIONES = {
   'obj-equipar'(d) {
 if (!esDM()) return;
         const o = (S(d.id).objetos || {})[d.k]; if (!o) return;
+    if (!o.equipado && o.clase === 'armadura' && tieneRasgo(F(d.id).rasgos, CAPARAZON)) { aviso('Su caparazón no le deja llevar armadura (el escudo sí)'); return; }
     const u = { [`personajes/${d.id}/estado/objetos/${d.k}/equipado`]: !o.equipado };
     if (!o.equipado) Object.assign(u, desequiparIncompatibles(d.id, o, d.k));
     sync.escribir(u);
@@ -4816,7 +4846,7 @@ if (!esDM()) return;
   'cr-salir'() { ui.cr = null; aviso('Tu personaje a medias queda guardado en este dispositivo'); window.scrollTo(0, 0); },
   'cr-descartar'() { ui.confirmar = null; ls.set('mesa-creador', ''); ui.cr = null; },
   'cr-especie'(d) { if (ui.cr.especie !== d.n) Object.assign(ui.cr, { especie: d.n, opcionEspecie: '', habEspecie: '' }); const fijas = habilidadesEspecie(); ui.cr.habilidades = ui.cr.habilidades.filter((h) => !fijas.includes(h)); guardarCr(); },
-  'cr-opesp'(d) { ui.cr.opcionEspecie = d.n; guardarCr(); },
+  'cr-opesp'(d) { ui.cr.opcionEspecie = d.n; if (!(habEspecieOpciones() || []).includes(ui.cr.habEspecie)) ui.cr.habEspecie = ''; guardarCr(); },
   'cr-clase'(d) { if (ui.cr.clase !== d.n) Object.assign(ui.cr, { clase: d.n, habilidades: [], trucos: [], conjuros: [], equipoClase: 'A' }); guardarCr(); },
   'cr-trasfondo'(d) {
     if (ui.cr.trasfondo === d.n) return;
@@ -4832,7 +4862,7 @@ if (!esDM()) return;
   },
   'cr-sugerido'() { const c = crCla(); if (c && c.estandar) { ui.cr.base = { ...c.estandar }; guardarCr(); aviso('Reparto sugerido aplicado: ajústalo si quieres'); } },
   'cr-bonomodo'(d) { ui.cr.bonoModo = d.m; guardarCr(); },
-  'cr-hab'(d) { const l = ui.cr.habilidades; const c = crCla(); const n = c ? c.habilidades.n : 0; const i = l.indexOf(d.h); if (i >= 0) l.splice(i, 1); else if (l.length < n) l.push(d.h); guardarCr(); },
+  'cr-hab'(d) { const l = ui.cr.habilidades; const c = crCla(); const n = c ? c.habilidades.n : 0; const i = l.indexOf(d.h); if (i >= 0) l.splice(i, 1); else if (l.length < n) { l.push(d.h); if (ui.cr.habEspecie === d.h) ui.cr.habEspecie = ''; } guardarCr(); },
   'cr-habesp'(d) { ui.cr.habEspecie = d.h; guardarCr(); },
   'cr-equipo'(d) { ui.cr[d.c] = d.l; guardarCr(); },
   'cr-truco'(d) { const l = ui.cr.trucos; const max = (lanzadorCr() || {}).trucos || 0; const i = l.indexOf(d.n); if (i >= 0) l.splice(i, 1); else if (l.length < max) l.push(d.n); guardarCr(); },
