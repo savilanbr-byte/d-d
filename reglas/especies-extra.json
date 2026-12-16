@@ -43,6 +43,58 @@
       "tituloOpciones": ""
     },
     {
+      "nombre": "Firbolg",
+      "tipo": "humanoide",
+      "tamano": "Mediano (entre 1,8 y 2,4 m de altura)",
+      "velocidad": "9 m",
+      "fuente": "Especie oficial de D&D (Monsters of the Multiverse), fuera del SRD; texto propio de la Mesa del DM",
+      "descripcion": "Primos lejanos de los gigantes que aprendieron a vivir sin que el bosque notara su paso. Cuidan lo que crece, hablan bajito y prefieren desaparecer antes que pelear.",
+      "rasgos": [
+        {
+          "nombre": "Habla de bestias y hojas",
+          "texto": "Las bestias, las plantas y la vegetación entienden el sentido de lo que les dices, aunque tú no las entiendes a ellas de forma especial. Tienes ventaja en todas las pruebas de Carisma que hagas para influir en ellas."
+        },
+        {
+          "nombre": "Constitución de gigante",
+          "texto": "Cuentas como si fueras de un tamaño una categoría superior al calcular tu capacidad de carga y el peso que puedes empujar, arrastrar o levantar."
+        },
+        {
+          "nombre": "Magia firbolg",
+          "texto": "Puedes lanzar detectar magia y disfrazarse con este rasgo, sin gastar un espacio de conjuro: cada uno una vez, y lo recuperas tras finalizar un descanso largo. También puedes lanzarlos con los espacios de conjuro que tengas. Con esta versión de disfrazarse puedes parecer hasta 90 cm más bajo o más alto. La Inteligencia, la Sabiduría o el Carisma es tu aptitud mágica para ellos (elígela al seleccionar la especie)."
+        },
+        {
+          "nombre": "Paso oculto",
+          "texto": "Como acción adicional, te vuelves invisible por arte de magia hasta el principio de tu siguiente turno, o hasta que hagas una tirada de ataque, hagas una tirada de daño u obligues a alguien a hacer una tirada de salvación. Puedes usarlo tantas veces como tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo."
+        }
+      ],
+      "recursos": [
+        {
+          "id": "paso-oculto",
+          "nombre": "Paso oculto",
+          "max": 2,
+          "recarga": "largo",
+          "porCompetencia": true,
+          "detalle": "Acción adicional: invisible hasta tu siguiente turno o hasta que ataques"
+        },
+        {
+          "id": "firbolg-detectar-magia",
+          "nombre": "Detectar magia (firbolg)",
+          "max": 1,
+          "recarga": "largo",
+          "detalle": "Sin gastar espacio de conjuro"
+        },
+        {
+          "id": "firbolg-disfrazarse",
+          "nombre": "Disfrazarse (firbolg)",
+          "max": 1,
+          "recarga": "largo",
+          "detalle": "Sin gastar espacio; hasta 90 cm más bajo o más alto"
+        }
+      ],
+      "opciones": [],
+      "tituloOpciones": ""
+    },
+    {
       "nombre": "Genasi",
       "tipo": "humanoide",
       "tamano": "Mediano (entre 1,2 y 2,1 m de altura) o Pequeño (entre 90 cm y 1,2 m de altura), elegido al seleccionar la especie",
@@ -82,6 +134,168 @@
       "tituloOpciones": "Linajes elementales"
     },
     {
+      "nombre": "Goblin",
+      "tipo": "humanoide (goblinoide)",
+      "tamano": "Pequeño (entre 90 cm y 1,2 m de altura)",
+      "velocidad": "9 m",
+      "fuente": "Especie oficial de D&D (Monsters of the Multiverse), fuera del SRD; texto propio de la Mesa del DM",
+      "descripcion": "Pequeños, ruidosos cuando quieren y silenciosos cuando les conviene. Sobreviven a lo grande: golpean a quien les dobla el tamaño y ya no están cuando llega la respuesta.",
+      "rasgos": [
+        {
+          "nombre": "Escape ágil",
+          "texto": "En cada uno de tus turnos puedes llevar a cabo la acción de destrabarse o la de esconderse como acción adicional."
+        },
+        {
+          "nombre": "Furia del pequeño",
+          "texto": "Cuando dañas con un ataque o un conjuro a una criatura de un tamaño superior al tuyo, puedes hacerle daño adicional igual a tu bonificador por competencia. Solo puedes hacerlo una vez por turno. Puedes usarlo tantas veces como tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo."
+        },
+        {
+          "nombre": "Linaje feérico goblin",
+          "texto": "Tienes ventaja en las tiradas de salvación que hagas para evitar o poner fin al estado de hechizado."
+        },
+        {
+          "nombre": "Visión en la oscuridad",
+          "texto": "Tienes visión en la oscuridad hasta 18 m."
+        }
+      ],
+      "recursos": [
+        {
+          "id": "furia-del-pequeno",
+          "nombre": "Furia del pequeño",
+          "max": 2,
+          "recarga": "largo",
+          "porCompetencia": true,
+          "detalle": "Daño adicional igual a tu bonif. por competencia contra alguien más grande que tú (1 vez por turno)"
+        }
+      ],
+      "opciones": [],
+      "tituloOpciones": ""
+    },
+    {
+      "nombre": "Harengon",
+      "tipo": "humanoide",
+      "tamano": "Mediano (entre 1,5 y 2,1 m de altura) o Pequeño (entre 60 cm y 1,2 m de altura), elegido al seleccionar la especie",
+      "velocidad": "9 m",
+      "fuente": "Especie oficial de D&D (Monsters of the Multiverse), fuera del SRD; texto propio de la Mesa del DM",
+      "descripcion": "Gente conejo llegada de los reinos feéricos, con orejas que lo oyen todo y pies que no saben estarse quietos. La suerte los sigue, aunque a veces tenga que correr para alcanzarlos.",
+      "habilidades": [
+        "Percepción"
+      ],
+      "rasgos": [
+        {
+          "nombre": "Iniciativa de liebre",
+          "texto": "Sumas tu bonificador por competencia a tus tiradas de iniciativa (la app ya lo incluye en tu ficha)."
+        },
+        {
+          "nombre": "Juego de pies afortunado",
+          "texto": "Cuando fallas una tirada de salvación de Destreza, puedes usar una reacción para tirar 1d4 y sumarlo al resultado, lo que puede convertir el fallo en éxito. No puedes hacerlo si estás derribado o si tu velocidad es 0."
+        },
+        {
+          "nombre": "Salto de conejo",
+          "texto": "Como acción adicional, saltas una distancia de 1,5 m por cada punto de tu bonificador por competencia (3 m a nivel 1) sin provocar ataques de oportunidad. Solo puedes hacerlo si tu velocidad es mayor que 0. Puedes usarlo tantas veces como tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo."
+        },
+        {
+          "nombre": "Sentidos de liebre",
+          "texto": "Tienes competencia en la habilidad de Percepción."
+        }
+      ],
+      "recursos": [
+        {
+          "id": "salto-de-conejo",
+          "nombre": "Salto de conejo",
+          "max": 2,
+          "recarga": "largo",
+          "porCompetencia": true,
+          "detalle": "Acción adicional: saltas 1,5 m × bonif. por competencia sin ataques de oportunidad"
+        }
+      ],
+      "opciones": [],
+      "tituloOpciones": ""
+    },
+    {
+      "nombre": "Kobold",
+      "tipo": "humanoide",
+      "tamano": "Pequeño (entre 60 y 90 cm de altura)",
+      "velocidad": "9 m",
+      "fuente": "Especie oficial de D&D (Monsters of the Multiverse), fuera del SRD; texto propio de la Mesa del DM",
+      "descripcion": "Por diminutos que sean, llevan sangre de dragón y no dejan que nadie lo olvide. Solos son cautelosos; en grupo, un rugido suyo cambia una pelea.",
+      "rasgos": [
+        {
+          "nombre": "Legado kobold",
+          "texto": "La sangre dracónica se muestra distinta en cada kobold. Elige un legado de la tabla “Legados kobold”."
+        },
+        {
+          "nombre": "Grito dracónico",
+          "texto": "Como acción adicional, lanzas un grito a los enemigos que estén a 3 m o menos de ti. Hasta el principio de tu siguiente turno, tú y tus aliados tienen ventaja en las tiradas de ataque contra los que pudieron oírte. Puedes usarlo tantas veces como tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo."
+        },
+        {
+          "nombre": "Visión en la oscuridad",
+          "texto": "Tienes visión en la oscuridad hasta 18 m."
+        }
+      ],
+      "recursos": [
+        {
+          "id": "grito-draconico",
+          "nombre": "Grito dracónico",
+          "max": 2,
+          "recarga": "largo",
+          "porCompetencia": true,
+          "detalle": "Acción adicional: ventaja para ti y tus aliados contra los enemigos a 3 m o menos"
+        }
+      ],
+      "opciones": [
+        {
+          "nombre": "Astucia",
+          "eligeHabilidad": [
+            "Conocimiento arcano",
+            "Investigación",
+            "Juego de manos",
+            "Medicina",
+            "Supervivencia"
+          ],
+          "texto": "Tienes competencia en una de estas habilidades, a tu elección: Conocimiento arcano, Investigación, Juego de manos, Medicina o Supervivencia (la eliges en el paso Habilidades)."
+        },
+        {
+          "nombre": "Desafío",
+          "texto": "Tienes ventaja en las tiradas de salvación que hagas para evitar o poner fin al estado de asustado."
+        },
+        {
+          "nombre": "Hechicería dracónica",
+          "texto": "Conoces un truco a tu elección de la lista de conjuros de hechicero. La Inteligencia, la Sabiduría o el Carisma es tu aptitud mágica para él (elígela al seleccionar el legado). Dile a tu DM cuál elegiste para que lo añada a tu libro de conjuros."
+        }
+      ],
+      "tituloOpciones": "Legados kobold"
+    },
+    {
+      "nombre": "Minotauro",
+      "tipo": "humanoide",
+      "tamano": "Mediano (entre 1,8 y 2,3 m de altura)",
+      "velocidad": "9 m",
+      "fuente": "Especie oficial de D&D (Monsters of the Multiverse), fuera del SRD; texto propio de la Mesa del DM",
+      "descripcion": "Cabeza de toro, espalda de muralla y una brújula en la sangre. Dicen que ningún laberinto los pierde y que pocas puertas los detienen.",
+      "rasgos": [
+        {
+          "nombre": "Cuernos de minotauro",
+          "texto": "Puedes usar los cuernos en tus ataques sin armas: si aciertas, hacen 1d6 + tu modificador por Fuerza de daño perforante en vez del daño normal."
+        },
+        {
+          "nombre": "Cuernos de martillo",
+          "texto": "Justo después de acertar a una criatura con un ataque cuerpo a cuerpo como parte de la acción de atacar en tu turno, puedes usar una acción adicional para empujarla con los cuernos. Debe estar a 1,5 m o menos de ti y no superarte en más de una categoría de tamaño. Si no supera una tirada de salvación de Fuerza (CD 8 + tu modificador por Fuerza + tu bonificador por competencia), la alejas hasta 3 m de ti."
+        },
+        {
+          "nombre": "Embestida",
+          "texto": "Justo después de llevar a cabo la acción de correr en tu turno y moverte al menos 6 m, puedes hacer un ataque cuerpo a cuerpo con los cuernos como acción adicional."
+        },
+        {
+          "nombre": "Memoria de laberinto",
+          "texto": "Siempre sabes dónde está el norte y tienes ventaja en las pruebas de Sabiduría (Supervivencia) que hagas para orientarte o seguir rastros."
+        }
+      ],
+      "recursos": [],
+      "opciones": [],
+      "tituloOpciones": ""
+    },
+    {
       "nombre": "Tabaxi",
       "tipo": "humanoide",
       "tamano": "Mediano (entre 1,2 y 2,1 m de altura) o Pequeño (entre 90 cm y 1,2 m de altura), elegido al seleccionar la especie",
@@ -108,6 +322,47 @@
         {
           "nombre": "Visión en la oscuridad",
           "texto": "Tienes visión en la oscuridad hasta 18 m."
+        }
+      ],
+      "recursos": [],
+      "opciones": [],
+      "tituloOpciones": ""
+    },
+    {
+      "nombre": "Tortle",
+      "tipo": "humanoide",
+      "tamano": "Mediano (entre 1,5 y 2,1 m de altura) o Pequeño (entre 60 cm y 1,2 m de altura), elegido al seleccionar la especie",
+      "velocidad": "9 m",
+      "fuente": "Especie oficial de D&D (Monsters of the Multiverse), fuera del SRD; texto propio de la Mesa del DM",
+      "descripcion": "Gente tortuga que lleva la casa a cuestas y no tiene prisa por llegar. Recorren costas y caminos coleccionando amistades, y cuando algo sale mal, siempre pueden meterse adentro.",
+      "eligeHabilidad": [
+        "Medicina",
+        "Naturaleza",
+        "Percepción",
+        "Sigilo",
+        "Supervivencia",
+        "Trato con animales"
+      ],
+      "rasgos": [
+        {
+          "nombre": "Caparazón de tortle",
+          "texto": "Tu caparazón te da una CA base de 17, a la que no sumas tu modificador por Destreza. No puedes llevar armadura ligera, media ni pesada, pero si usas un escudo sumas su bonificador con normalidad."
+        },
+        {
+          "nombre": "Aguantar la respiración",
+          "texto": "Puedes contener la respiración durante 1 hora como máximo."
+        },
+        {
+          "nombre": "Garras de tortle",
+          "texto": "Puedes usar las garras en tus ataques sin armas: si aciertas, hacen 1d6 + tu modificador por Fuerza de daño cortante en vez del daño normal."
+        },
+        {
+          "nombre": "Instinto natural",
+          "texto": "Tienes competencia en una de estas habilidades, a tu elección: Medicina, Naturaleza, Percepción, Sigilo, Supervivencia o Trato con animales."
+        },
+        {
+          "nombre": "Meterse en el caparazón",
+          "texto": "Como acción, te metes en tu caparazón. Hasta que salgas, tienes un bonificador de +4 a la CA y ventaja en las tiradas de salvación de Fuerza y Constitución. Mientras estés adentro estás derribado, tu velocidad es 0 y no puede aumentar, tienes desventaja en las tiradas de salvación de Destreza, no puedes usar reacciones y lo único que puedes hacer es salir, como acción adicional."
         }
       ],
       "recursos": [],
