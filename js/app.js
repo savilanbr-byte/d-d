@@ -1,10 +1,11 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261215a';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261215a';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261215a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261215a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261215a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261215a';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261215a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261215b';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261215b';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261215b';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261215b';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261215b';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261215b';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261215b';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261215b';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -40,6 +41,15 @@ function textoMas(txt, max, clave, clase = '') {
   const corto = t.slice(0, max).replace(/\s+\S*$/, '') + '…';
   return `<small class="${clase}${ab ? ' txt-completo' : ''}">${esc(ab ? t : corto)}</small><span class="leer-mas" role="button" tabindex="0" data-accion="leer-mas" data-enter="leer-mas" data-k="${esc(clave)}" aria-expanded="${ab}">${ab ? 'Ver menos ▴' : 'Leer todo ▾'}</span>`;
 }
+// Nombre enlazado a las reglas: al tocarlo sube el panel con la explicación (js/panel-regla.js).
+// t: conj, dote, hab, rasgo, estado o concepto · de: de dónde sale el texto propio («pj:<id>», «sol:<id>» o «cr»)
+const datosRegla = (t, n, de) => `data-accion="regla" data-t="${t}" data-n="${esc(n)}"${de ? ` data-de="${esc(de)}"` : ''}`;
+const enlaceRegla = (t, n, de = '') => `<button type="button" class="rl" ${datosRegla(t, n, de)}>${esc(n)}</button>`;
+// ⓘ para títulos y para casillas que ya hacen algo al tocarlas
+const infoRegla = (t, n, de = '') => `<button type="button" class="rl-i" ${datosRegla(t, n, de)} aria-label="Qué es ${esc(n)}" title="Qué es ${esc(n)}"><span aria-hidden="true">i</span></button>`;
+const ESTADOS_SRD = ['agarrado', 'apresado', 'asustado', 'aturdido', 'cansancio', 'cegado', 'derribado', 'ensordecido', 'envenenado', 'hechizado', 'incapacitado', 'inconsciente', 'invisible', 'paralizado', 'petrificado', 'agotamiento'];
+const enlaceEstado = (n) => (ESTADOS_SRD.includes(norm(n).trim().replace(/a$/, 'o')) || ESTADOS_SRD.includes(norm(n).trim()) ? enlaceRegla('estado', n) : esc(n));
+const enlaceHab = (n) => (norm(n) === 'arcanos' || HABILIDADES.some(([h]) => norm(h) === norm(n)) ? enlaceRegla('hab', n) : esc(n));
 const nuevoId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const lineas = (t) => String(t || '').split('\n').map((s) => s.trim()).filter(Boolean);
 const mod = (v) => { const m = Math.floor((v - 10) / 2); return (m >= 0 ? '+' : '') + m; };
@@ -952,7 +962,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261215a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261215b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -962,7 +972,7 @@ function htmlConjuro(id, cid, c, dm) {
   const libres = c.nivel ? Array.from({ length: 10 - c.nivel }, (_, i) => c.nivel + i).filter((k) => +((F(id).espacios || {})['n' + k] || 0) > 0) : [];
   const atq = ataqueMagia(id); const cd = cdMagia(id); const expr = exprConj(id, c, n);
   return `<div class="conj">
-    <div class="conj-cab"><b>${esc(c.nombre)}</b>${c.conc ? ' <span class="chip conc" title="Concentración">◈</span>' : ''}${c.ritual ? ' <span class="chip">Ritual</span>' : ''}${c.propio ? ' <span class="chip">Propio</span>' : ''}
+    <div class="conj-cab"><b>${enlaceRegla('conj', c.nombre, 'pj:' + id)}</b>${c.conc ? ' <span class="chip conc" title="Concentración">◈</span>' : ''}${c.ritual ? ' <span class="chip">Ritual</span>' : ''}${c.propio ? ' <span class="chip">Propio</span>' : ''}
       <small>${esc([c.tiempo, c.alcance, c.duracion].filter(Boolean).join(' · '))}</small></div>
     <div class="fila conj-acc">
       ${c.nivel ? (libres.length ? `<label class="sr" for="lz-${esc(cid)}">Espacio para ${esc(c.nombre)}</label><select class="campo campo-peq" id="lz-${esc(cid)}" data-borrador data-cambio="redibujar" style="margin:0">${libres.map((k) => `<option value="${k}"${k === n ? ' selected' : ''}>Nivel ${k} (${espDe(id, k)} libre${espDe(id, k) === 1 ? '' : 's'})</option>`).join('')}</select>` : '<span class="chip malo">Sin espacios de su nivel</span>') : ''}
@@ -1004,7 +1014,7 @@ function htmlDarConjuro(id) {
       <div><label class="sr" for="cj-niv">Nivel</label><select class="campo" style="width:100%" id="cj-niv" data-borrador data-cambio="redibujar"><option value="">Todos los niveles</option>${Array.from({ length: 10 }, (_, k) => `<option value="${k}"${niv === String(k) ? ' selected' : ''}>${k ? `Nivel ${k}` : 'Trucos'}</option>`).join('')}</select></div>
     </div>
     ${f.clase ? `<label class="check" style="margin-top:6px"><input type="checkbox" id="cj-suclase" data-borrador-check data-cambio="redibujar"${suClase ? ' checked' : ''}> Solo los de su clase (${esc(f.clase)})</label>` : ''}
-    <ul class="lista dar-lista">${lista.slice(0, 40).map((c) => { const ya = tiene.has(norm(c.nombre)); return `<li><span style="min-width:0;flex:1"><b>${esc(c.nombre)}</b>${c.conc ? ' <span class="chip conc">◈</span>' : ''} <small class="tenue">${c.nivel ? `Nivel ${c.nivel}` : 'Truco'} · ${esc(c.escuela)} · ${esc(c.clases.join(', '))}</small></span>${ya ? '<span class="tenue" style="font-size:14px">Ya lo tiene</span>' : `<button type="button" class="btn btn-peq btn-oro" data-accion="cj-dar" data-id="${esc(id)}" data-n="${esc(c.nombre)}">Dar</button>`}</li>`; }).join('') || '<li class="tenue">Ningún conjuro coincide.</li>'}</ul>
+    <ul class="lista dar-lista">${lista.slice(0, 40).map((c) => { const ya = tiene.has(norm(c.nombre)); return `<li><span style="min-width:0;flex:1"><b>${enlaceRegla('conj', c.nombre)}</b>${c.conc ? ' <span class="chip conc">◈</span>' : ''} <small class="tenue">${c.nivel ? `Nivel ${c.nivel}` : 'Truco'} · ${esc(c.escuela)} · ${esc(c.clases.join(', '))}</small></span>${ya ? '<span class="tenue" style="font-size:14px">Ya lo tiene</span>' : `<button type="button" class="btn btn-peq btn-oro" data-accion="cj-dar" data-id="${esc(id)}" data-n="${esc(c.nombre)}">Dar</button>`}</li>`; }).join('') || '<li class="tenue">Ningún conjuro coincide.</li>'}</ul>
     ${lista.length > 40 ? `<p class="tenue" style="margin:4px 0 0;font-size:14px">Se muestran 40 de ${lista.length}. Escribe parte del nombre para encontrar el que buscas.</p>` : ''}
     ${legado.length ? `<div class="fila" style="margin-top:10px"><button type="button" class="btn btn-peq" data-accion="cj-migrar" data-id="${esc(id)}">Pasar al libro los ${legado.length} anotados en la ficha</button></div>` : ''}`}
     <details class="pl-perfil" data-abrir="propio:${esc(id)}"${ui.abiertos.has('propio:' + id) ? ' open' : ''}><summary>Conjuro propio (de tu mundo)</summary>
@@ -1035,12 +1045,12 @@ function htmlLibro(id) {
   for (const [cid, c] of libro) (grupos[c.nivel] = grupos[c.nivel] || []).push([cid, c]);
   const atq = ataqueMagia(id); const cd = cdMagia(id);
   return `<section class="panel libro">
-    <h2 class="panel-titulo">Libro de conjuros</h2>
+    <h2 class="panel-titulo">Libro de conjuros ${infoRegla('concepto', 'Conjuro')}</h2>
     <div class="fila" style="gap:8px;margin-bottom:6px">${cd != null ? `<span class="chip">CD ${cd}</span>` : ''}${atq != null ? `<span class="chip">Ataque ${conSigno(atq)}</span>` : ''}${S(id).concentra ? `<span class="chip conc">◈ ${esc(S(id).concentra)}</span>` : ''}${cd == null && atq == null ? `<span class="tenue" style="font-size:14px">${dm ? 'Falta la CD y el ataque de conjuro: ponlos en «Editar ficha».' : 'El DM aún no anota tu CD de conjuros.'}</span>` : ''}</div>
-    ${libro.length ? Object.keys(grupos).sort((a, b) => a - b).map((n) => `<p class="sub" style="margin-top:12px">${+n ? `Nivel ${n}` : 'Trucos (sin gastar espacios)'}</p>${grupos[n].map(([cid, c]) => htmlConjuro(id, cid, c, dm)).join('')}`).join('')
+    ${libro.length ? Object.keys(grupos).sort((a, b) => a - b).map((n) => `<p class="sub" style="margin-top:12px">${+n ? `Nivel ${n}` : `Trucos (sin gastar espacios) ${infoRegla('concepto', 'Truco')}`}</p>${grupos[n].map(([cid, c]) => htmlConjuro(id, cid, c, dm)).join('')}`).join('')
       : `<p class="tenue" style="margin:0;font-size:15px">${dm ? 'Todavía no tiene conjuros en su libro.' : 'Tu libro está vacío. El DM te irá dando conjuros a medida que avance la historia.'}</p>`}
     ${C().activo && libro.some(([, c]) => !c.cura && (c.tirada || c.dano)) ? '<p class="tenue" style="margin:10px 0 0;font-size:14px">En combate, los conjuros contra enemigos también están en el panel Atacar: al enviarlos al DM se gasta el espacio.</p>' : ''}
-    ${legado.length ? `<p class="sub" style="margin-top:14px">Anotados en la ficha</p>${legado.map((c) => `<div class="conjuro"><b>${esc(c.nombre)}</b>${c.texto ? `<p>${esc(c.texto)}</p>` : ''}</div>`).join('')}` : ''}
+    ${legado.length ? `<p class="sub" style="margin-top:14px">Anotados en la ficha</p>${legado.map((c) => `<div class="conjuro"><b>${enlaceRegla('conj', c.nombre, 'pj:' + id)}</b>${c.texto ? `<p>${esc(c.texto)}</p>` : ''}</div>`).join('')}` : ''}
     ${dm ? htmlDarConjuro(id) : ''}
   </section>`;
 }
@@ -1054,7 +1064,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261215a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261215b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1272,7 +1282,7 @@ const tarjetaOpcion = (tipo, x, elegido, accion, extra = '') => `<button type="b
 
 function pasoEspecie() {
   const e = crEsp(); const lista = especiesCr();
-  return `<p class="cr-guia">Tu especie define cómo es tu cuerpo y qué dones trae de nacimiento.</p>
+  return `<p class="cr-guia">Tu especie define cómo es tu cuerpo y qué dones trae de nacimiento. ${infoRegla('concepto', 'Especie')}</p>
   <div class="cr-cartas">${lista.map((x) => tarjetaOpcion('e', x, ui.cr.especie === x.nombre, 'cr-especie', `<small class="tenue">${esc([x.tamano ? x.tamano.split('(')[0].trim() : '', x.velocidad].filter(Boolean).join(' · '))}</small>`)).join('')}</div>
   ${e ? `<section class="cr-detalle">${ilustracion(claveOp('e', e), e.nombre, 'cr-ilu grande')}<div><h3>${esc(e.nombre)}</h3><p class="tenue" style="margin:0 0 6px">${esc([e.tipo, e.tamano, e.velocidad && 'Velocidad ' + e.velocidad].filter(Boolean).join(' · '))}</p>
     ${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}${(e.rasgos || []).map((r) => `<div class="rasgo"><b>${esc(r.nombre)}</b><p>${esc(r.texto)}</p></div>`).join('')}
@@ -1283,15 +1293,15 @@ function pasoClase() {
   return `<p class="cr-guia">Tu clase es tu oficio de aventurero: cómo peleas y qué sabes hacer.</p>
   <div class="cr-cartas">${datosCreador.clases.map((x) => tarjetaOpcion('c', x, ui.cr.clase === x.nombre, 'cr-clase', `<small class="tenue">d${x.dado} · ${esc(x.principal)}${x.lanzador ? ' · magia' : ''}</small>`)).join('')}</div>
   ${c ? `<section class="cr-detalle">${ilustracion(claveOp('c', c), c.nombre, 'cr-ilu grande')}<div><h3>${esc(c.nombre)}</h3>
-    <ul class="lista"><li><span>Característica principal</span><span class="val">${esc(c.principal)}</span></li><li><span>Puntos de golpe</span><span class="val">d${c.dado} por nivel</span></li><li><span>Salvaciones</span><span class="val">${c.salvaciones.map((a) => NOMBRE_ATRIBUTO[a]).join(', ')}</span></li><li><span>Armas</span><span class="val">${esc(c.armas)}</span></li><li><span>Armaduras</span><span class="val">${esc(c.armaduras)}</span></li>${c.lanzador ? `<li><span>Magia</span><span class="val">${NOMBRE_ATRIBUTO[c.lanzador.aptitud] || ''}${c.lanzador.trucos ? ` · ${c.lanzador.trucos} trucos` : ''} · ${c.lanzador.espacios} espacio${c.lanzador.espacios === 1 ? '' : 's'}</span></li>` : ''}</ul>
-    <p class="sub">Rasgos de nivel 1</p>${c.rasgos.map((r) => `<details class="pl-perfil"><summary>${esc(r.nombre)}</summary><p class="conj-texto">${esc(r.texto)}</p></details>`).join('')}</div></section>` : ''}`;
+    <ul class="lista"><li><span>Característica principal</span><span class="val">${esc(c.principal)}</span></li><li><span>Puntos de golpe</span><span class="val">d${c.dado} por nivel</span></li><li><span>Salvaciones ${infoRegla('concepto', 'Tirada de salvación')}</span><span class="val">${c.salvaciones.map((a) => NOMBRE_ATRIBUTO[a]).join(', ')}</span></li><li><span>Armas</span><span class="val">${esc(c.armas)}</span></li><li><span>Armaduras</span><span class="val">${esc(c.armaduras)}</span></li>${c.lanzador ? `<li><span>Magia</span><span class="val">${NOMBRE_ATRIBUTO[c.lanzador.aptitud] || ''}${c.lanzador.trucos ? ` · ${c.lanzador.trucos} trucos` : ''} · ${c.lanzador.espacios} espacio${c.lanzador.espacios === 1 ? '' : 's'}</span></li>` : ''}</ul>
+    <p class="sub">Rasgos de nivel 1 ${infoRegla('concepto', 'Rasgo')}</p>${c.rasgos.map((r) => `<details class="pl-perfil"><summary>${esc(r.nombre)}</summary><p class="conj-texto">${esc(r.texto)}</p></details>`).join('')}</div></section>` : ''}`;
 }
 function pasoTrasfondo() {
   const t = crTra();
-  return `<p class="cr-guia">Tu trasfondo es lo que hacías antes de la aventura: sube tus atributos y te da habilidades, una dote y equipo.</p>
+  return `<p class="cr-guia">Tu trasfondo es lo que hacías antes de la aventura: sube tus atributos y te da habilidades, una dote y equipo. ${infoRegla('concepto', 'Trasfondo')}</p>
   <div class="cr-cartas">${trasfondosCr().map((x) => tarjetaOpcion('t', x, ui.cr.trasfondo === x.nombre, 'cr-trasfondo', `<small class="tenue">${(x.atributos || []).join(' · ')}</small>`)).join('')}</div>
   ${t ? `<section class="cr-detalle">${ilustracion(claveOp('t', t), t.nombre, 'cr-ilu grande')}<div><h3>${esc(t.nombre)}</h3>${t.descripcion ? `<p>${esc(t.descripcion)}</p>` : ''}
-    <ul class="lista"><li><span>Atributos que sube</span><span class="val">${(t.atributos || []).map((a) => NOMBRE_ATRIBUTO[a]).join(', ')}</span></li><li><span>Habilidades</span><span class="val">${esc((t.habilidades || []).join(', '))}</span></li>${t.dote ? `<li><span>Dote</span><span class="val">${esc(t.dote)}</span></li>` : ''}${t.herramienta ? `<li><span>Herramienta</span><span class="val">${esc(t.herramienta)}</span></li>` : ''}</ul>${t.doteTexto ? `<div class="rasgo"><b>Dote: ${esc(t.dote)}</b><p>${esc(t.doteTexto)}</p></div>` : ''}</div></section>` : ''}`;
+    <ul class="lista"><li><span>Atributos que sube</span><span class="val">${(t.atributos || []).map((a) => NOMBRE_ATRIBUTO[a]).join(', ')}</span></li><li><span>Habilidades ${infoRegla('concepto', 'Habilidad')}</span><span class="val">${(t.habilidades || []).map(enlaceHab).join(', ')}</span></li>${t.dote ? `<li><span>Dote ${infoRegla('concepto', 'Dote')}</span><span class="val">${enlaceRegla('dote', t.dote, 'cr')}</span></li>` : ''}${t.herramienta ? `<li><span>Herramienta</span><span class="val">${esc(t.herramienta)}</span></li>` : ''}</ul>${t.doteTexto ? `<div class="rasgo"><b>Dote: ${esc(t.dote)}</b><p>${esc(t.doteTexto)}</p></div>` : ''}</div></section>` : ''}`;
 }
 function pasoAtributos() {
   const cr = ui.cr; const c = crCla(); const t = crTra(); const g = puntosGastados(); const fin = atributosFinales(); const b = bonosTrasfondo();
@@ -1309,13 +1319,13 @@ function pasoAtributos() {
 function pasoHabilidades() {
   const cr = ui.cr; const c = crCla(); const delTras = habilidadesTrasfondo(); const deEsp = habilidadesEspecie().filter((h) => !delTras.includes(h)); const fijas = habilidadesFijas(); const op = opcionesHabClase(); const fin = atributosFinales(); const n = c ? c.habilidades.n : 0;
   const extra = habEspecieOpciones();
-  const fila = (h, marcado, accion, deshab, nota) => `<label class="cr-hab${marcado ? ' marcada' : ''}${deshab ? ' fija' : ''}"><input type="checkbox"${marcado ? ' checked' : ''}${deshab ? ' disabled' : ''} data-accion="${accion}" data-h="${esc(h)}"> <span>${esc(h)}</span><small class="tenue">${ATR_HAB[h]} ${conSigno(modDeValor(fin[ATR_HAB[h]]) + (marcado ? 2 : 0))}${nota ? ` · ${nota}` : ''}</small></label>`;
+  const fila = (h, marcado, accion, deshab, nota) => `<label class="cr-hab${marcado ? ' marcada' : ''}${deshab ? ' fija' : ''}"><input type="checkbox"${marcado ? ' checked' : ''}${deshab ? ' disabled' : ''} data-accion="${accion}" data-h="${esc(h)}"> <span>${esc(h)}</span><small class="tenue">${ATR_HAB[h]} ${conSigno(modDeValor(fin[ATR_HAB[h]]) + (marcado ? 2 : 0))}${nota ? ` · ${nota}` : ''}</small>${infoRegla('hab', h)}</label>`;
   return `<p class="cr-guia">Las habilidades en las que eres competente suman +2 a tus pruebas. Tu trasfondo ya te da algunas; tu clase te deja elegir <b>${n}</b>.</p>
   ${delTras.length ? `<p class="sub">De tu trasfondo</p><div class="cr-habs">${delTras.map((h) => fila(h, true, '', true, 'trasfondo')).join('')}</div>` : ''}
   ${deEsp.length ? `<p class="sub">De tu especie</p><div class="cr-habs">${deEsp.map((h) => fila(h, true, '', true, 'especie')).join('')}</div>` : ''}
   <p class="sub">De tu clase <span class="tenue">(${cr.habilidades.length} de ${n})</span></p>
   <div class="cr-habs">${op.filter((h) => !fijas.includes(h)).map((h) => fila(h, cr.habilidades.includes(h), 'cr-hab', !cr.habilidades.includes(h) && cr.habilidades.length >= n)).join('')}</div>
-  ${extra ? `<p class="sub">De tu especie</p><div class="cr-habs">${extra.filter((h) => !fijas.includes(h) && !cr.habilidades.includes(h)).map((h) => `<label class="cr-hab${cr.habEspecie === h ? ' marcada' : ''}"><input type="radio" name="cr-habesp"${cr.habEspecie === h ? ' checked' : ''} data-accion="cr-habesp" data-h="${esc(h)}"> <span>${esc(h)}</span><small class="tenue">${ATR_HAB[h]}</small></label>`).join('')}</div>` : ''}`;
+  ${extra ? `<p class="sub">De tu especie</p><div class="cr-habs">${extra.filter((h) => !fijas.includes(h) && !cr.habilidades.includes(h)).map((h) => `<label class="cr-hab${cr.habEspecie === h ? ' marcada' : ''}"><input type="radio" name="cr-habesp"${cr.habEspecie === h ? ' checked' : ''} data-accion="cr-habesp" data-h="${esc(h)}"> <span>${esc(h)}</span><small class="tenue">${ATR_HAB[h]}</small>${infoRegla('hab', h)}</label>`).join('')}</div>` : ''}`;
 }
 function pasoEquipo() {
   const cr = ui.cr; const c = crCla(); const t = crTra();
@@ -1328,9 +1338,9 @@ function pasoConjuros() {
   const cr = ui.cr; const l = lanzadorCr(); if (!catalogoConj) { cargarCatalogoConj(); return '<p class="tenue">Cargando los conjuros…</p>'; }
   const cla = norm(cr.clase);
   const deClase = catalogoConj.filter((x) => (x.clases || []).some((k) => norm(k) === cla));
-  const lista = (nivel, sel, max, accion) => `<div class="cr-conjs">${deClase.filter((x) => x.nivel === nivel).map((x) => { const m = sel.includes(x.nombre); return `<label class="cr-conj${m ? ' marcada' : ''}"><input type="checkbox"${m ? ' checked' : ''}${!m && sel.length >= max ? ' disabled' : ''} data-accion="${accion}" data-n="${esc(x.nombre)}"> <span><b>${esc(x.nombre)}</b>${x.conc ? ' <span class="chip conc">◈</span>' : ''}<small>${esc([x.escuela, x.tiempo, x.alcance, x.dano ? `${x.dano} ${x.tipo}` : x.cura ? `cura ${x.cura}` : ''].filter(Boolean).join(' · '))}</small>${textoMas(x.texto, 160, `conj:${x.nombre}`, 'tenue')}</span></label>`; }).join('')}</div>`;
+  const lista = (nivel, sel, max, accion) => `<div class="cr-conjs">${deClase.filter((x) => x.nivel === nivel).map((x) => { const m = sel.includes(x.nombre); return `<label class="cr-conj${m ? ' marcada' : ''}"><input type="checkbox"${m ? ' checked' : ''}${!m && sel.length >= max ? ' disabled' : ''} data-accion="${accion}" data-n="${esc(x.nombre)}"> <span><b>${esc(x.nombre)}</b>${x.conc ? ' <span class="chip conc">◈</span>' : ''}<small>${esc([x.escuela, x.tiempo, x.alcance, x.dano ? `${x.dano} ${x.tipo}` : x.cura ? `cura ${x.cura}` : ''].filter(Boolean).join(' · '))}</small>${textoMas(x.texto, 160, `conj:${x.nombre}`, 'tenue')}</span>${infoRegla('conj', x.nombre)}</label>`; }).join('')}</div>`;
   return `<p class="cr-guia">Elige tu magia inicial. Tu aptitud mágica es <b>${NOMBRE_ATRIBUTO[l.aptitud] || ''}</b>. Más adelante el DM te irá dando conjuros nuevos.</p>
-  ${l.trucos ? `<p class="sub">Trucos <span class="tenue">(${cr.trucos.length} de ${l.trucos}, se lanzan sin gastar espacios)</span></p>${lista(0, cr.trucos, l.trucos, 'cr-truco')}` : ''}
+  ${l.trucos ? `<p class="sub">Trucos <span class="tenue">(${cr.trucos.length} de ${l.trucos}, se lanzan sin gastar espacios)</span> ${infoRegla('concepto', 'Truco')}</p>${lista(0, cr.trucos, l.trucos, 'cr-truco')}` : ''}
   <p class="sub">Conjuros de nivel 1 <span class="tenue">(${cr.conjuros.length} de ${nConjuros1()}${cr.clase === 'Mago' ? ', los de tu libro' : ''})</span></p>${lista(1, cr.conjuros, nConjuros1(), 'cr-conj')}`;
 }
 function pasoApariencia() {
@@ -1428,7 +1438,7 @@ function htmlPasado(pa, objetivo, titulo) {
   if (!txt) return '';
   return `<div class="cr-pasado"><p class="sub">${titulo}</p><p class="pre" style="margin:0">${esc(txt)}</p></div>`;
 }
-function htmlResumenPersonaje(ficha, estado, retratoSrc) {
+function htmlResumenPersonaje(ficha, estado, retratoSrc, de = 'cr') {
   const f = ficha; const objs = Object.values(estado.objetos || {}); const lib = Object.values(estado.libro || {});
   const arm = objs.find((o) => o.clase === 'armadura' && o.equipado); const esc0 = objs.find((o) => o.clase === 'escudo' && o.equipado);
   const des = modDeValor(f.atributos.DES);
@@ -1437,10 +1447,10 @@ function htmlResumenPersonaje(ficha, estado, retratoSrc) {
     <div class="cr-resumen-cab">${retratoSrc ? `<img class="cr-ret" src="${retratoSrc}" alt="">` : `<span class="cr-ret avatar-ini" style="--c:${f.color}">${esc((f.nombre || '?').slice(0, 1))}</span>`}<div><h3>${esc(f.nombre || 'Sin nombre')}</h3>${f.epiteto ? `<div class="tenue">${esc(f.epiteto)}</div>` : ''}<div>${esc([f.raza, f.clase, 'Nivel 1', f.origen].filter(Boolean).join(' · '))}</div></div></div>
     <div class="vitales"><div class="vital"><b class="num">${f.pvMax}</b><span>PV</span></div><div class="vital"><b class="num">${ca}</b><span>CA</span></div><div class="vital"><b class="num">${esc(f.iniciativa)}</b><span>Iniciativa</span></div><div class="vital"><b>${esc(f.velocidad)}</b><span>Velocidad</span></div></div>
     <div class="atributos" style="margin-top:10px">${ATRIBUTOS.map((a) => `<div class="atr"><span>${a}</span><b class="num">${f.atributos[a]}</b><small class="num">${mod(f.atributos[a])}</small></div>`).join('')}</div>
-    <p class="sub">Salvaciones y habilidades</p><p style="margin:0">${esc([...f.salvaciones.map((x) => `${x.nombre} ${x.valor}`), ...f.habilidades.map((x) => `${x.nombre} ${x.valor}`)].join(' · '))}</p>
-    ${f.cd ? `<p class="sub">Magia</p><p style="margin:0">CD ${esc(f.cd)} · Ataque ${esc(f.ataqueConjuro)} · ${Object.values(f.espacios || {})[0] || 0} espacio(s) de nivel 1${lib.length ? ` · ${lib.map((c) => c.nombre).join(', ')}` : ''}</p>` : ''}
+    <p class="sub">Salvaciones y habilidades</p><p style="margin:0">${[...f.salvaciones.map((x) => esc(`${x.nombre} ${x.valor}`)), ...f.habilidades.map((x) => `${enlaceHab(x.nombre)} ${esc(x.valor)}`)].join(' · ')}</p>
+    ${f.cd ? `<p class="sub">Magia</p><p style="margin:0">CD ${esc(f.cd)} · Ataque ${esc(f.ataqueConjuro)} · ${Object.values(f.espacios || {})[0] || 0} espacio(s) de nivel 1${lib.length ? ` · ${lib.map((c) => enlaceRegla('conj', c.nombre, de)).join(', ')}` : ''}</p>` : ''}
     <p class="sub">Equipo</p><p style="margin:0">${esc(objs.map((o) => `${o.nombre}${o.cantidad > 1 ? ' ×' + o.cantidad : ''}${o.equipado ? ' (equipado)' : ''}`).join(', ') || '—')}${Object.keys(estado.monedas || {}).length ? ` · ${Object.entries(estado.monedas).map(([k, v]) => `${v} ${k}`).join(', ')}` : ''}</p>
-    <p class="sub">Rasgos</p><p style="margin:0">${esc(f.rasgos.map((r) => r.nombre).join(' · '))}</p>
+    <p class="sub">Rasgos</p><p style="margin:0">${f.rasgos.map((r) => enlaceRegla('rasgo', r.nombre, de)).join(' · ')}</p>
     ${f.apariencia ? `<p class="sub">Apariencia</p><p style="margin:0">${esc(f.apariencia)}</p>` : ''}
     ${f.personalidad ? `<p class="sub">Personalidad</p><p style="margin:0">${esc(f.personalidad)}</p>` : ''}
     ${f.historia ? `<p class="sub">Historia</p><p class="pre" style="margin:0">${esc(f.historia)}</p>` : ''}
@@ -1476,7 +1486,7 @@ function htmlSolicitudes() {
   if (!l.length) return '';
   return `<section class="panel solicitudes"><h2 class="panel-titulo">Personajes por aprobar <span class="extra">${l.length}</span></h2>
     ${l.map(([k, s]) => `<details class="pl-perfil solicitud" data-abrir="sol:${esc(k)}" open><summary><b>${esc(s.ficha.nombre)}</b> <span class="tenue">· ${esc([s.ficha.raza, s.ficha.clase, s.ficha.origen].filter(Boolean).join(' · '))}${s.rechazo ? ' · esperando cambios del jugador' : ''}</span></summary>
-      ${htmlResumenPersonaje(s.ficha, s.estado || {}, s.retratoSrc)}
+      ${htmlResumenPersonaje(s.ficha, s.estado || {}, s.retratoSrc, 'sol:' + k)}
       ${htmlPasado(s.pasado, s.ficha.objetivo, 'Su pasado (solo tú lo ves)')}
       ${s.rechazo ? `<p class="tenue" style="margin:8px 0 0">Le pediste: «${esc(s.rechazo)}»</p>` : ''}
       <div class="fila" style="margin-top:10px"><button type="button" class="btn btn-oro btn-peq" data-accion="sol-aprobar" data-k="${esc(k)}">Aprobar</button>
@@ -1801,17 +1811,17 @@ function vistaHoja(id) {
       <section class="panel">
         <h2 class="panel-titulo">Recursos y estados</h2>
         ${niveles.map((n) => `<div class="recurso"><div><div class="recurso-nombre">Espacios de nivel ${n}</div>${n === niveles[0] ? `<div class="recurso-det">Toca para gastar o recuperar.${f.ataqueConjuro ? ` Ataque de conjuro ${esc(f.ataqueConjuro)}.` : ''}</div>` : ''}</div>${pips(espDe(id, n), +f.espacios['n' + n], 'esp', `data-id="${esc(id)}" data-n="${n}"`, 'conjuro')}</div>`).join('')}
-        ${(niveles.length || s.concentra) ? `<div class="recurso"><div style="min-width:0;flex:1"><div class="recurso-nombre">Concentración</div>${s.concentra ? `<span class="chip conc" style="margin-top:4px">◈ ${esc(s.concentra)}</span>` : `<div class="agregar" style="margin-top:6px"><label class="sr" for="conc-in">Conjuro en concentración</label><input id="conc-in" placeholder="Conjuro" data-borrador data-enter="conc-poner" data-id="${esc(id)}" value="${esc(ui.borradores['conc-in'] ?? '')}"><button type="button" class="btn btn-peq" data-accion="conc-poner" data-id="${esc(id)}">Concentrar</button></div>`}</div>${s.concentra ? `<button type="button" class="btn btn-peq" data-accion="conc-fin" data-id="${esc(id)}">Terminar</button>` : ''}</div>` : ''}
+        ${(niveles.length || s.concentra) ? `<div class="recurso"><div style="min-width:0;flex:1"><div class="recurso-nombre">Concentración ${infoRegla('concepto', 'Concentración')}</div>${s.concentra ? `<span class="chip conc" style="margin-top:4px">◈ ${esc(s.concentra)}</span>` : `<div class="agregar" style="margin-top:6px"><label class="sr" for="conc-in">Conjuro en concentración</label><input id="conc-in" placeholder="Conjuro" data-borrador data-enter="conc-poner" data-id="${esc(id)}" value="${esc(ui.borradores['conc-in'] ?? '')}"><button type="button" class="btn btn-peq" data-accion="conc-poner" data-id="${esc(id)}">Concentrar</button></div>`}</div>${s.concentra ? `<button type="button" class="btn btn-peq" data-accion="conc-fin" data-id="${esc(id)}">Terminar</button>` : ''}</div>` : ''}
         ${(f.recursos || []).map((r) => {
           const v = recDe(id, r);
           const control = r.max > 5
             ? `<div class="contador"><button type="button" class="btn btn-red btn-peq" data-accion="rec-delta" data-id="${esc(id)}" data-k="${esc(r.id)}" data-d="-1" aria-label="Restar">−</button><b class="num">${v}</b><button type="button" class="btn btn-red btn-peq" data-accion="rec-delta" data-id="${esc(id)}" data-k="${esc(r.id)}" data-d="1" aria-label="Sumar">+</button></div>`
             : pips(v, r.max, 'rec', `data-id="${esc(id)}" data-k="${esc(r.id)}"`);
           const recarga = r.recarga === 'corto' ? 'Se recupera con descanso corto o largo.' : r.recarga === 'largo' ? 'Se recupera con descanso largo.' : '';
-          return `<div class="recurso"><div><div class="recurso-nombre">${esc(r.nombre)}${r.max > 5 ? ` <span class="tenue num">(máx. ${r.max})</span>` : ''}</div>${r.detalle || recarga ? `<div class="recurso-det">${esc([r.detalle && !/[.!?]$/.test(r.detalle) ? r.detalle + '.' : r.detalle, recarga].filter(Boolean).join(' '))}</div>` : ''}</div>${control}</div>`;
+          return `<div class="recurso"><div><div class="recurso-nombre">${(f.rasgos || []).some((x) => norm(x.nombre) === norm(r.nombre)) ? enlaceRegla('rasgo', r.nombre, 'pj:' + id) : esc(r.nombre)}${r.max > 5 ? ` <span class="tenue num">(máx. ${r.max})</span>` : ''}</div>${r.detalle || recarga ? `<div class="recurso-det">${esc([r.detalle && !/[.!?]$/.test(r.detalle) ? r.detalle + '.' : r.detalle, recarga].filter(Boolean).join(' '))}</div>` : ''}</div>${control}</div>`;
         }).join('')}
-        <div class="recurso"><div style="min-width:0;flex:1"><div class="recurso-nombre">Estados</div>
-          <div class="pj-chips">${est.length ? est.map((x) => `<span class="chip est">${esc(x)}<button type="button" data-accion="estado-quitar" data-id="${esc(id)}" data-k="${esc(x)}" aria-label="Quitar ${esc(x)}">×</button></span>`).join('') : '<span class="tenue" style="font-size:15px">Ninguno</span>'}</div>
+        <div class="recurso"><div style="min-width:0;flex:1"><div class="recurso-nombre">Estados ${infoRegla('concepto', 'Estado')}</div>
+          <div class="pj-chips">${est.length ? est.map((x) => `<span class="chip est">${enlaceEstado(x)}<button type="button" data-accion="estado-quitar" data-id="${esc(id)}" data-k="${esc(x)}" aria-label="Quitar ${esc(x)}">×</button></span>`).join('') : '<span class="tenue" style="font-size:15px">Ninguno</span>'}</div>
           <div class="agregar"><label class="sr" for="estado-in">Nuevo estado</label><input id="estado-in" placeholder="Ej. Envenenado, Derribado" data-borrador data-enter="estado-poner" data-id="${esc(id)}" value="${esc(ui.borradores['estado-in'] ?? '')}"><button type="button" class="btn btn-peq" data-accion="estado-poner" data-id="${esc(id)}">Añadir</button></div>
         </div></div>
       </section>
@@ -1842,14 +1852,14 @@ function vistaHoja(id) {
         <h2 class="panel-titulo">Atributos</h2>
         <div class="atributos">${ATRIBUTOS.map((k) => { const raw = (f.atributos || {})[k]; const ok = raw !== '' && raw != null; return `<div class="atr"><span>${k}</span><b class="num">${ok ? +raw : '—'}</b><small class="num">${ok ? mod(+raw) : '?'}</small></div>`; }).join('')}</div>
         ${((f.salvaciones || []).length || (f.habilidades || []).length) ? `<div class="dos-col" style="margin-top:16px">
-          ${(f.salvaciones || []).length ? `<div><p class="sub">Tiradas de salvación</p><ul class="lista">${f.salvaciones.map((x) => `<li><span>${esc(x.nombre)}</span><span class="val">${esc(x.valor)}</span></li>`).join('')}</ul></div>` : ''}
-          ${(f.habilidades || []).length ? `<div><p class="sub">Habilidades</p><ul class="lista">${f.habilidades.map((x) => `<li><span>${esc(x.nombre)}</span><span class="val">${esc(x.valor)}</span></li>`).join('')}</ul></div>` : ''}
+          ${(f.salvaciones || []).length ? `<div><p class="sub">Tiradas de salvación ${infoRegla('concepto', 'Tirada de salvación')}</p><ul class="lista">${f.salvaciones.map((x) => `<li><span>${esc(x.nombre)}</span><span class="val">${esc(x.valor)}</span></li>`).join('')}</ul></div>` : ''}
+          ${(f.habilidades || []).length ? `<div><p class="sub">Habilidades ${infoRegla('concepto', 'Habilidad')}</p><ul class="lista">${f.habilidades.map((x) => `<li><span>${enlaceHab(x.nombre)}</span><span class="val">${esc(x.valor)}</span></li>`).join('')}</ul></div>` : ''}
         </div>` : ''}
       </section>
 
       ${(f.rasgos || []).length ? `<section class="panel">
-        <h2 class="panel-titulo">Rasgos</h2>
-        ${f.rasgos.map((r) => `<div class="rasgo"><b>${esc(r.nombre)}</b>${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`).join('')}
+        <h2 class="panel-titulo">Rasgos ${infoRegla('concepto', 'Rasgo')}</h2>
+        ${f.rasgos.map((r) => `<div class="rasgo"><b>${enlaceRegla('rasgo', r.nombre, 'pj:' + id)}</b>${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`).join('')}
       </section>` : ''}
 
       ${htmlInventario(id)}
@@ -2608,7 +2618,7 @@ function htmlVistaPersonaje(id) {
     return `<div class="atr-tile${sv ? ' competente' : ''}"><span class="atr-nombre">${NOMBRE_ATRIBUTO[a]}</span><b class="atr-mod num">${tiene ? conSigno(m) : '—'}</b><span class="atr-val num">${tiene ? v : '—'}</span><span class="atr-salv num" title="${sv ? 'Competente en esta salvación' : 'Salvación'}">Salv. ${esc(sv || (tiene ? conSigno(m) : '—'))}</span></div>`; }).join('');
   // habilidades (todas, con las competentes resaltadas)
   const habF = Object.fromEntries((f.habilidades || []).map((x) => [norm(x.nombre), x.valor]));
-  const habs = HABILIDADES.map(([h, a]) => { const v = habF[norm(h)]; const m = atr[a] === '' || atr[a] == null ? null : Math.floor((+atr[a] - 10) / 2); return `<li class="${v ? 'competente' : ''}"><span>${esc(h)} <small class="tenue">${a}</small></span><b class="num">${esc(v || (m == null ? '—' : conSigno(m)))}</b></li>`; }).join('');
+  const habs = HABILIDADES.map(([h, a]) => { const v = habF[norm(h)]; const m = atr[a] === '' || atr[a] == null ? null : Math.floor((+atr[a] - 10) / 2); return `<li class="${v ? 'competente' : ''}"><span>${enlaceRegla('hab', h)} <small class="tenue">${a}</small></span><b class="num">${esc(v || (m == null ? '—' : conSigno(m)))}</b></li>`; }).join('');
   const percepcion = habF[norm('Percepción')] ? bonoNum(habF[norm('Percepción')]) : atr.SAB !== '' && atr.SAB != null ? Math.floor((+atr.SAB - 10) / 2) : null;
   const mochila = objs.filter(([, o]) => !o.equipado); const legado = Object.values(s.inventario || {});
   const libro = libroDe(id); const porNivel = {}; for (const [, c] of libro) (porNivel[c.nivel] = porNivel[c.nivel] || []).push(c.nombre);
@@ -2635,7 +2645,7 @@ function htmlVistaPersonaje(id) {
         <div class="muneco-retrato">${f.retrato && srcDe(f.retrato) ? `<img src="${srcDe(f.retrato)}" alt="Retrato de ${esc(f.nombre)}">` : `<span class="avatar-ini">${esc((f.nombre || '?').slice(0, 1))}</span>`}
           <span class="insignia ca" title="Clase de armadura${ca.nota ? ': ' + esc(ca.nota) : ''}"><small>CA</small><b class="num">${esc(dato(ca.valor))}</b></span></div>
         ${tienePv(id) ? `<div class="muneco-pv"><div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div><span class="num"><b>${pv}</b> / ${f.pvMax} PV</span></div>` : '<div class="tenue" style="text-align:center">PV por definir</div>'}
-        ${est.length || s.concentra ? `<div class="pj-chips" style="justify-content:center">${s.concentra ? `<span class="chip conc">◈ ${esc(s.concentra)}</span>` : ''}${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}
+        ${est.length || s.concentra ? `<div class="pj-chips" style="justify-content:center">${s.concentra ? `<span class="chip conc">◈ ${esc(s.concentra)}</span>` : ''}${est.map((x) => `<span class="chip est">${enlaceEstado(x)}</span>`).join('')}</div>` : ''}
       </div>
       <div class="slots der">${der.join('')}</div>
     </div>
@@ -2655,11 +2665,11 @@ function htmlVistaPersonaje(id) {
         ${(f.recursos || []).length ? `<h3 style="margin-top:14px">Recursos</h3><ul class="lista">${f.recursos.map((r) => `<li><span>${esc(r.nombre)}</span><span class="val num">${recDe(id, r)} / ${r.max}</span></li>`).join('')}</ul>` : ''}
         ${libro.length || esp.length ? `<h3 style="margin-top:14px">Magia</h3>
           ${esp.length ? `<p class="tenue num" style="margin:0 0 6px">Espacios: ${esp.map(([k, v]) => `N${k.slice(1)} ${espDe(id, +k.slice(1))}/${v}`).join(' · ')}</p>` : ''}
-          ${Object.keys(porNivel).sort((a, b) => a - b).map((n) => `<p style="margin:2px 0"><span class="etq" style="margin:0">${+n ? `Nivel ${n}` : 'Trucos'}</span> ${esc(porNivel[n].join(', '))}</p>`).join('')}` : ''}
+          ${Object.keys(porNivel).sort((a, b) => a - b).map((n) => `<p style="margin:2px 0"><span class="etq" style="margin:0">${+n ? `Nivel ${n}` : 'Trucos'}</span> ${porNivel[n].map((x) => enlaceRegla('conj', x, 'pj:' + id)).join(', ')}</p>`).join('')}` : ''}
       </section>
     </div>
     ${htmlMascotaDM(id)}
-    ${(f.rasgos || []).length ? `<details class="pl-perfil" data-abrir="vr:${esc(id)}"${ui.abiertos.has('vr:' + id) ? ' open' : ''}><summary>Rasgos (${f.rasgos.length})</summary>${f.rasgos.map((r) => `<div class="rasgo"><b>${esc(r.nombre)}</b>${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`).join('')}</details>` : ''}
+    ${(f.rasgos || []).length ? `<details class="pl-perfil" data-abrir="vr:${esc(id)}"${ui.abiertos.has('vr:' + id) ? ' open' : ''}><summary>Rasgos (${f.rasgos.length})</summary>${f.rasgos.map((r) => `<div class="rasgo"><b>${enlaceRegla('rasgo', r.nombre, 'pj:' + id)}</b>${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`).join('')}</details>` : ''}
     ${secretosDe(id) ? `<details class="secretos"><summary>Secretos del DM</summary><p class="pre">${esc(secretosDe(id))}</p></details>` : ''}
   </section>`;
 }
@@ -3629,6 +3639,7 @@ function render() {
 }
 
 function irA() {
+  ocultarRegla();
   const h = (location.hash || '#mesa').slice(1);
   const eraTV = ui.tv; ui.tv = h === 'tv';
   if (eraTV && !ui.tv) salirPantallaCompleta();
@@ -3971,6 +3982,23 @@ const ACCIONES = {
     sync.escribir({ [`personajes/${d.id}/estado/pistas/${nuevoId('p')}`]: { texto, img, ts: Date.now() } });
     ui.pistaPara = null; limpiar('pista-'); aviso(`Pista enviada a ${F(d.id).nombre}`);
   },
+
+  /* nombres enlazados a las reglas */
+  regla(d) {
+    // De dónde viene el nombre: da la clase y la raza (para no confundir rasgos iguales) y el texto propio de la ficha
+    const [tipo, id] = String(d.de || '').split(':'); let f = {}; let libro = {};
+    if (tipo === 'pj') { f = F(id); libro = S(id).libro || {}; }
+    else if (tipo === 'sol') { const s = (E.solicitudes || {})[id] || {}; f = s.ficha || {}; libro = (s.estado || {}).libro || {}; }
+    else if (tipo === 'cr' && ui.cr && datosCreador) f = construirPersonaje().ficha;
+    let local = '';
+    if (d.t === 'conj') { const c = [...Object.values(libro), ...(f.trucos || []), ...(f.conjuros || []), ...(catalogoConj || [])].find((x) => x && norm(x.nombre) === norm(d.n)); local = c ? [c.texto, c.mejora].filter(Boolean).join('\n') : ''; }
+    else if (d.t === 'rasgo') local = ((f.rasgos || []).find((x) => x.nombre === d.n) || (f.rasgos || []).find((x) => norm(x.nombre) === norm(d.n)) || {}).texto || '';
+    else if (d.t === 'dote') local = ((ui.cr && datosCreador && crTra()) || {}).doteTexto || '';
+    if (/^Dote de origen de tu trasfondo \(consulta/.test(local)) local = ''; // frase de relleno del creador
+    abrirRegla({ t: d.t, n: d.n, clase: f.clase || '', raza: f.raza || '', local });
+  },
+  ...accionesRegla,
+  'rp-ver'(d) { cerrarRegla(() => { Object.assign(ui.reglas.jugador, { q: '', qPrevia: '', sec: d.id }); if (ui.ruta === 'reglas') { render(); window.scrollTo(0, 0); } else location.hash = 'reglas'; }); },
 
   /* DM: mesa */
   'regla-ir'(d) {
