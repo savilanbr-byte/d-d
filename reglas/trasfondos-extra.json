@@ -1,0 +1,333 @@
+{
+  "formato": "mesa-del-dm/trasfondos-extra",
+  "nota": "Trasfondos oficiales del Player's Handbook 2024 que no están en el SRD 5.2.1. Datos de juego con texto propio de la Mesa del DM. doteTexto explica las dotes de origen que tampoco están en el SRD. herramientas/extraer_creador.py los añade a creador.json.",
+  "trasfondos": [
+    {
+      "nombre": "Artesano",
+      "atributos": [
+        "FUE",
+        "DES",
+        "INT"
+      ],
+      "dote": "Artesano hábil",
+      "habilidades": [
+        "Investigación",
+        "Persuasión"
+      ],
+      "herramienta": "elige unas herramientas de artesano",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "herramientas de artesano (las mismas que arriba), 2 bolsas, ropas de viaje y 32 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Empezaste barriendo el taller y terminaste firmando tus propias piezas. Sabes regatear, reconoces un trabajo mal hecho a un metro de distancia y nunca olvidas a quien no te pagó.",
+      "doteTexto": "Ganas competencia con tres herramientas de artesano distintas que elijas. Pagas un 20 % menos al comprar objetos no mágicos. Al finalizar un descanso largo puedes fabricar un objeto sencillo con las herramientas que domines y lleves contigo; aguanta hasta tu siguiente descanso largo y entonces se deshace."
+    },
+    {
+      "nombre": "Artista",
+      "atributos": [
+        "FUE",
+        "DES",
+        "CAR"
+      ],
+      "dote": "Músico",
+      "habilidades": [
+        "Acrobacias",
+        "Interpretación"
+      ],
+      "herramienta": "elige un instrumento musical",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "instrumento musical (el mismo que arriba), 2 disfraces, espejo, perfume, ropas de viaje y 11 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Creciste entre carromatos, tablones y aplausos. Has sido rey, monstruo y enamorado en la misma noche, y todavía hay pueblos donde recuerdan tu mejor función (o la peor).",
+      "doteTexto": "Ganas competencia con tres instrumentos musicales que elijas. Al finalizar un descanso corto o largo puedes tocar una canción: das inspiración heroica a tantos aliados que te oigan como tu bonificador por competencia."
+    },
+    {
+      "nombre": "Charlatán",
+      "atributos": [
+        "DES",
+        "CON",
+        "CAR"
+      ],
+      "dote": "Habilidoso",
+      "habilidades": [
+        "Engaño",
+        "Juego de manos"
+      ],
+      "herramienta": "útiles para falsificar",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "útiles para falsificar, disfraz, ropas de calidad y 15 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Vendiste milagros embotellados, títulos falsos y mapas de tesoros que no existen. Tienes un nombre para cada ciudad y, en más de una, alguien que quiere su dinero de vuelta."
+    },
+    {
+      "nombre": "Ermitaño",
+      "atributos": [
+        "CON",
+        "SAB",
+        "CAR"
+      ],
+      "dote": "Sanador",
+      "habilidades": [
+        "Medicina",
+        "Religión"
+      ],
+      "herramienta": "útiles de herborista",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "bastón, útiles de herborista, petate, libro (de filosofía), lámpara, aceite (3 frascos), ropas de viaje y 16 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Pasaste años lejos de todos, en una cabaña, una cueva o un monasterio. En ese silencio entendiste algo importante, y es la razón por la que volviste.",
+      "doteTexto": "Como acción, gastas un uso de unos útiles de sanador para atender a una criatura a 1,5 m o menos: ella gasta uno de sus dados de golpe, tú lo tiras y recupera ese resultado + tu bonificador por competencia. Cuando cures con esta dote o con un conjuro, puedes repetir cada dado que saque 1 (te quedas con el nuevo resultado)."
+    },
+    {
+      "nombre": "Escriba",
+      "atributos": [
+        "DES",
+        "INT",
+        "SAB"
+      ],
+      "dote": "Habilidoso",
+      "habilidades": [
+        "Investigación",
+        "Percepción"
+      ],
+      "herramienta": "suministros de calígrafo",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "suministros de calígrafo, ropas de calidad, lámpara, aceite (3 frascos), pergamino (12 hojas) y 23 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Copiaste contratos, cartas y libros prohibidos hasta gastarte la vista. Notas el error que nadie ve, y una vez leíste algo que no debías."
+    },
+    {
+      "nombre": "Granjero",
+      "atributos": [
+        "FUE",
+        "CON",
+        "SAB"
+      ],
+      "dote": "Duro",
+      "habilidades": [
+        "Naturaleza",
+        "Trato con animales"
+      ],
+      "herramienta": "herramientas de carpintero",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "hoz, herramientas de carpintero, útiles de sanador, olla de hierro, pala, ropas de viaje y 30 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Madrugar, sembrar, enterrar lo que no sobrevivió al invierno y volver a empezar. La tierra te hizo paciente y terco, y algo te arrancó de ella.",
+      "doteTexto": "Tus puntos de golpe máximos aumentan en el doble de tu nivel de personaje al obtener la dote, y en 2 más cada vez que subes de nivel. La app ya los suma."
+    },
+    {
+      "nombre": "Guardia",
+      "atributos": [
+        "FUE",
+        "INT",
+        "SAB"
+      ],
+      "dote": "Alerta",
+      "habilidades": [
+        "Atletismo",
+        "Percepción"
+      ],
+      "herramienta": "elige un tipo de juego",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "lanza, ballesta ligera, 20 virotes, juego (el mismo que arriba), linterna sorda, esposas, aljaba, ropas de viaje y 12 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Hiciste rondas en una muralla, una puerta o una prisión. Aprendiste a oír lo que no encaja en la noche y a decidir cuándo conviene mirar hacia otro lado."
+    },
+    {
+      "nombre": "Guía",
+      "atributos": [
+        "DES",
+        "CON",
+        "SAB"
+      ],
+      "dote": "Iniciado en la magia (druida)",
+      "habilidades": [
+        "Sigilo",
+        "Supervivencia"
+      ],
+      "herramienta": "herramientas de cartógrafo",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "arco corto, 20 flechas, herramientas de cartógrafo, petate, aljaba, tienda, ropas de viaje y 3 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Llevaste caravanas y locos por sitios que no salen en los mapas. La naturaleza te enseñó un par de trucos, y hay una ruta que juraste no volver a tomar."
+    },
+    {
+      "nombre": "Marinero",
+      "atributos": [
+        "FUE",
+        "DES",
+        "SAB"
+      ],
+      "dote": "Camorrista",
+      "habilidades": [
+        "Acrobacias",
+        "Percepción"
+      ],
+      "herramienta": "herramientas de navegante",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "daga, herramientas de navegante, cuerda, ropas de viaje y 20 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Tu casa fue una cubierta que nunca estaba quieta. Sobreviviste a tormentas, a peleas de puerto y a una travesía de la que no hablas.",
+      "doteTexto": "Tus ataques sin armas hacen 1d4 + tu modificador por Fuerza de daño contundente, y si sacas un 1 en ese dado de daño puedes repetirlo. Eres competente con armas improvisadas. Una vez por turno, cuando aciertes con un ataque sin armas en la acción de atacar, además del daño puedes empujar al objetivo 1,5 m."
+    },
+    {
+      "nombre": "Mercader",
+      "atributos": [
+        "CON",
+        "INT",
+        "CAR"
+      ],
+      "dote": "Afortunado",
+      "habilidades": [
+        "Persuasión",
+        "Trato con animales"
+      ],
+      "herramienta": "herramientas de navegante",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "herramientas de navegante, 2 bolsas, ropas de viaje y 22 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Conoces el precio de todo, desde una mula hasta un silencio. Tienes contactos en cada mercado, deudas en algunos y un cargamento que nunca llegó a su destino.",
+      "doteTexto": "Tienes tantos puntos de suerte como tu bonificador por competencia y los recuperas todos tras finalizar un descanso largo. Puedes gastar 1 para tener ventaja en una prueba con d20 tuya, o 1 cuando una criatura te ataque para que tenga desventaja en esa tirada.",
+      "recursos": [
+        {
+          "id": "puntos-suerte",
+          "nombre": "Puntos de suerte",
+          "max": 2,
+          "recarga": "largo",
+          "porCompetencia": true,
+          "detalle": "1 punto: ventaja en tu d20, o desventaja a quien te ataque (total = bonificador por competencia)"
+        }
+      ]
+    },
+    {
+      "nombre": "Noble",
+      "atributos": [
+        "FUE",
+        "INT",
+        "CAR"
+      ],
+      "dote": "Habilidoso",
+      "habilidades": [
+        "Historia",
+        "Persuasión"
+      ],
+      "herramienta": "elige un tipo de juego",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "juego (el mismo que arriba), ropas de calidad, perfume y 29 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Creciste entre sirvientes, protocolos y sonrisas con veneno. Tu apellido abre puertas y cierra otras, y tu familia espera algo de ti."
+    },
+    {
+      "nombre": "Vagabundo",
+      "atributos": [
+        "DES",
+        "SAB",
+        "CAR"
+      ],
+      "dote": "Afortunado",
+      "habilidades": [
+        "Perspicacia",
+        "Sigilo"
+      ],
+      "herramienta": "herramientas de ladrón",
+      "equipo": [
+        {
+          "letra": "A",
+          "texto": "2 dagas, herramientas de ladrón, juego (el que quieras), petate, 2 bolsas, ropas de viaje y 16 po"
+        },
+        {
+          "letra": "B",
+          "texto": "50 po"
+        }
+      ],
+      "descripcion": "Te crió la calle: dormir con un ojo abierto, leer a la gente de un vistazo y compartir el pan con quien tenía aún menos. Saliste de ahí con suerte y con una promesa pendiente.",
+      "doteTexto": "Tienes tantos puntos de suerte como tu bonificador por competencia y los recuperas todos tras finalizar un descanso largo. Puedes gastar 1 para tener ventaja en una prueba con d20 tuya, o 1 cuando una criatura te ataque para que tenga desventaja en esa tirada.",
+      "recursos": [
+        {
+          "id": "puntos-suerte",
+          "nombre": "Puntos de suerte",
+          "max": 2,
+          "recarga": "largo",
+          "porCompetencia": true,
+          "detalle": "1 punto: ventaja en tu d20, o desventaja a quien te ataque (total = bonificador por competencia)"
+        }
+      ]
+    }
+  ]
+}
