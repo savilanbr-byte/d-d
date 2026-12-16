@@ -8,11 +8,12 @@ const llano = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').to
 const $ = (s) => document.querySelector(s);
 const GENERICA = { conj: ['Conjuro', 'Conjuro'], dote: ['Dote', 'Dote'], hab: ['Habilidad', 'Habilidad'], rasgo: ['Rasgo', 'Rasgo'], estado: ['Estado', 'Estado'] };
 
-let pila = []; // [{ t, n, clase, raza, local }]
+let pila = []; // [{ t, n, clase, raza, local }] · con t «mod»: { n, titulo, etq, html } ya armado por app.js (por qué se suma un modificador)
 let alCerrar = null; let volverA = '';
 export const panelAbierto = () => pila.length > 0;
 
 function contenido(x) {
+  if (x.t === 'mod') return { titulo: x.titulo, etq: x.etq, concepto: '', cuerpo: x.html, id: '' };
   const e = resolver(x); const f = e && fichaDeRegla(e);
   const local = String(x.local || '').trim();
   // El texto de la ficha solo se repite si dice algo distinto al de las reglas (una adaptación del DM, o la opción elegida)

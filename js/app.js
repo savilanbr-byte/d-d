@@ -728,6 +728,9 @@ const modAtr = (id, a) => { const v = (F(id).atributos || {})[a]; return v === '
 const compDe = (id) => modDe(F(id).competencia) || 2 + Math.floor(((+F(id).nivel || 1) - 1) / 4);
 const conSigno = (n) => (n >= 0 ? '+' : '−') + Math.abs(n);
 
+// Una parte de un modificador: { n, que, txt, regla }. «que» es el nombre, «txt» el porqué y «regla» el concepto de Reglas
+const porAtributo = (id, a, motivo) => { const v = (F(id).atributos || {})[a]; return { n: modAtr(id, a), que: NOMBRE_ATRIBUTO[a], regla: 'Puntuación de característica y modificador', txt: `${v === '' || v == null ? `Tu ficha no tiene ${NOMBRE_ATRIBUTO[a]} anotada: cuenta como +0.` : `Tienes ${v} de ${NOMBRE_ATRIBUTO[a]}, y eso da ${conSigno(modAtr(id, a))}.`} ${motivo}` }; };
+
 function ataquesDeArma(id, o) {
   const fue = modAtr(id, 'FUE'); const des = modAtr(id, 'DES');
   const m = o.dist ? des : o.sutil ? Math.max(fue, des) : fue;
@@ -736,9 +739,18 @@ function ataquesDeArma(id, o) {
   const dm = m + magia;
   const expr = (dado) => (/d/i.test(dado) ? `${dado}${dm ? ` ${dm > 0 ? '+' : '−'} ${Math.abs(dm)}` : ''}` : String(Math.max(0, (+dado || 0) + dm)));
   const dano = (dado) => `${expr(dado)} ${o.tipo || ''}`.trim() + (o.extra ? ` + ${o.extra}` : '');
-  const l = [{ nombre: o.nombre, bono, dano: dano(o.dado), equipo: true, nota: [o.props, o.maestria ? `Maestría: ${o.maestria}` : ''].filter(Boolean).join(' · ') }];
-  if (o.versatil) l.push({ nombre: `${o.nombre} (a dos manos)`, bono, dano: dano(o.versatil), equipo: true });
-  if (o.arrojadiza && !o.dist) l.push({ nombre: `${o.nombre} (lanzada, ${o.arrojadiza} m)`, bono, dano: dano(o.dado), equipo: true });
+  // Por qué se suma cada cosa (lo muestra el panel al tocar «d20 +5» o «1d8 + 3»)
+  const cual = m === fue && !o.dist && !(o.sutil && des > fue) ? 'FUE' : 'DES';
+  const motivo = o.natural ? (o.sutil ? 'Por tus Artes marciales, los ataques sin armas pueden usar Fuerza o Destreza: la app toma la mejor.' : 'Los ataques sin armas usan Fuerza.')
+    : o.dist ? 'Las armas a distancia usan Destreza.' : o.sutil ? 'Es un arma sutil: puedes usar Fuerza o Destreza, y la app toma la mejor.' : 'Las armas cuerpo a cuerpo usan Fuerza.';
+  const deAtr = porAtributo(id, cual, motivo); const deMagia = magia ? [{ n: magia, que: 'Magia', txt: `${o.nombre} es un arma mágica ${conSigno(magia)}: suma al ataque y al daño.` }] : [];
+  const por = {
+    golpe: [deAtr, { n: o.competente ? compDe(id) : 0, que: 'Competencia', regla: 'Competencia', txt: o.competente ? (o.natural ? 'Siempre eres competente con tus ataques sin armas.' : 'Sabes usar esta arma.') + ' Este bono crece con tu nivel.' : 'No eres competente con esta arma, así que no sumas tu bono.' }, ...deMagia],
+    dano: [deAtr, ...deMagia], extra: o.extra || '',
+  };
+  const l = [{ nombre: o.nombre, bono, dano: dano(o.dado), por, equipo: true, nota: [o.props, o.maestria ? `Maestría: ${o.maestria}` : ''].filter(Boolean).join(' · ') }];
+  if (o.versatil) l.push({ nombre: `${o.nombre} (a dos manos)`, bono, dano: dano(o.versatil), por, equipo: true });
+  if (o.arrojadiza && !o.dist) l.push({ nombre: `${o.nombre} (lanzada, ${o.arrojadiza} m)`, bono, dano: dano(o.dado), por, equipo: true });
   return l;
 }
 // Solo una armadura y un escudo a la vez: al equipar uno, se quita el anterior
@@ -759,7 +771,7 @@ const ARMAS_NATURALES = { 'Cuernos de minotauro': { nombre: 'Cuernos', dado: '1d
 function ataquesNaturales(id) {
   const f = F(id); const puestos = (f.ataques || []).map((a) => norm((a || {}).nombre || ''));
   return Object.entries(ARMAS_NATURALES).filter(([r, w]) => tieneRasgo(f.rasgos, r) && !puestos.includes(norm(w.nombre)))
-    .flatMap(([, w]) => ataquesDeArma(id, { ...w, competente: true, sutil: /^monje/i.test(f.clase || ''), props: 'Ataque sin armas' }));
+    .flatMap(([, w]) => ataquesDeArma(id, { ...w, natural: true, competente: true, sutil: /^monje/i.test(f.clase || ''), props: 'Ataque sin armas' }));
 }
 const ataquesPj = (id, conConjuros = false) => [...objetosDe(id).filter(([, o]) => o.equipado && o.clase === 'arma').flatMap(([, o]) => ataquesDeArma(id, o)), ...ataquesNaturales(id), ...(F(id).ataques || []).filter((a) => a && a.nombre), ...(conConjuros ? [...conjurosDeCombate(id), ...ataquesMascota(id)] : [])];
 
@@ -1672,7 +1684,7 @@ function vistaSubida() {
       <div class="sn-dado">${ilustracion(`c:${c ? c.nombre : ''}`, f.clase, 'cr-ilu grande')}
         <div style="min-width:0;flex:1">
           ${sn.tirado && sn.aMano ? `<p class="sn-res">Escribiste un total de <b class="num">${sn.pv}</b> PV</p>` : sn.tirado ? `<p class="sn-res">Sacaste <b class="num">${sn.dado}</b> en el d${dado} → ganas <b class="num">${sn.pv}</b> PV</p>` : `<button type="button" class="btn btn-oro" data-accion="sn-tirar">Tirar d${dado} en la app</button>
-          <p class="tenue" style="margin:10px 0 4px">¿Tiraste un dado de verdad? Escribe el total, ya sumado: <b class="num">d${dado}${con + extraPv ? ` ${conSigno(con + extraPv)}` : ''}</b></p>
+          <p class="tenue" style="margin:10px 0 4px">¿Tiraste un dado de verdad? Escribe el total, ya sumado: ${enlacePorQue('pv', sn.id, `d${dado}${con + extraPv ? ` ${conSigno(con + extraPv)}` : ''}`)}</p>
           <div class="agregar" style="margin:0"><label class="sr" for="sn-fisico">Total de PV</label><input id="sn-fisico" type="number" min="1" inputmode="numeric" placeholder="total" data-borrador data-enter="sn-fisico" value="${val('sn-fisico')}"><button type="button" class="btn btn-peq" data-accion="sn-fisico">Usar este</button></div>`}
           <p class="tenue" style="margin:10px 0 0;font-size:14px">PV máximos: ${f.pvMax || 0} → <b>${(+f.pvMax || 0) + (+sn.pv || 0)}</b></p>
         </div></div>`;
@@ -2415,6 +2427,59 @@ function danoEscrito(pre, pd) {
   aviso(`Escribe el total del daño (${textoDano(pd)})`); if (el) el.focus(); return null;
 }
 const golpeEscrito = (pre) => parseInt(($('#' + pre + '-golpe') || {}).value, 10);
+/* ---------- ¿por qué se suma? ----------
+   Al tocar «d20 +5» o «1d8 + 3» sube el panel de las reglas con el desglose. Las armas traen su porqué (a.por);
+   para conjuros, mascotas y ataques anotados a mano se arma aquí. Si algo no cuadra con la ficha, se dice que está anotado así. */
+const APTITUD_MAGICA = [[/^mag/, 'INT'], [/^(clerig|druid|explorador)/, 'SAB'], [/^(bard|bruj|hechicer|paladin)/, 'CAR']];
+function partesMagia(id, n, motivo) {
+  const apt = (APTITUD_MAGICA.find(([re]) => re.test(norm(F(id).clase || ''))) || [])[1];
+  if (apt && modAtr(id, apt) === n) return porAtributo(id, apt, motivo);
+  return { n, que: 'Aptitud mágica', txt: `Sale del ataque de conjuro o la CD que tienes en tu ficha. ${motivo}` };
+}
+function porQueAtaque(id, a, cual) {
+  const total = cual === 'golpe' ? bonoNum(a.bono) || 0 : partesDano(a.dano).mod;
+  if (a.por) return a.por[cual];
+  if (a.mascota) return [{ n: total, que: 'Tu mascota', txt: 'Es el bono de tu mascota, no el tuyo: así está anotado en sus ataques.' }];
+  if (a.conjuro) {
+    if (cual === 'golpe') return [partesMagia(id, total - compDe(id), 'Es la característica con la que lanzas conjuros.'), { n: compDe(id), que: 'Competencia', regla: 'Competencia', txt: 'Siempre eres competente con los ataques de tus conjuros. Este bono crece con tu nivel.' }];
+    const c = (S(id).libro || {})[a.conjuro] || {}; const mg = c.sumaMod ? modMagia(id) : 0; const l = [];
+    if (total - mg) l.push({ n: total - mg, que: 'El conjuro', txt: `${c.nombre} trae ese número en su daño.` });
+    if (c.sumaMod) l.push(partesMagia(id, mg, 'Este conjuro suma al daño la característica con la que lanzas conjuros.'));
+    return l;
+  }
+  // Anotado a mano en la ficha: se dice con qué coincide, sin asegurarlo
+  const comp = cual === 'golpe' ? compDe(id) : 0; const iguales = total ? ['FUE', 'DES'].filter((x) => modAtr(id, x) && modAtr(id, x) + comp === total) : [];
+  return [{ n: total, que: 'Anotado en tu ficha', txt: `Tu ficha trae ${cual === 'golpe' ? 'este ataque' : 'este daño'} con ${conSigno(total)}.${iguales.length ? ` Coincide con tu ${iguales.map((x) => `${NOMBRE_ATRIBUTO[x]} (${conSigno(modAtr(id, x))})`).join(' o tu ')}${comp ? ` más tu competencia (${conSigno(comp)})` : ''}.` : ' Si no sabes de dónde sale, pregúntale a tu DM.'}` }];
+}
+function porQuePV(id) {
+  const rs = F(id).rasgos; const l = [porAtributo(id, 'CON', 'La Constitución suma a los PV de cada nivel.')];
+  if (tieneRasgo(rs, 'Aguante enano')) l.push({ n: 1, que: 'Aguante enano', txt: 'Este rasgo te da 1 PV más en cada nivel.' });
+  if (tieneRasgo(rs, 'Dote: Duro')) l.push({ n: 2, que: 'Dote: Duro', txt: 'Esta dote te da 2 PV más en cada nivel.' });
+  return l;
+}
+const enlacePorQue = (cual, id, txt) => `<button type="button" class="rl por-que num" ${datosRegla('mod', cual, 'pj:' + id)} aria-label="${esc(txt)}. Por qué se suma" title="Toca para ver por qué se suma">${esc(txt)}</button>`;
+// Contenido del panel: cada parte con su número y su porqué, y la suma
+function abrirPorQue(cual, id) {
+  let titulo, dados, partes, notas = [];
+  if (cual === 'pv') {
+    const c = claseDeFicha(F(id)); dados = `d${c ? c.dado : 8}`; partes = porQuePV(id); titulo = 'PV al subir de nivel'; notas = ['Siempre ganas al menos 1 PV.'];
+  } else {
+    const l = ataquesPj(id, true); const sel = ui.borradores['ja-atq'] ?? '0'; const a = sel === 'otro' ? null : l[+sel]; if (!a) return;
+    partes = porQueAtaque(id, a, cual); titulo = a.nombre;
+    if (cual === 'golpe') { dados = 'd20'; notas = ['El dado dice qué tan bien te salió; lo que sumas es lo bueno que eres. Si el total iguala o supera la CA del enemigo, aciertas.']; } else {
+      dados = partesDano(a.dano).dados;
+      if (a.por && a.por.extra) notas.push(`Los dados de ${a.por.extra} son el daño extra de esta arma.`);
+      if (!a.conjuro && !a.mascota) notas.push('Tu competencia solo ayuda a acertar: no se suma al daño.');
+      notas.push('En un crítico tiras el doble de dados, pero el modificador se suma una sola vez.');
+    }
+    notas.push('Aquí no salen las ayudas del momento (una bendición, la Furia…): si tienes una, súmala también.');
+  }
+  const suma = partes.reduce((t, x) => t + x.n, 0);
+  const html = `${partes.length ? `<ul class="pq-lista">${partes.map((x) => `<li><b class="pq-n num">${conSigno(x.n)}</b><div><p class="pq-que">${x.regla ? `<button type="button" class="rl" data-accion="regla" data-t="concepto" data-n="${esc(x.regla)}">${esc(x.que)}</button>` : esc(x.que)}</p><p>${esc(x.txt)}</p></div></li>`).join('')}</ul>
+    <p class="pq-total num">${esc(dados || 'Daño')} ${conSigno(suma)}</p>` : `<p>Este daño no lleva modificador: escribe lo que sumen tus dados${dados ? ` (<b class="num">${esc(dados)}</b>)` : ''}. La mayoría de los conjuros no suma nada al daño.</p>`}
+    ${notas.map((x) => `<p class="rp-nota">${esc(x)}</p>`).join('')}`;
+  abrirRegla({ t: 'mod', n: cual, titulo, etq: cual === 'golpe' ? 'Por qué sumas esto para golpear' : cual === 'dano' ? 'Por qué sumas esto al daño' : 'Por qué sumas esto', html });
+}
 // Formulario de un ataque de criatura: objetivo, total para golpear y total de daño (ya con modificadores)
 function htmlAtaquePnj(k, p, i, a) {
   const pre = `na-${k}-${i}`; const b = ui.borradores;
@@ -2817,9 +2882,9 @@ function htmlCombateJugador(id) {
     ${sel === 'otro' ? `<div style="margin-top:8px"><label class="etq" for="ja-otro">¿Qué usas?</label><input class="campo" style="width:100%" id="ja-otro" data-borrador placeholder="Ej. Rayo de escarcha" value="${val('ja-otro')}"></div>` : ''}
     <div class="form-grid dos" style="margin-top:10px">
       <div><label class="etq" for="ja-golpe">Tirada para golpear (total)</label><input class="campo num" style="width:100%" id="ja-golpe" type="number" inputmode="numeric" placeholder="—" data-borrador value="${val('ja-golpe')}">
-        <p class="ayuda" style="margin:4px 0 0">${multi ? 'Déjala vacía: el enemigo hace una salvación.' : bonoSel != null ? `Con tus dados, suma tú: <b class="num">d20 ${conSigno(bonoSel)}</b>` : 'Con tus dados, escribe el total con tus modificadores ya sumados. Vacía si el enemigo hace una salvación.'}</p></div>
+        <p class="ayuda" style="margin:4px 0 0">${multi ? 'Déjala vacía: el enemigo hace una salvación.' : bonoSel != null ? `Con tus dados, suma tú: ${enlacePorQue('golpe', id, `d20 ${conSigno(bonoSel)}`)}` : 'Con tus dados, escribe el total con tus modificadores ya sumados. Vacía si el enemigo hace una salvación.'}</p></div>
       <div><label class="etq" for="ja-dano">Daño (total)</label><input class="campo num" style="width:100%" id="ja-dano" type="number" min="0" inputmode="numeric" placeholder="—" data-borrador value="${val('ja-dano')}">
-        <p class="ayuda" style="margin:4px 0 0">${danoSel ? `Con tus dados, suma tú: <b class="num">${esc(danoSel)}</b>` : 'Con tus dados, escribe el total ya sumado.'}</p>
+        <p class="ayuda" style="margin:4px 0 0">${danoSel ? `Con tus dados, suma tú: ${enlacePorQue('dano', id, danoSel)}` : 'Con tus dados, escribe el total ya sumado.'}</p>
         <label class="check" style="margin-top:6px"><input type="checkbox" id="ja-crit" data-borrador-check${b['ja-crit'] ? ' checked' : ''}> ¡20 natural! Crítico</label></div>
     </div>
     ${b['ja-detalle'] ? `<p class="tenue num" style="margin:8px 0 0;font-size:14px">${esc(b['ja-detalle'])}</p>` : ''}
@@ -4033,7 +4098,8 @@ const ACCIONES = {
   /* nombres enlazados a las reglas */
   regla(d) {
     // De dónde viene el nombre: da la clase y la raza (para no confundir rasgos iguales) y el texto propio de la ficha
-    const [tipo, id] = String(d.de || '').split(':'); let f = {}; let libro = {};
+    const [tipo, id] = String(d.de || '').split(':'); if (d.t === 'mod') { abrirPorQue(d.n, id); return; }
+    let f = {}; let libro = {};
     if (tipo === 'pj') { f = F(id); libro = S(id).libro || {}; }
     else if (tipo === 'sol') { const s = (E.solicitudes || {})[id] || {}; f = s.ficha || {}; libro = (s.estado || {}).libro || {}; }
     else if (tipo === 'cr' && ui.cr && datosCreador) f = construirPersonaje().ficha;
