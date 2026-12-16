@@ -5,6 +5,17 @@ n = c['nodos']
 start = [i for i, x in enumerate(n) if x[0] == 'h' and x[2] == 'Descripciones de conjuros'][0]
 plain = lambda h: html.unescape(re.sub(r'<[^>]+>', '', h)).replace(' ', ' ').strip()
 ATR = {'fuerza': 'FUE', 'destreza': 'DES', 'constitución': 'CON', 'inteligencia': 'INT', 'sabiduría': 'SAB', 'carisma': 'CAR'}
+AJUSTES = {
+    'Golpe flamígero': {'dano': '10d6', 'tipo': 'fuego y radiante', 'masNivel': '2d6'},  # 5d6 de fuego + 5d6 radiante
+    'Explosión solar': {'dano': '12d6', 'tipo': 'radiante'},
+    'Bola de fuego de explosión retardada': {'dano': '12d6', 'tipo': 'fuego'},
+    'Guardián de la fe': {'dano': '20', 'tipo': 'radiante'},
+    'Muro de hielo': {'masNivel': '2d6'},
+    'Muro de espinas': {'masNivel': '1d8'},
+    'Mano arcana': {'masNivel': '2d8'},  # el puño
+    'Conjurar celestial': {'masNivel': '1d12'},
+    'Regenerar': {'cura': '4d8 + 15'},
+}
 spells = []; cur = None
 def cerrar():
     if cur: spells.append(cur)
@@ -56,13 +67,19 @@ for s in spells:
     md = re.search(r'(\d+d\d+(?:\s*\+\s*\d+)?)(\s*(?:\+|más)\s*tu modificador por aptitud mágica)?\s+de daño(?: de)? (\w+)', texto)
     dano = tipo = ''; sumaMod = False
     if md: dano = re.sub(r'\s+', ' ', md.group(1)); tipo = md.group(3); sumaMod = bool(md.group(2))
+    else: # «una cantidad de daño de fuerza igual a 1d8 más tu modificador por aptitud mágica»
+        md = re.search(r'cantidad de daño (?:de )?(\w+) igual a (\d+d\d+) más tu modificador por aptitud mágica', texto)
+        if md: dano = md.group(2); tipo = md.group(1); sumaMod = True
     cura = ''
     mc = re.search(r'(?:recupera|recuperará|recuperarán|recupere|recuperan)[^.]{0,60}?(\d+d\d+)(\s*(?:\+|más)\s*tu modificador por aptitud mágica)?', tl)
     if mc and not dano: cura = mc.group(1); sumaMod = bool(mc.group(2))
     masNivel = ''
     mm = re.search(r'aumenta en (\d+d\d+) por cada nivel', mejora)
     if mm: masNivel = mm.group(1)
-    mitad = bool(re.search(r'mitad (?:de ese |del |de dicho )?daño', tl))
+    mitad = bool(re.search(r'mitad (?:de ese |del |de dicho |de )?daño', tl))
+    # Lo que la lectura automática no alcanza a ver, revisado a mano contra el texto
+    x = AJUSTES.get(s['nombre'], {})
+    dano = x.get('dano', dano); tipo = x.get('tipo', tipo); cura = x.get('cura', cura); masNivel = x.get('masNivel', masNivel)
     out.append(dict(nombre=s['nombre'], nivel=nivel, escuela=escuela, clases=clases, ritual=ritual, tiempo=tiempo, alcance=alcance, componentes=comp, duracion=dur,
         conc=dur.lower().startswith('concentración'), texto=texto, mejora=mejora, tirada=tirada, salva=salva, dano=dano, tipo=tipo, cura=cura, sumaMod=sumaMod, masNivel=masNivel, mitad=mitad))
 json.dump({'formato': 'mesa-del-dm/conjuros', 'fuente': 'SRD 5.2.1 en español (CC-BY-4.0)', 'conjuros': out}, open(sys.argv[2], 'w'), ensure_ascii=False, separators=(',', ':'))
