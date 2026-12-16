@@ -43,103 +43,76 @@
       "tituloOpciones": ""
     },
     {
-      "nombre": "Astralis",
+      "nombre": "Genasi",
       "tipo": "humanoide",
-      "tamano": "Mediano (entre 1,5 y 1,9 m de altura) o Pequeño (entre 90 cm y 1,2 m de altura), elegido al seleccionar la especie",
+      "tamano": "Mediano (entre 1,2 y 2,1 m de altura) o Pequeño (entre 90 cm y 1,2 m de altura), elegido al seleccionar la especie",
       "velocidad": "9 m",
-      "fuente": "Mesa del DM (especie propia de El Mundo Fracturado)",
-      "descripcion": "Nacidos de la luz de las estrellas que cayó al mundo. Su piel guarda motas de brillo que se encienden en la oscuridad y sus ojos reflejan un cielo nocturno.",
+      "fuente": "Especie oficial de D&D (Monsters of the Multiverse), fuera del SRD; texto propio de la Mesa del DM",
+      "descripcion": "Por sus venas corre la sangre de un genio. El elemento de su linaje se le nota a simple vista: pelo que ondea sin viento, piel con vetas de roca, brasas bajo la piel o gotas que nunca se secan.",
       "rasgos": [
         {
-          "nombre": "Destello estelar",
-          "texto": "Conoces el truco luces danzantes. Cuando alcanzas el nivel 3 de personaje aprendes saeta guía, y en el nivel 5, ver invisibilidad. Siempre tienes esos conjuros preparados. Puedes lanzar cada uno una vez sin gastar un espacio de conjuro y recuperas la capacidad de hacerlo así tras finalizar un descanso largo; también puedes lanzarlos con los espacios de conjuro que tengas del nivel apropiado. La Inteligencia, la Sabiduría o el Carisma es tu aptitud mágica para estos conjuros (elígela al seleccionar la especie)."
-        },
-        {
-          "nombre": "Paso estelar",
-          "texto": "Como acción adicional, te desvaneces en un destello y te teletransportas hasta 9 m a un espacio desocupado que puedas ver, dejando un breve rastro de luz. Puedes usarlo una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo."
-        },
-        {
-          "nombre": "Mente del vacío",
-          "texto": "Tienes resistencia al daño psíquico."
-        },
-        {
-          "nombre": "Brújula celeste",
-          "texto": "Mientras puedas ver el cielo de noche, sabes dónde está el norte y la hora aproximada, y no puedes perderte salvo por medios mágicos."
+          "nombre": "Linaje elemental",
+          "texto": "Desciendes de un genio de uno de los cuatro elementos. Elige un linaje de la tabla “Linajes elementales”: te da una resistencia, un truco y, en los niveles 3 y 5 de personaje, conjuros propios de tu elemento. La Inteligencia, la Sabiduría o el Carisma es tu aptitud mágica para ellos (elígela al seleccionar el linaje)."
         },
         {
           "nombre": "Visión en la oscuridad",
           "texto": "Tienes visión en la oscuridad hasta 18 m."
         }
       ],
-      "recursos": [
-        {
-          "id": "paso-estelar",
-          "nombre": "Paso estelar",
-          "max": 2,
-          "recarga": "largo",
-          "detalle": "Teletransporte de hasta 9 m como acción adicional (usos = bonificador por competencia)"
-        }
-      ],
-      "opciones": [],
-      "tituloOpciones": ""
-    },
-    {
-      "nombre": "Mutado",
-      "tipo": "humanoide",
-      "tamano": "Mediano (entre 1,5 y 2 m de altura) o Pequeño (entre 90 cm y 1,2 m de altura), elegido al seleccionar la especie",
-      "velocidad": "9 m",
-      "fuente": "Mesa del DM (especie propia de El Mundo Fracturado)",
-      "descripcion": "Gente a la que la Fractura cambió por dentro. Cada uno lleva una mutación distinta, y su cuerpo aprendió a sobrevivir a lo que mata a los demás.",
-      "rasgos": [
-        {
-          "nombre": "Mutación",
-          "texto": "Tu cuerpo cambió de una forma concreta. Elige una mutación de la tabla “Mutaciones”: la tienes desde el nivel 1 y no puedes cambiarla."
-        },
-        {
-          "nombre": "Sangre resistente",
-          "texto": "Tienes resistencia al daño de veneno y ventaja en las tiradas de salvación para evitar o poner fin al estado de envenenado."
-        },
-        {
-          "nombre": "Desborde mutante",
-          "texto": "Como acción adicional, dejas que la mutación tome el control por un momento: ganas puntos de golpe temporales iguales a 1d6 + tu nivel de personaje. Puedes usarlo una cantidad de veces igual a tu bonificador por competencia y recuperas todos los usos tras finalizar un descanso largo."
-        },
-        {
-          "nombre": "Visión en la oscuridad",
-          "texto": "Tienes visión en la oscuridad hasta 18 m."
-        }
-      ],
-      "recursos": [
-        {
-          "id": "desborde-mutante",
-          "nombre": "Desborde mutante",
-          "max": 2,
-          "recarga": "largo",
-          "detalle": "Acción adicional: 1d6 + nivel PV temporales (usos = bonificador por competencia)"
-        }
-      ],
+      "recursos": [],
       "opciones": [
         {
-          "nombre": "Garras",
-          "texto": "Tus manos terminan en garras. Tus ataques sin armas hacen 1d6 de daño cortante en vez del normal, y tienes una velocidad trepando igual a tu velocidad."
+          "nombre": "Aire",
+          "velocidad": "10,5 m",
+          "texto": "Tu velocidad es de 10,5 m. Tienes resistencia al daño de relámpago y puedes contener la respiración de forma indefinida mientras no estés incapacitado. Conoces el truco agarre electrizante. En el nivel 3 aprendes caída de pluma y en el nivel 5, levitar, y no necesitas componentes materiales para lanzarlos con este rasgo. Siempre tienes esos conjuros preparados: puedes lanzar cada uno una vez sin gastar un espacio de conjuro (lo recuperas tras finalizar un descanso largo) o con los espacios de conjuro que tengas del nivel apropiado."
         },
         {
-          "nombre": "Piel acorazada",
-          "texto": "Placas duras te cubren el cuerpo. Mientras no lleves armadura, tu clase de armadura base es 13 + tu modificador por Destreza. Puedes usar escudo y seguir teniendo este beneficio."
+          "nombre": "Tierra",
+          "texto": "Cuando te mueves caminando por el suelo, el terreno difícil no te cuesta movimiento adicional. Conoces el truco guarda de cuchillas (blade ward: durante 1 minuto, con concentración, quien te ataque resta 1d4 a su tirada de ataque). Puedes lanzarlo de la forma normal o como acción adicional; de esta última, una cantidad de veces igual a tu bonificador por competencia por descanso largo. En el nivel 5 aprendes pasar sin rastro, sin necesitar componentes materiales. Siempre lo tienes preparado: puedes lanzarlo una vez sin gastar un espacio de conjuro (lo recuperas tras finalizar un descanso largo) o con los espacios de conjuro que tengas del nivel apropiado."
         },
         {
-          "nombre": "Branquias",
-          "texto": "Puedes respirar aire y agua, y tienes una velocidad nadando igual a tu velocidad. Tienes resistencia al daño de frío."
+          "nombre": "Fuego",
+          "texto": "Tienes resistencia al daño de fuego. Conoces el truco crear llama. En el nivel 3 aprendes manos ardientes y en el nivel 5, hoja de fuego, y no necesitas componentes materiales para lanzarlos con este rasgo. Siempre tienes esos conjuros preparados: puedes lanzar cada uno una vez sin gastar un espacio de conjuro (lo recuperas tras finalizar un descanso largo) o con los espacios de conjuro que tengas del nivel apropiado."
         },
         {
-          "nombre": "Ojos de más",
-          "texto": "Tienes ojos adicionales que se mueven por su cuenta. Tienes competencia en la habilidad de Percepción y el alcance de tu visión en la oscuridad aumenta a 36 m."
-        },
-        {
-          "nombre": "Membranas",
-          "texto": "Pliegues de piel te unen brazos y costados. No sufres daño por caída si no tienes el estado de incapacitado, y por cada 1,5 m que caes puedes desplazarte hasta 1,5 m en horizontal."
+          "nombre": "Agua",
+          "texto": "Tienes resistencia al daño de ácido, puedes respirar aire y agua, y tienes una velocidad nadando igual a tu velocidad. Conoces el truco salpicadura ácida. En el nivel 3 aprendes crear o destruir agua y en el nivel 5, caminar sobre el agua, y no necesitas componentes materiales para lanzarlos con este rasgo. Siempre tienes esos conjuros preparados: puedes lanzar cada uno una vez sin gastar un espacio de conjuro (lo recuperas tras finalizar un descanso largo) o con los espacios de conjuro que tengas del nivel apropiado."
         }
       ],
-      "tituloOpciones": "Mutaciones"
+      "tituloOpciones": "Linajes elementales"
+    },
+    {
+      "nombre": "Tabaxi",
+      "tipo": "humanoide",
+      "tamano": "Mediano (entre 1,2 y 2,1 m de altura) o Pequeño (entre 90 cm y 1,2 m de altura), elegido al seleccionar la especie",
+      "velocidad": "9 m",
+      "fuente": "Especie oficial de D&D (Monsters of the Multiverse), fuera del SRD; texto propio de la Mesa del DM",
+      "descripcion": "Felinos de pelaje moteado o rayado y curiosidad sin remedio. Viajan coleccionando historias, secretos y objetos raros, y pierden el interés en cuanto el misterio se resuelve.",
+      "habilidades": [
+        "Percepción",
+        "Sigilo"
+      ],
+      "rasgos": [
+        {
+          "nombre": "Agilidad felina",
+          "texto": "Cuando te mueves en tu turno durante un combate, puedes duplicar tu velocidad hasta el final de ese turno. No puedes volver a usar este rasgo hasta que pases un turno entero sin moverte."
+        },
+        {
+          "nombre": "Garras de gato",
+          "texto": "Tienes una velocidad trepando igual a tu velocidad. Además, puedes usar las garras en tus ataques sin armas: si aciertas, hacen 1d6 + tu modificador por Fuerza de daño cortante en vez del daño normal."
+        },
+        {
+          "nombre": "Talento felino",
+          "texto": "Tienes competencia en las habilidades de Percepción y Sigilo."
+        },
+        {
+          "nombre": "Visión en la oscuridad",
+          "texto": "Tienes visión en la oscuridad hasta 18 m."
+        }
+      ],
+      "recursos": [],
+      "opciones": [],
+      "tituloOpciones": ""
     }
   ]
 }

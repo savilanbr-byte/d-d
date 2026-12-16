@@ -137,6 +137,11 @@ _extra = os.path.join(os.path.dirname(sys.argv[2]), 'especies-extra.json')
 if os.path.exists(_extra):
     especies += json.load(open(_extra))['especies']
     especies.sort(key=lambda e: e['nombre'])
+# Trasfondos oficiales fuera del SRD (texto propio de la mesa)
+_extra_t = os.path.join(os.path.dirname(sys.argv[2]), 'trasfondos-extra.json')
+if os.path.exists(_extra_t):
+    trasfondos += json.load(open(_extra_t))['trasfondos']
+    trasfondos.sort(key=lambda t: t['nombre'])
 json.dump({'formato': 'mesa-del-dm/creador', 'fuente': 'SRD 5.2.1 en español (CC-BY-4.0)', 'clases': clases, 'especies': especies, 'trasfondos': trasfondos, 'dotes': dotes},
           open(sys.argv[2], 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(clases), 'clases', len(especies), 'especies', len(trasfondos), 'trasfondos', file=sys.stderr)

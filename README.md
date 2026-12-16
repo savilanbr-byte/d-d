@@ -87,7 +87,7 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 ## Creador de personajes
 
 - **Paso a paso:** Especie → Clase → Trasfondo → Atributos → Habilidades → Equipo → Conjuros (si es lanzador) → Apariencia → Identidad → Tu pasado → Resumen. Cada opción es una tarjeta con su emblema y lo que aporta; no deja avanzar si falta algo.
-- **Datos del SRD 5.2.1:** 9 especies (con su linaje o legado), 12 clases (nivel 1), 4 trasfondos, en `reglas/creador.json` (se genera con `python3 herramientas/extraer_creador.py reglas/reglas-jugador.json reglas/creador.json`).
+- **Opciones:** 12 especies (las 9 del SRD 5.2.1 con su linaje o legado, más Aasimar, Genasi y Tabaxi), 12 clases (nivel 1) y 16 trasfondos (4 del SRD y los otros 12 del Player's Handbook 2024). Lo que no está en el SRD se edita en `reglas/especies-extra.json` y `reglas/trasfondos-extra.json`, con texto propio. Todo queda en `reglas/creador.json` (se genera con `python3 herramientas/extraer_creador.py reglas/reglas-jugador.json reglas/creador.json`).
 - **Atributos por compra de puntos:** 27 puntos, de 8 a 15 (costes del SRD), con el reparto sugerido por clase y los bonos del trasfondo (+2/+1 o +1/+1/+1).
 - **Al final la app calcula** PV, CA, iniciativa, salvaciones, habilidades, CD y ataque de conjuro, espacios, recursos de nivel 1, rasgos; el equipo inicial entra al inventario (armas y armaduras equipadas) y los conjuros elegidos al libro.
 - **Apariencia:** arma una descripción para pegar en ChatGPT y generar el retrato, que luego se sube.
@@ -285,7 +285,8 @@ En **DM → Banco PNJ → Importar** se carga un archivo `.json` con este format
 | `js/datos.js` | Listas fijas y la campaña vacía |
 | `js/sync.js` | Sincronización en vivo (Firebase) o de demostración, lista de campañas y crear campaña |
 | `js/app.js` | Vistas, creador de personajes y panel del DM |
-| `reglas/creador.json` | Clases, especies y trasfondos del SRD para el creador de personajes |
+| `reglas/creador.json` | Clases, especies y trasfondos para el creador de personajes (SRD + extras) |
+| `reglas/especies-extra.json`, `reglas/trasfondos-extra.json` | Especies y trasfondos oficiales que no están en el SRD |
 | `herramientas/extraer_creador.py` | Genera `reglas/creador.json` |
 | `reglas/conjuros.json` | Los 339 conjuros del SRD 5.2.1 para el libro de conjuros (se carga solo al dar conjuros) |
 | `reglas/monstruos-srd.json`, `herramientas/extraer_monstruos.py` | Los 330 monstruos y animales del SRD 5.2.1 listos para importar al Banco PNJ, y el script que los saca |
