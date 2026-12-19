@@ -1163,3 +1163,9 @@ body.rp-abierto { overflow: hidden; }
 @keyframes rp-aclara { from { opacity: 0; } }
 @media (min-width: 900px) { .rp { align-items: center; } .rp-caja { border-bottom: 1px solid var(--linea); border-radius: 16px; max-height: 78vh; } .rp-asa { display: none; } .rp-cab { padding-top: 14px; } }
 @media (prefers-reduced-motion: reduce) { .rp.entra .rp-caja, .rp.entra .rp-fondo { animation: none; } .rp-caja { transition: none; } }
+
+/* Biblioteca: grupo (arco) de cada imagen; banco de PNJ: filtro por VD y encuentro rápido */
+.biblio-grupo.campo.campo-peq { margin: 0; max-width: 100%; width: 100%; }
+.pl-vd { margin: 0 0 10px; }
+.pl-encuentro { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: var(--losa-3); border: 1px solid var(--linea-suave); }
+.pl-encuentro > summary { cursor: pointer; font-size: 15px; color: var(--oro-claro); }

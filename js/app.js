@@ -1,11 +1,11 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261216c';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261216c';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261216c';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261216c';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261216c';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261216c';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261216c';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261216c';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261219a';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261219a';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261219a';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261219a';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261219a';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261219a';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261219a';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261219a';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -126,6 +126,8 @@ const porOrden = (obj, campo = (x) => x.orden) => Object.entries(obj || {}).sort
 // Grupos de la Historia (arcos, capítulos…): grupos/<id> = { nombre, orden }; cada entrada guarda grupo: <id>
 const listaGrupos = () => porOrden(E.grupos).filter(([, g]) => g && g.nombre);
 const grupoDe = (x) => (x && x.grupo && (E.grupos || {})[x.grupo] && E.grupos[x.grupo].nombre ? x.grupo : '');
+// Reparte [k, imagen] por grupo, en el orden de los grupos; «Sin grupo» al final. Devuelve [[gid, nombre, lista]] sin grupos vacíos.
+const imgsPorGrupo = (lista) => [...listaGrupos(), ['', { nombre: 'Sin grupo' }]].map(([gid, g]) => [gid, g.nombre, lista.filter(([, i]) => grupoDe(i) === gid)]).filter(([, , l]) => l.length);
 const plegados = new Set(JSON.parse(ls.get('mesa-plegados') || '[]'));
 const abiertoAttr = (clave) => (plegados.has(clave) ? '' : ' open');
 const listaPj = () => porOrden(E.personajes, (p) => (p.ficha || {}).orden).filter(([, p]) => p.ficha);
@@ -160,11 +162,13 @@ const objBancoDe = (k) => (k ? (esGlobal(k) ? (G.objetos || {})[k] : (E.bancoObj
 const listaObjBanco = () => porOrden({ ...(E.bancoObjetos || {}), ...(G.objetos || {}) }).filter(([, o]) => o && o.nombre);
 const escribirObjBanco = (k, v) => (esGlobal(k) ? syncG.escribir({ [`objetos/${k}`]: v }) : sync.escribir({ [`bancoObjetos/${k}`]: v }));
 const marcaGlobal = (k) => (esGlobal(k) ? ' <span class="chip chip-global" title="Genérico: está en todas las campañas">🌐 Genérico</span>' : '');
+// Al reemplazar una imagen entera, conserva el grupo (arco) que ya tenía
+const conGrupoImg = (id, obj) => { const g = (imgs()[id] || {}).grupo; return g ? { ...obj, grupo: g } : obj; };
 // Imagen de una plantilla genérica (data URL) → imagen de esta campaña, una sola vez por plantilla
 function imgParaCampana(img, k, nombre, u) {
   if (!img || !/^data:image\//.test(img)) return img || '';
   const id = 'gi' + claveSegura(k).replace(/[^a-zA-Z0-9_-]/g, '');
-  if (!imgs()[id] || imgs()[id].src !== img) u[`imagenes/${id}`] = { nombre: `Retrato de ${nombre}`, tipo: 'retrato', src: img, visible: false };
+  if (!imgs()[id] || imgs()[id].src !== img) u[`imagenes/${id}`] = conGrupoImg(id, { nombre: `Retrato de ${nombre}`, tipo: 'retrato', src: img, visible: false });
   return id;
 }
 const pvPr = (p) => Math.max(0, (+p.pvMax || 0) - (+p.dano || 0));
@@ -1043,7 +1047,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261216c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261219a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1145,7 +1149,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261216c').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261219a').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -2240,6 +2244,14 @@ function htmlDiario() {
   </section>`;
 }
 
+// Galería de los jugadores: si hay imágenes en grupos (arcos), se reparten igual que la Historia; las demás van en «Otros»
+function htmlGaleria(lista) {
+  const fig = ([, i]) => `<figure><img src="${i.src}" alt="${esc(i.nombre)}" data-accion="ver-imagen" data-src="${esc(i.src)}" loading="lazy"><figcaption>${esc(i.nombre)}</figcaption></figure>`;
+  const porGrupo = imgsPorGrupo(lista);
+  if (!porGrupo.some(([gid]) => gid)) return `<div class="galeria">${lista.map(fig).join('')}</div>`;
+  return porGrupo.map(([gid, n, l]) => `<p class="sub hg-sub">${esc(gid ? n : 'Otros')}</p><div class="galeria">${l.map(fig).join('')}</div>`).join('');
+}
+
 function vistaHistoria() {
   const e = E.escena || {};
   const pistas = porOrden(E.pistas, (p) => p.ts || 0).map(([, p]) => p);
@@ -2259,7 +2271,7 @@ function vistaHistoria() {
     ? [...grupos, ['', { nombre: 'Otros' }]].map(([gid, g]) => [`hg-${gid || 'otros'}`, esc(g.nombre), bloques(enGrupo(gid)).map(([, t, h]) => `<p class="sub hg-sub">${t}</p>${h}`).join(''), `h:${gid || 'otros'}`]).filter((x) => x[2])
     : bloques(visibles);
   secciones.push(...[
-    ['h-galeria', 'Galería', galeria.length && `<div class="galeria">${galeria.map(([, i]) => `<figure><img src="${i.src}" alt="${esc(i.nombre)}" data-accion="ver-imagen" data-src="${esc(i.src)}" loading="lazy"><figcaption>${esc(i.nombre)}</figcaption></figure>`).join('')}</div>`],
+    ['h-galeria', 'Galería', galeria.length && htmlGaleria(galeria)],
   ].filter((x) => x[2]));
   return `${secciones.length ? `<nav class="indice" aria-label="Secciones de la historia">${[['h-escena', 'Dónde estamos'], ...secciones.map(([id, t]) => [id, t]), ['h-diario', esDM() ? 'Diarios' : 'Mi diario']].map(([id, t]) => `<button type="button" class="chip" data-accion="ir-seccion" data-id="${id}">${t}</button>`).join('')}</nav>` : ''}
   <div class="historia">
@@ -2291,7 +2303,13 @@ function botonConfirmar(clave, etiqueta, accion, datos, clase = 'btn') {
   return `<button type="button" class="${clase}" data-accion="pedir" data-que="${esc(clave)}">${esc(etiqueta)}</button>`;
 }
 const val = (id, def) => esc(ui.borradores[id] ?? def ?? '');
-const opcionesImg = (sel, filtro = (i) => i.tipo !== 'mapa', vacio = 'Sin imagen') => `<option value="">${vacio}</option>${Object.entries(imgs()).filter(([, i]) => filtro(i)).map(([k, i]) => `<option value="${esc(k)}"${sel === k ? ' selected' : ''}>${esc(i.nombre)} (${TIPOS_IMG[i.tipo]})</option>`).join('')}`;
+const opcionesImg = (sel, filtro = (i) => i.tipo !== 'mapa', vacio = 'Sin imagen') => {
+  const lista = Object.entries(imgs()).filter(([, i]) => filtro(i));
+  const opt = ([k, i]) => `<option value="${esc(k)}"${sel === k ? ' selected' : ''}>${esc(i.nombre)} (${TIPOS_IMG[i.tipo]})</option>`;
+  const porGrupo = imgsPorGrupo(lista);
+  const conGrupos = porGrupo.some(([gid]) => gid);
+  return `<option value="">${vacio}</option>${conGrupos ? porGrupo.map(([, n, l]) => `<optgroup label="${esc(n)}">${l.map(opt).join('')}</optgroup>`).join('') : lista.map(opt).join('')}`;
+};
 
 /* ---------- Sesión 0: el mundo entre todos (DM) ---------- */
 // Seis preguntas que el grupo responde en voz alta; las respuestas pasan a la Historia ya reveladas (grupo «Sesión 0»).
@@ -3065,7 +3083,7 @@ function htmlCombateJugador(id) {
 
 /* ---------- Banco de PNJ ---------- */
 // Borradores del banco que se conservan al limpiar el formulario
-const PL_PERSISTE = ['pl-ambito', 'pl-foto', 'pl-buscar', 'pl-opt-oculto', 'pl-opt-tirarpv', 'pl-opt-combate', 'pl-rapido', 'pl-rapido-cant'];
+const PL_PERSISTE = ['pl-ambito', 'pl-foto', 'pl-buscar', 'pl-opt-oculto', 'pl-opt-tirarpv', 'pl-opt-combate', 'pl-rapido', 'pl-rapido-cant', 'pl-vd-min', 'pl-vd-max', 'pl-dif', 'pl-enc-n', 'pl-enc-niv'];
 const CAMPOS_PL = ['nombre', 'grupo', 'tipo', 'img', 'vd', 'desc', 'ca', 'caNota', 'pv', 'dadosPv', 'velocidad', 'ini', 'notas'];
 const LISTAS_PL = {
   otros: { etq: 'Salvaciones, habilidades, sentidos, idiomas, resistencias…', ayuda: 'Uno por línea', ej: 'Habilidades: Sigilo +6\nSentidos: Visión en la oscuridad 18 m; Percepción pasiva 9\nIdiomas: Común, Goblin' },
@@ -3073,6 +3091,60 @@ const LISTAS_PL = {
   rasgos: { etq: 'Rasgos', ayuda: 'Uno por línea: Nombre: descripción', ej: 'Escapada ágil: Puede Destrabarse o Esconderse como acción adicional.' },
   acciones: { etq: 'Otras acciones y reacciones', ayuda: 'Una por línea: Nombre: descripción', ej: 'Multiataque: Hace dos ataques con la cimitarra.' },
 };
+// Valor de desafío: «1/4», «2», «1/2 (100 PX)» → número (null si la plantilla no tiene)
+const vdNum = (t) => { const m = String((t && t.vd) ?? '').trim().match(/^(\d+)(?:\s*\/\s*(\d+))?/); return m ? (m[2] ? +m[1] / +m[2] : +m[1]) : null; };
+const textoVd = (v) => ({ 0.125: '1/8', 0.25: '1/4', 0.5: '1/2' })[v] || String(v);
+// PX por VD y presupuesto de PX por personaje [baja, moderada, alta] según el nivel (SRD 5.2.1, «Dificultad de los encuentros de combate»)
+const VD_PX = { 0: 10, 0.125: 25, 0.25: 50, 0.5: 100, 1: 200, 2: 450, 3: 700, 4: 1100, 5: 1800, 6: 2300, 7: 2900, 8: 3900, 9: 5000, 10: 5900, 11: 7200, 12: 8400, 13: 10000, 14: 11500, 15: 13000, 16: 15000, 17: 18000, 18: 20000, 19: 22000, 20: 25000, 21: 33000, 22: 41000, 23: 50000, 24: 62000, 25: 75000, 26: 90000, 27: 105000, 28: 120000, 29: 135000, 30: 155000 };
+const PRESUPUESTO_PX = [null, [50, 75, 100], [100, 150, 200], [150, 225, 400], [250, 375, 500], [500, 750, 1100], [600, 1000, 1400], [750, 1300, 1700], [1000, 1700, 2100], [1300, 2000, 2600], [1600, 2300, 3100], [1900, 2900, 4100], [2200, 3700, 4700], [2600, 4200, 5400], [2900, 4900, 6200], [3300, 5400, 7800], [3800, 6100, 9800], [4500, 7200, 11700], [5000, 8700, 14200], [5500, 10700, 17200], [6400, 13200, 22000]];
+const DIFICULTADES = [['baja', 'Baja'], ['moderada', 'Moderada'], ['alta', 'Alta']];
+const fmtPx = (n) => n.toLocaleString('es');
+// Filtro por VD del banco: { min, max } (null = sin límite); activo si alguno está puesto
+const filtroVd = () => { const b = ui.borradores; const n = (x) => (x === '' || x == null ? null : +x); return { min: n(b['pl-vd-min']), max: n(b['pl-vd-max']) }; };
+const enRangoVd = (t, f) => { const v = vdNum(t); return v != null && (f.min == null || v >= f.min) && (f.max == null || v <= f.max); };
+// Grupo de jugadores para el presupuesto: los personajes de la campaña (o lo que el DM escriba)
+function grupoEncuentro() {
+  const pjs = listaPj(); const b = ui.borradores;
+  const nivelMedio = pjs.length ? Math.round(pjs.reduce((s, [, p]) => s + nivelDe(p.ficha), 0) / pjs.length) : 1;
+  const n = Math.max(1, Math.min(12, Math.round(+b['pl-enc-n'] || pjs.length || 4)));
+  const nivel = Math.max(1, Math.min(20, Math.round(+b['pl-enc-niv'] || nivelMedio)));
+  const dif = DIFICULTADES.some(([k]) => k === b['pl-dif']) ? b['pl-dif'] : 'moderada';
+  const porPj = PRESUPUESTO_PX[nivel][DIFICULTADES.findIndex(([k]) => k === dif)];
+  return { n, nivel, dif, porPj, total: porPj * n, pjs: pjs.length, nivelMedio };
+}
+// Filtro por VD + ayuda para armar un encuentro con el presupuesto de PX del grupo
+function htmlFiltroVd(lista) {
+  const b = ui.borradores; const f = filtroVd();
+  const vds = [...new Set(lista.map(([, t]) => vdNum(t)).filter((v) => v != null))].sort((x, y) => x - y);
+  if (!vds.length) return '<p class="tenue" style="margin:0 0 10px;font-size:14px">Ninguna plantilla de este filtro tiene valor de desafío (VD). Escríbelo en su formulario para poder filtrar por VD.</p>';
+  const opts = (sel) => `<option value="">cualquiera</option>${vds.map((v) => `<option value="${v}"${sel === v ? ' selected' : ''}>${textoVd(v)}</option>`).join('')}`;
+  const g = grupoEncuentro();
+  const vdMax = Math.max(...Object.keys(VD_PX).map(Number).filter((v) => VD_PX[v] <= g.total)); // la criatura más fuerte que cabe sola
+  const posibles = vds.filter((v) => v <= vdMax && VD_PX[v] != null);
+  // Ejemplos: cuántas criaturas de un mismo VD caben en el presupuesto (de la más fuerte a la más débil, hasta 12)
+  const ejemplos = [...posibles].reverse().map((v) => [v, Math.min(12, Math.floor(g.total / VD_PX[v]))]).filter(([, c], i, a) => c >= 1 && (i === 0 || c !== a[i - 1][1])).slice(0, 4);
+  const activo = f.min != null || f.max != null;
+  return `<div class="pl-vd">
+    <div class="fila" style="gap:6px;align-items:center">
+      <span class="etq" style="margin:0">VD</span>
+      <label class="sr" for="pl-vd-min">VD desde</label><select class="campo campo-peq" id="pl-vd-min" data-borrador data-cambio="redibujar" style="margin:0">${opts(f.min)}</select>
+      <span class="tenue">a</span>
+      <label class="sr" for="pl-vd-max">VD hasta</label><select class="campo campo-peq" id="pl-vd-max" data-borrador data-cambio="redibujar" style="margin:0">${opts(f.max)}</select>
+      ${activo ? '<button type="button" class="btn btn-peq" data-accion="pl-vd-quitar">Quitar filtro</button>' : ''}
+    </div>
+    <details class="pl-encuentro" data-abrir="pl-enc"${ui.abiertos.has('pl-enc') ? ' open' : ''}><summary>Encuentro rápido: ¿qué VD le sirve al grupo?</summary>
+      <div class="fila" style="gap:8px;margin-top:8px;align-items:center">
+        <label class="mini-campo"><span>Personajes</span><input class="campo num campo-cant" id="pl-enc-n" type="number" min="1" max="12" inputmode="numeric" data-borrador data-cambio="redibujar" value="${g.n}"></label>
+        <label class="mini-campo"><span>Nivel</span><input class="campo num campo-cant" id="pl-enc-niv" type="number" min="1" max="20" inputmode="numeric" data-borrador data-cambio="redibujar" value="${g.nivel}"></label>
+        <div class="seg seg-peq" role="group" aria-label="Dificultad" style="margin:0">${DIFICULTADES.map(([k, t]) => `<button type="button" aria-pressed="${g.dif === k}" data-accion="pl-dif" data-d="${k}">${t}</button>`).join('')}</div>
+      </div>
+      <p style="margin:8px 0 4px;font-size:15px">Presupuesto: <b class="num">${fmtPx(g.total)} PX</b> <span class="tenue">(${fmtPx(g.porPj)} × ${g.n})</span>. Una criatura sola puede ser de hasta <b>VD ${textoVd(vdMax)}</b>; si son varias, suma sus PX sin pasarte.</p>
+      ${ejemplos.length ? `<p class="tenue" style="margin:0 0 6px;font-size:14px">Con lo que hay en el banco: ${ejemplos.map(([v, c]) => `${c} de VD ${textoVd(v)} (${fmtPx(c * VD_PX[v])} PX)`).join(' · ')}.</p>` : ''}
+      ${g.pjs && (!b['pl-enc-n'] && !b['pl-enc-niv']) ? `<p class="tenue" style="margin:0 0 6px;font-size:13px">Tomado de los ${g.pjs} personajes de la campaña (nivel medio ${g.nivelMedio}).</p>` : ''}
+      ${posibles.length ? `<div class="fila"><button type="button" class="btn btn-peq btn-oro" data-accion="pl-vd-grupo" data-max="${posibles[posibles.length - 1]}">Mostrar las de VD ${textoVd(posibles[posibles.length - 1])} o menos</button></div>` : '<p class="tenue" style="margin:0;font-size:14px">En este filtro no hay plantillas que quepan en ese presupuesto.</p>'}
+    </details>
+  </div>`;
+}
 const gruposBanco = () => [...new Set(listaBanco().map(([, t]) => (t.grupo || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 const lineaStats = (t) => [t.ca !== '' && t.ca != null ? `CA ${t.ca}` : '', +t.pv > 0 ? `PV ${t.pv}${t.dadosPv ? ` (${t.dadosPv})` : ''}` : t.dadosPv ? `PV ${t.dadosPv}` : '', t.ini ? `Ini ${t.ini}` : '', t.vd ? `VD ${t.vd}` : ''].filter(Boolean).join(' · ');
 const avatarPl = (t, clase = 'pl-avatar') => (srcDe(t.img) ? `<img class="${clase}" src="${srcDe(t.img)}" alt="">` : `<span class="${clase} avatar-ini ${esc(t.tipo || 'enemigo')}" aria-hidden="true">${esc((t.nombre || '?').slice(0, 2).replace(/^./, (c) => c.toUpperCase()))}</span>`);
@@ -3207,7 +3279,7 @@ function ponerFotoPl(k, src, revisar) {
   const t = plDe(k); if (!t) return;
   const u = {};
   let img = src;
-  if (!esGlobal(k)) { img = 'rp' + k; u[`imagenes/${img}`] = { nombre: `Retrato de ${t.nombre}`, tipo: 'retrato', src, visible: false }; }
+  if (!esGlobal(k)) { img = 'rp' + k; u[`imagenes/${img}`] = conGrupoImg(img, { nombre: `Retrato de ${t.nombre}`, tipo: 'retrato', src, visible: false }); }
   // Lo que ya está en escena desde esta plantilla también cambia de foto
   const enEscena = Object.entries(E.presencias || {}).filter(([, p]) => p && p.plantilla === k);
   if (enEscena.length) { const id = esGlobal(k) ? imgParaCampana(src, k, t.nombre, u) : img; for (const [pk] of enEscena) u[`presencias/${pk}/img`] = id; }
@@ -3243,12 +3315,14 @@ function dmBanco() {
   const enAmbito = filtroAmbito('pl', total);
   const todos = foto === 'sin' ? enAmbito.filter(sinFoto) : foto === 'revisar' ? enAmbito.filter(revisar) : enAmbito;
   const aGlobal = ui.borradores['pl-ambito'] === 'global';
-  const lista = q ? todos.filter(([, t]) => norm(`${t.nombre} ${t.grupo || ''} ${t.desc || ''}`).includes(q)) : todos;
+  const fvd = filtroVd(); const conVd = fvd.min != null || fvd.max != null;
+  const lista = (q ? todos.filter(([, t]) => norm(`${t.nombre} ${t.grupo || ''} ${t.desc || ''}`).includes(q)) : todos).filter(([, t]) => !conVd || enRangoVd(t, fvd));
   const grupos = new Map();
   for (const [k, t] of lista) { const g = (t.grupo || '').trim(); if (!grupos.has(g)) grupos.set(g, []); grupos.get(g).push([k, t]); }
+  if (conVd) for (const l of grupos.values()) l.sort(([, a], [, b]) => vdNum(a) - vdNum(b) || a.nombre.localeCompare(b.nombre, 'es')); // con filtro de VD, de menor a mayor
   const orden = [...grupos.keys()].sort((a, b) => (!a) - (!b) || a.localeCompare(b, 'es'));
   const item = ([k, t]) => `<li class="pl-item${t.fotoRevisar && srcDe(t.img) ? ' por-revisar' : ''}">
-    <div class="pl-cab"><span class="pl-foto-caja">${avatarPl(t, foto === 'revisar' || t.fotoRevisar ? 'pl-avatar pl-avatar-grande' : 'pl-avatar')}${t.fotoRevisar && srcDe(t.img) ? '<span class="chip chip-revisar">Por revisar</span>' : ''}</span><div style="min-width:0;flex:1"><div class="pl-nombre">${esc(t.nombre)} <span class="tenue">· ${esc(TIPOS_PRESENCIA[t.tipo] || 'Enemigo')}</span>${marcaGlobal(k)}</div>${t.desc ? `<div class="pl-desc">${esc(t.desc)}</div>` : ''}${lineaStats(t) ? `<div class="pl-desc num">${esc(lineaStats(t))}</div>` : ''}</div></div>
+    <div class="pl-cab"><span class="pl-foto-caja">${avatarPl(t, foto === 'revisar' || t.fotoRevisar ? 'pl-avatar pl-avatar-grande' : 'pl-avatar')}${t.fotoRevisar && srcDe(t.img) ? '<span class="chip chip-revisar">Por revisar</span>' : ''}</span><div style="min-width:0;flex:1"><div class="pl-nombre">${esc(t.nombre)} <span class="tenue">· ${esc(TIPOS_PRESENCIA[t.tipo] || 'Enemigo')}</span>${marcaGlobal(k)}</div>${t.desc ? `<div class="pl-desc">${esc(t.desc)}</div>` : ''}${lineaStats(t) ? `<div class="pl-desc num">${esc(lineaStats(t))}${VD_PX[vdNum(t)] != null ? ` · ${fmtPx(VD_PX[vdNum(t)])} PX` : ''}</div>` : ''}</div></div>
     <div class="fila pl-acc">
       <span class="fila" style="gap:6px;flex:none"><label class="sr" for="pl-cant-${esc(k)}">Cuántos</label><input class="campo num campo-cant" id="pl-cant-${esc(k)}" type="number" min="1" max="20" inputmode="numeric" data-borrador value="${val('pl-cant-' + k, '1')}"><button type="button" class="btn btn-peq btn-oro" data-accion="pl-escena" data-id="${esc(k)}">A escena</button></span>
       ${t.fotoRevisar && srcDe(t.img) ? `<button type="button" class="btn btn-peq btn-oro" data-accion="pl-foto-ok" data-id="${esc(k)}" title="La foto está bien">✓ Foto bien</button>` : ''}
@@ -3263,12 +3337,12 @@ function dmBanco() {
   </li>`;
   const cuerpo = !todos.length && foto !== 'todas' && enAmbito.length ? `<div class="vacio" style="margin-top:12px">${foto === 'sin' ? 'Todas las plantillas de este filtro tienen foto.' : 'No hay fotos por revisar.'}</div>`
     : !todos.length ? `<div class="vacio" style="margin-top:12px">${!total.length ? 'El banco está vacío. Crea tu primera plantilla con el formulario o importa un archivo.' : aGlobal ? 'Todavía no hay plantillas genéricas. Las genéricas están en todas tus campañas y no se borran con la campaña: créalas eligiendo «Genérico» en el formulario o con «Hacer genérica».' : 'No hay plantillas en este filtro.'}</div>`
-    : !lista.length ? '<p class="tenue" style="margin:12px 0 0">Ninguna plantilla coincide con la búsqueda.</p>'
+    : !lista.length ? `<p class="tenue" style="margin:12px 0 0">${conVd ? 'Ninguna plantilla de ese VD coincide. Prueba con otro rango o quita el filtro.' : 'Ninguna plantilla coincide con la búsqueda.'}</p>`
     : orden.map((g) => {
       const clave = `p:${g || 'sin'}`; const l = grupos.get(g);
       const ul = `<ul class="pl-lista">${l.map(item).join('')}</ul>`;
       if (orden.length === 1 && !g) return ul;
-      return `<details class="grupo-bib" data-plegar="${esc(clave)}"${q ? ' open' : abiertoAttr(clave)}><summary><span class="grupo-nombre">${esc(g || 'Sin grupo')} <span class="tenue">(${l.length})</span></span></summary>${ul}</details>`;
+      return `<details class="grupo-bib" data-plegar="${esc(clave)}"${q || (conVd && orden.length <= 3) ? ' open' : abiertoAttr(clave)}><summary><span class="grupo-nombre">${esc(g || 'Sin grupo')} <span class="tenue">(${l.length})</span></span></summary>${ul}</details>`;
     }).join('');
   return `<div class="narrador">
     <div class="columna">
@@ -3283,7 +3357,9 @@ function dmBanco() {
           <label class="btn btn-peq" for="imp-banco">Importar${aGlobal ? ' a genéricos' : ''}</label><input type="file" id="imp-banco" class="sr" accept=".json,application/json" data-cambio="importar-banco">
           ${todos.length ? '<button type="button" class="btn btn-peq" data-accion="exportar-banco">Exportar</button>' : ''}
         </div>
+        ${total.length ? htmlFiltroVd(todos) : ''}
         ${total.length ? `<label class="sr" for="pl-buscar">Buscar en el banco</label><input class="campo" style="width:100%" id="pl-buscar" type="search" placeholder="Buscar por nombre, grupo o tipo" data-borrador data-filtro value="${val('pl-buscar')}">${opcionesEscena()}` : ''}
+        ${conVd && lista.length ? `<p class="tenue" style="margin:10px 0 0;font-size:14px">${lista.length} ${lista.length === 1 ? 'plantilla' : 'plantillas'} de VD ${fvd.min != null ? textoVd(fvd.min) : '0'}${fvd.max != null && fvd.max !== fvd.min ? ` a ${textoVd(fvd.max)}` : fvd.max == null ? ' o más' : ''}</p>` : ''}
         ${cuerpo}
       </section>
     </div>
@@ -3441,6 +3517,51 @@ function htmlGruposBiblioteca(enc) {
   }).join('');
 }
 
+// DM → Biblioteca → Imágenes: por grupo (los mismos de la Historia) y, dentro, por tipo
+function htmlImagenesBiblioteca(ilu) {
+  const todas = Object.entries(imgs());
+  const grupos = listaGrupos();
+  const item = ([k, i]) => { const t = i.tipo; return `<div class="biblio-item${i.visible || t === 'mapa' ? '' : ' oculta'}">
+    <img src="${i.src}" alt="" data-accion="ver-imagen" data-src="${esc(i.src)}" loading="lazy">
+    <div class="biblio-nombre">${esc(i.nombre)}${t !== 'mapa' ? (i.visible ? ' <span class="chip resuelto">Revelada</span>' : ' <span class="tenue">(sin revelar)</span>') : ''}</div>
+    ${grupos.length ? `<label class="sr" for="ig-${esc(k)}">Grupo de ${esc(i.nombre)}</label><select class="campo campo-peq biblio-grupo" id="ig-${esc(k)}" data-cambio="img-grupo" data-id="${esc(k)}">${opcionesGrupo(grupoDe(i))}</select>` : ''}
+    <div class="biblio-acc">
+      ${t === 'mapa' && i.generado ? `<button type="button" class="btn btn-peq" data-accion="gen-abrir" data-k="${esc(k)}">Abrir en el generador</button>` : ''}
+      ${t === 'mapa' ? `<button type="button" class="btn btn-peq" data-accion="mapa" data-k="${esc(k)}">Usar en la mesa</button>`
+        : ilu === k ? '<button type="button" class="btn btn-peq btn-oro" data-accion="mostrar" data-id="">Quitar de la mesa</button>'
+        : `<button type="button" class="btn btn-peq" data-accion="mostrar" data-id="${esc(k)}">Mostrar en la mesa</button>`}
+      ${t !== 'mapa' ? `<button type="button" class="btn btn-peq" data-accion="img-visible" data-id="${esc(k)}">${i.visible ? 'Ocultar de la Galería' : 'Revelar en la Galería'}</button>` : ''}
+      ${botonConfirmar('borrar-img-' + k, 'Borrar', 'img-borrar', `data-id="${esc(k)}"`, 'btn btn-peq btn-peligro')}
+    </div>
+  </div>`; };
+  const porTipo = (lista, siempre) => Object.keys(TIPOS_IMG).map((t) => {
+    const l = lista.filter(([, i]) => i.tipo === t);
+    if (!l.length && !siempre) return '';
+    return `<p class="sub" style="margin-top:6px">${PLURAL_IMG[t]}</p><div class="biblio">${l.map(item).join('') || '<p class="tenue" style="margin:0">Ninguna.</p>'}</div>`;
+  }).join('');
+  if (!grupos.length) return `<section class="panel"><h2 class="panel-titulo">Imágenes</h2>${porTipo(todas, true)}
+    ${todas.length ? '<p class="tenue" style="font-size:14px;margin:8px 0 0">Para ordenarlas por arco, crea grupos en «Entradas de la Historia»: las imágenes usan los mismos.</p>' : ''}</section>`;
+  // Imágenes sin grupo que usa una entrada que sí tiene grupo: se pueden llevar a ese grupo de una vez
+  const sugeridas = imgsDeEntradasEnGrupo();
+  const bloques = imgsPorGrupo(todas).map(([gid, nombre, l]) => {
+    const clave = `bi:${gid || 'sin'}`;
+    const extra = !gid && sugeridas.length ? `<div class="fila" style="margin:8px 0 2px"><button type="button" class="btn btn-peq" data-accion="img-grupo-auto">Llevar ${sugeridas.length} al grupo de su entrada</button><span class="tenue" style="font-size:13px">las que usa una entrada de la Historia que ya está en un grupo</span></div>` : '';
+    return `<details class="grupo-bib" data-plegar="${clave}"${abiertoAttr(clave)}><summary><span class="grupo-nombre">${esc(nombre)} <span class="tenue">(${l.length})</span></span></summary>${extra}${porTipo(l, false)}</details>`;
+  }).join('');
+  return `<section class="panel"><h2 class="panel-titulo">Imágenes <span class="extra">${todas.length}</span></h2>
+    <p class="tenue" style="font-size:14px;margin:0 0 4px">Ordenadas por los grupos de la Historia (arcos, capítulos…). Cambia el grupo de cada una con su selector; los jugadores ven la Galería repartida igual.</p>
+    ${bloques || '<p class="tenue" style="margin:8px 0 0">Ninguna.</p>'}</section>`;
+}
+// [[imagen, grupo]] de imágenes sin grupo que usa una entrada con grupo (si varias entradas, la primera)
+function imgsDeEntradasEnGrupo() {
+  const m = new Map();
+  for (const lista of Object.values(E.enciclopedia || {})) for (const [, x] of porOrden(lista)) {
+    const g = grupoDe(x); const im = x && x.img;
+    if (g && im && imgs()[im] && !grupoDe(imgs()[im]) && !m.has(im)) m.set(im, g);
+  }
+  return [...m.entries()];
+}
+
 function dmBiblioteca() {
   const enc = E.enciclopedia || {};
   const ilu = (E.escena || {}).ilustracion;
@@ -3452,31 +3573,14 @@ function dmBiblioteca() {
           <div><label class="etq" for="sub-archivo">Archivo</label><input class="campo" style="width:100%" type="file" id="sub-archivo" accept="image/*"></div>
           <div><label class="etq" for="sub-nombre">Nombre</label><input class="campo" style="width:100%" id="sub-nombre" data-borrador placeholder="Ej. Taberna del puerto" value="${val('sub-nombre')}"></div>
           <div><label class="etq" for="sub-tipo">Tipo</label><select class="campo" style="width:100%" id="sub-tipo" data-borrador>${Object.entries(TIPOS_IMG).map(([k, t]) => `<option value="${k}"${(ui.borradores['sub-tipo'] || 'ilustracion') === k ? ' selected' : ''}>${t}${k === 'mapa' ? ' (para mover fichas encima)' : k === 'retrato' ? ' (personajes y enemigos, se recorta cuadrado)' : ' (escenas y objetos)'}</option>`).join('')}</select></div>
+          ${listaGrupos().length ? `<div><label class="etq" for="sub-grupo">Grupo (arco, capítulo…)</label><select class="campo" style="width:100%" id="sub-grupo" data-borrador>${opcionesGrupo(ui.borradores['sub-grupo'] || '')}</select></div>` : ''}
           <label class="check"><input type="checkbox" id="sub-visible" data-borrador-check${ui.borradores['sub-visible'] ? ' checked' : ''}> Revelarla ya en la Galería de los jugadores</label>
           <div class="fila"><button type="button" class="btn btn-oro" data-accion="subir" ${ui.ocupado ? 'disabled' : ''}>${ui.ocupado ? 'Subiendo…' : 'Subir a la Biblioteca'}</button></div>
           ${sync.modo === 'demo' ? '<p class="tenue" style="font-size:14px;margin:0">En el modo de demostración el navegador guarda poco espacio: prueba con pocas imágenes.</p>' : ''}
         </div>
       </section>
 
-      <section class="panel">
-        <h2 class="panel-titulo">Imágenes</h2>
-        ${Object.keys(TIPOS_IMG).map((t) => {
-          const lista = Object.entries(imgs()).filter(([, i]) => i.tipo === t);
-          return `<p class="sub" style="margin-top:6px">${PLURAL_IMG[t]}</p>
-          <div class="biblio">${lista.map(([k, i]) => `<div class="biblio-item${i.visible || t === 'mapa' ? '' : ' oculta'}">
-            <img src="${i.src}" alt="" data-accion="ver-imagen" data-src="${esc(i.src)}" loading="lazy">
-            <div class="biblio-nombre">${esc(i.nombre)}${t !== 'mapa' ? (i.visible ? ' <span class="chip resuelto">Revelada</span>' : ' <span class="tenue">(sin revelar)</span>') : ''}</div>
-            <div class="biblio-acc">
-              ${t === 'mapa' && i.generado ? `<button type="button" class="btn btn-peq" data-accion="gen-abrir" data-k="${esc(k)}">Abrir en el generador</button>` : ''}
-              ${t === 'mapa' ? `<button type="button" class="btn btn-peq" data-accion="mapa" data-k="${esc(k)}">Usar en la mesa</button>`
-                : ilu === k ? '<button type="button" class="btn btn-peq btn-oro" data-accion="mostrar" data-id="">Quitar de la mesa</button>'
-                : `<button type="button" class="btn btn-peq" data-accion="mostrar" data-id="${esc(k)}">Mostrar en la mesa</button>`}
-              ${t !== 'mapa' ? `<button type="button" class="btn btn-peq" data-accion="img-visible" data-id="${esc(k)}">${i.visible ? 'Ocultar de la Galería' : 'Revelar en la Galería'}</button>` : ''}
-              ${botonConfirmar('borrar-img-' + k, 'Borrar', 'img-borrar', `data-id="${esc(k)}"`, 'btn btn-peq btn-peligro')}
-            </div>
-          </div>`).join('') || '<p class="tenue" style="margin:0">Ninguna.</p>'}</div>`;
-        }).join('')}
-      </section>
+      ${htmlImagenesBiblioteca(ilu)}
     </div>
 
     <div class="columna">
@@ -4230,7 +4334,7 @@ const ACCIONES = {
       if (file) {
         if (!/^image\//.test(file.type)) { aviso('El retrato tiene que ser una imagen'); return; }
         const rid = 'rt' + id;
-        u[`imagenes/${rid}`] = { nombre: `Retrato de ${nombre}`, tipo: 'retrato', src: await comprimir(file, 'retrato'), visible: false };
+        u[`imagenes/${rid}`] = conGrupoImg(rid, { nombre: `Retrato de ${nombre}`, tipo: 'retrato', src: await comprimir(file, 'retrato'), visible: false });
         ficha.retrato = rid;
       }
       u[`personajes/${id}/ficha`] = ficha;
@@ -4558,10 +4662,12 @@ const ACCIONES = {
       const src = await comprimir(file, tipo);
       const visible = $('#sub-visible') ? $('#sub-visible').checked : false;
       const imId = nuevoId('im');
+      let grupo = $('#sub-grupo') ? $('#sub-grupo').value : '';
       const u = { [`imagenes/${imId}`]: { nombre, tipo, src, visible } };
       // Entradas importadas que esperaban una imagen con este nombre
       let enlazadas = 0;
-      for (const [cat, lista] of Object.entries(E.enciclopedia || {})) for (const [id, x] of Object.entries(lista || {})) if (!x.img && x.imgPendiente && norm(x.imgPendiente) === norm(nombre)) { u[`enciclopedia/${cat}/${id}/img`] = imId; u[`enciclopedia/${cat}/${id}/imgPendiente`] = null; enlazadas++; }
+      for (const [cat, lista] of Object.entries(E.enciclopedia || {})) for (const [id, x] of Object.entries(lista || {})) if (!x.img && x.imgPendiente && norm(x.imgPendiente) === norm(nombre)) { u[`enciclopedia/${cat}/${id}/img`] = imId; u[`enciclopedia/${cat}/${id}/imgPendiente`] = null; enlazadas++; if (!grupo) grupo = grupoDe(x); }
+      if (grupo && (E.grupos || {})[grupo]) u[`imagenes/${imId}`].grupo = grupo;
       await sync.escribir(u);
       if (enlazadas) setTimeout(() => aviso(`Se asignó a ${enlazadas} entrada${enlazadas === 1 ? '' : 's'} de la Historia`), 2700);
       delete ui.borradores['sub-nombre'];
@@ -4569,6 +4675,11 @@ const ACCIONES = {
       aviso(`«${nombre}» quedó en la Biblioteca`); avisarEspacio();
     } catch (e) { console.error(e); aviso('No se pudo leer la imagen. Prueba con un JPG o PNG.'); }
     finally { ui.ocupado = false; render(); }
+  },
+  'img-grupo-auto'() {
+    const l = imgsDeEntradasEnGrupo(); if (!l.length) return;
+    const u = {}; for (const [im, g] of l) u[`imagenes/${im}/grupo`] = g;
+    sync.escribir(u); aviso(`${l.length} imagen${l.length === 1 ? '' : 'es'} en el grupo de su entrada`);
   },
   'img-visible'(d) { const i = imgs()[d.id]; if (i) sync.escribir({ [`imagenes/${d.id}/visible`]: !i.visible }); },
   'img-borrar'(d) {
@@ -4658,7 +4769,8 @@ const ACCIONES = {
     ui.confirmar = null;
     const u = { [`grupos/${d.id}`]: null };
     for (const [cat, lista] of Object.entries(E.enciclopedia || {})) for (const [k, x] of Object.entries(lista || {})) if (x && x.grupo === d.id) u[`enciclopedia/${cat}/${k}/grupo`] = null;
-    sync.escribir(u); aviso('Grupo borrado; sus entradas quedaron sin grupo');
+    for (const [k, i] of Object.entries(imgs())) if (i && i.grupo === d.id) u[`imagenes/${k}/grupo`] = null;
+    sync.escribir(u); aviso('Grupo borrado; sus entradas e imágenes quedaron sin grupo');
   },
   'ent-borrar'(d) { ui.confirmar = null; if (ui.editandoEnt && ui.editandoEnt.id === d.id) { limpiar('ent-', ['ent-cat', 'ent-grupo']); ui.editandoEnt = null; } sync.escribir({ [`enciclopedia/${d.cat}/${d.id}`]: null }); aviso('Entrada borrada'); },
 
@@ -4689,7 +4801,7 @@ const ACCIONES = {
     if (t.ini && /^\d/.test(t.ini)) t.ini = '+' + t.ini; // "2" → "+2"
     if (previo.fotoRevisar && g('img') === '__actual__') t.fotoRevisar = true; // sigue por revisar si no se tocó la foto
     if (!global && /^data:image\//.test(t.img) && g('img') === '__nueva__') { // foto subida en el formulario → Biblioteca de la campaña
-      sync.escribir({ [`imagenes/rp${id}`]: { nombre: `Retrato de ${nombre}`, tipo: 'retrato', src: t.img, visible: false } }); t.img = 'rp' + id;
+      sync.escribir({ [`imagenes/rp${id}`]: conGrupoImg('rp' + id, { nombre: `Retrato de ${nombre}`, tipo: 'retrato', src: t.img, visible: false }) }); t.img = 'rp' + id;
     }
     ui.plFotoNueva = '';
     // Lo genérico lleva su retrato adentro (las imágenes de la Biblioteca son de cada campaña)
@@ -4709,6 +4821,9 @@ const ACCIONES = {
   },
   'pl-ambito'(d) { ui.borradores['pl-ambito'] = d.a; },
   'pl-filtro-foto'(d) { ui.borradores['pl-foto'] = d.f; },
+  'pl-vd-quitar'() { delete ui.borradores['pl-vd-min']; delete ui.borradores['pl-vd-max']; },
+  'pl-vd-grupo'(d) { ui.borradores['pl-vd-max'] = d.max; delete ui.borradores['pl-vd-min']; aviso(`Banco filtrado: VD ${textoVd(+d.max)} o menos`); },
+  'pl-dif'(d) { ui.borradores['pl-dif'] = d.d; },
   'pl-foto-ok'(d) { const t = plDe(d.id); if (!t) return; if (esGlobal(d.id)) syncG.escribir({ [`banco/${d.id}/fotoRevisar`]: null }); else sync.escribir({ [`banco/${d.id}/fotoRevisar`]: null }); aviso(`Foto de ${t.nombre} revisada`); },
   'pl-foto-quitar'(d) {
     ui.confirmar = null; const t = plDe(d.id); if (!t) return;
@@ -5141,7 +5256,7 @@ if (!esDM()) return;
     if (cr.dm) {
       if (!esDM()) return;
       const id = nuevoId('pj'); const u = {};
-      if (cr.retratoSrc) { u[`imagenes/rt${id}`] = { nombre: `Retrato de ${ficha.nombre}`, tipo: 'retrato', src: cr.retratoSrc, visible: false }; ficha.retrato = 'rt' + id; }
+      if (cr.retratoSrc) { u[`imagenes/rt${id}`] = conGrupoImg('rt' + id, { nombre: `Retrato de ${ficha.nombre}`, tipo: 'retrato', src: cr.retratoSrc, visible: false }); ficha.retrato = 'rt' + id; }
       u[`personajes/${id}`] = { ficha, estado, dm: { secretos: secretosDePasado(cr.pa, ficha.objetivo) } };
       const nHist = entradasDePasado(u, cr.pa, ficha.nombre);
       await sync.escribir(u); avisarEspacio();
@@ -5163,7 +5278,7 @@ if (!esDM()) return;
     if (pinOcupado(pin, d.k) || listaPj().some(([k]) => k === d.k)) { pin = pinLibre(new Set([...listaPj().map(([, p]) => String(p.ficha.pin)), String((E.campana || {}).pinDM || ''), String((E.campana || {}).pinCampana || '')])); nota = ` Su PIN ya estaba en uso: el nuevo es ${pin}, pásaselo.`; }
     const u = { [`solicitudes/${d.k}`]: null };
     const ficha = { ...s.ficha, pin, retrato: '' };
-    if (s.retratoSrc) { u[`imagenes/rt${d.k}`] = { nombre: `Retrato de ${ficha.nombre}`, tipo: 'retrato', src: s.retratoSrc, visible: false }; ficha.retrato = 'rt' + d.k; }
+    if (s.retratoSrc) { u[`imagenes/rt${d.k}`] = conGrupoImg('rt' + d.k, { nombre: `Retrato de ${ficha.nombre}`, tipo: 'retrato', src: s.retratoSrc, visible: false }); ficha.retrato = 'rt' + d.k; }
     u[`personajes/${d.k}`] = { ficha, estado: s.estado || { pv: ficha.pvMax }, dm: { secretos: secretosDePasado(s.pasado || {}, ficha.objetivo) } };
     const nHist = entradasDePasado(u, s.pasado, ficha.nombre);
     sync.escribir(u); aviso(`${ficha.nombre} ya está en la mesa.${nHist ? ` ${nHist} entrada${nHist === 1 ? '' : 's'} de su pasado en la Historia (sin revelar).` : ''}${nota}`);
@@ -5351,7 +5466,7 @@ async function importarFichas(file) {
     let pin = String(ficha.pin || '');
     if (!pin4(pin) || usados.has(pin)) { pin = pinLibre(usados); pinesNuevos.push(ficha.nombre); }
     ficha.pin = pin; usados.add(pin); nombres.add(norm(ficha.nombre));
-    if (x.retratoSrc && /^data:image\//.test(x.retratoSrc)) { const rid = 'rt' + id; u[`imagenes/${rid}`] = { nombre: `Retrato de ${ficha.nombre}`, tipo: 'retrato', src: x.retratoSrc, visible: false }; ficha.retrato = rid; }
+    if (x.retratoSrc && /^data:image\//.test(x.retratoSrc)) { const rid = 'rt' + id; u[`imagenes/${rid}`] = conGrupoImg(rid, { nombre: `Retrato de ${ficha.nombre}`, tipo: 'retrato', src: x.retratoSrc, visible: false }); ficha.retrato = rid; }
     const pvMax = +ficha.pvMax || 0;
     u[`personajes/${id}`] = { ficha, estado: x.estado || { pv: pvMax, oro: 0, notas: '' }, dm: { secretos: x.secretos || '' } };
     creados.push(ficha.nombre);
@@ -5645,6 +5760,7 @@ const CAMBIOS = {
   moneda(t) { if (!esDM()) return; const v = Math.max(0, parseInt(t.value, 10) || 0); const u = { [`personajes/${t.dataset.id}/estado/monedas/${t.dataset.k}`]: v }; if (t.dataset.k === 'po') u[`personajes/${t.dataset.id}/estado/oro`] = v; sync.escribir(u); },
   ini(t) { const v = parseInt(t.value, 10); sync.escribir({ [`combate/participantes/${t.dataset.pid}/ini`]: Number.isFinite(v) ? v : '' }); },
   'ent-grupo-form'(t) { ui.borradores['ent-grupo'] = t.value; render(); if (t.value === '__nuevo') { const el = $('#ent-grupo-nuevo'); if (el) el.focus(); } },
+  'img-grupo'(t) { sync.escribir({ [`imagenes/${t.dataset.id}/grupo`]: t.value || null }); },
   'ent-grupo'(t) { sync.escribir({ [`enciclopedia/${t.dataset.cat}/${t.dataset.id}/grupo`]: t.value || null }); },
   amb(t) { sync.escribir({ [`ambiente/${t.dataset.campo}`]: t.value }); },
   async importar(t) { const f = t.files && t.files[0]; t.value = ''; if (f) await importarFichas(f); },
