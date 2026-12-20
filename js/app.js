@@ -1,12 +1,12 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261220d';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261220d';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261220d';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261220d';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261220d';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261220d';
-import { animarTirada } from './animar-dados.js?v=20261220d';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261220d';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261220d';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261220e';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261220e';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261220e';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261220e';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261220e';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261220e';
+import { animarTirada } from './animar-dados.js?v=20261220e';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261220e';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261220e';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -46,6 +46,7 @@ function textoMas(txt, max, clave, clase = '') {
 // t: conj, dote, hab, rasgo, estado o concepto · de: de dónde sale el texto propio («pj:<id>», «sol:<id>» o «cr»)
 const datosRegla = (t, n, de) => `data-accion="regla" data-t="${t}" data-n="${esc(n)}"${de ? ` data-de="${esc(de)}"` : ''}`;
 const enlaceRegla = (t, n, de = '') => `<button type="button" class="rl" ${datosRegla(t, n, de)}>${esc(n)}</button>`;
+const enlaceMaestria = (m) => (m ? `<button type="button" class="rl" ${datosRegla('id', idMaestria(m))}>${esc(m)}</button>` : '');
 // ⓘ para títulos y para casillas que ya hacen algo al tocarlas
 const infoRegla = (t, n, de = '') => `<button type="button" class="rl-i" ${datosRegla(t, n, de)} aria-label="Qué es ${esc(n)}" title="Qué es ${esc(n)}"><span aria-hidden="true">i</span></button>`;
 const ESTADOS_SRD = ['agarrado', 'apresado', 'asustado', 'aturdido', 'cansancio', 'cegado', 'derribado', 'ensordecido', 'envenenado', 'hechizado', 'incapacitado', 'inconsciente', 'invisible', 'paralizado', 'petrificado', 'agotamiento'];
@@ -774,7 +775,8 @@ function ataquesDeArma(id, o) {
     golpe: [deAtr, { n: o.competente ? compDe(id) : 0, que: 'Competencia', regla: 'Competencia', txt: o.competente ? (o.natural ? 'Siempre eres competente con tus ataques sin armas.' : 'Sabes usar esta arma.') + ' Este bono crece con tu nivel.' : 'No eres competente con esta arma, así que no sumas tu bono.' }, ...deMagia, ...(arco ? [{ n: 2, que: 'Tiro con arco', txt: 'Tu estilo de combate suma +2 al atacar con armas a distancia.' }] : [])],
     dano: [deAtr, ...deMagia], extra, notas,
   };
-  const l = [{ nombre: o.nombre, bono, dano: dano(o.dado), por, equipo: true, nota: [o.props, o.maestria ? `Maestría: ${o.maestria}` : ''].filter(Boolean).join(' · ') }];
+  const conMaestria = o.maestria && !o.natural && maestriasDe(f).includes(base.nombre || o.ref || o.nombre); // solo si eligió esa arma
+  const l = [{ nombre: o.nombre, bono, dano: dano(o.dado), por, equipo: true, nota: [o.props, conMaestria ? `Maestría: ${o.maestria}` : ''].filter(Boolean).join(' · ') }];
   if (o.versatil) l.push({ nombre: `${o.nombre} (a dos manos)`, bono, dano: dano(o.versatil), por, equipo: true });
   if (o.arrojadiza && !o.dist) l.push({ nombre: `${o.nombre} (lanzada, ${o.arrojadiza} m)`, bono, dano: dano(o.dado), por, equipo: true });
   return l;
@@ -797,6 +799,20 @@ const INICIATIVA_LIEBRE = 'Iniciativa de liebre'; // suma la competencia a la in
 const compEnIni = (rasgos) => tieneRasgo(rasgos, INICIATIVA_LIEBRE) || tieneRasgo(rasgos, 'Dote: Alerta');
 const esClase = (f, re) => re.test(norm((f || {}).clase || ''));
 const nivelDe = (f) => +(f || {}).nivel || 1;
+// Maestría con armas (2024): cuántos tipos de arma por clase y nivel (ficha.maestrias = nombres de ARMAS). El bárbaro, solo cuerpo a cuerpo.
+const MAESTRIA_CLASE = [[/^barbar/, [[1, 2], [4, 3], [10, 4]]], [/^guerrer/, [[1, 3], [4, 4], [10, 5], [16, 6]]], [/^(paladin|explorador|picar)/, [[1, 2]]]];
+function nMaestrias(f, n = nivelDe(f)) { const x = MAESTRIA_CLASE.find(([re]) => esClase(f, re)); let r = 0; if (x) for (const [nv, v] of x[1]) if (n >= nv) r = v; return r; }
+const maestriasDe = (f) => ((f || {}).maestrias || []).filter((x) => ARMAS.some((a) => a.nombre === x));
+const armasParaMaestria = (f) => ARMAS.filter((a) => competenteCon(f.clase, a) && !(esClase(f, /^barbar/) && a.dist));
+const idMaestria = (m) => norm(m).replace(/\s+/g, '-'); // «Mellar» → entrada «mellar» del capítulo Equipo
+// Elección de armas para la maestría (creador, subida y DM): casillas con la propiedad de cada arma
+function eleccionMaestria(f, n, ya = []) {
+  const ops = armasParaMaestria(f).filter((a) => !ya.includes(a.nombre));
+  return { k: 'maestria', titulo: 'Maestría con armas', ayuda: `Elige ${n} tipo${n === 1 ? '' : 's'} de arma: con ellas puedes usar su propiedad de maestría. Tras un descanso largo puedes cambiar una (díselo a tu DM).`, n, ops: ops.map((a) => a.nombre), subs: Object.fromEntries(ops.map((a) => [a.nombre, a.maestria])) };
+}
+// Avisos de armadura (2024): sin competencia, desventaja en pruebas con d20 de FUE y DES y sin conjuros (con escudo, no suma su CA);
+// armadura pesada sin la Fuerza que pide, −3 m de velocidad. Solo avisan: la app no cambia ningún número.
+const ARMADURAS_CLASE = [[/^(guerrer|paladin)/, ['ligera', 'media', 'pesada', 'escudo']], [/^(barbar|clerig|explorador)/, ['ligera', 'media', 'escudo']], [/^druid/, ['ligera', 'escudo']], [/^(bard|bruj|picar)/, ['ligera']], [/^(monj|hechicer|mag)/, []]];
 // Iniciativa que se muestra: si la ficha trae solo la Destreza y tiene Alerta, le suma la competencia
 function iniDe(id) {
   const f = F(id); const b = bonoNum(f.iniciativa);
@@ -858,6 +874,22 @@ function caDe(id) {
   for (const o of extras) { v += +o.bonoCA; partes.push(o.nombre); }
   return { valor: v, nota: partes.join(' + ') };
 }
+
+function avisosArmadura(id, solo) {
+  const f = F(id); const x = ARMADURAS_CLASE.find(([re]) => esClase(f, re)); const l = [];
+  const sabe = new Set(x ? x[1] : ['ligera', 'media', 'pesada', 'escudo']); // clase desconocida: no avisa de competencia
+  if ((f.rasgos || []).some((r) => r && /protector/.test(norm(r.nombre)))) sabe.add('pesada'); // Orden divina: Protector
+  const fue = +(f.atributos || {}).FUE;
+  for (const [k, o] of objetosDe(id)) {
+    if (!(solo ? k === solo : o.equipado) || (o.clase !== 'armadura' && o.clase !== 'escudo')) continue;
+    const tipo = o.clase === 'escudo' ? 'escudo' : o.tipoArm || (ARMADURAS.find((a) => a.nombre === (o.ref || o.nombre)) || {}).tipo;
+    if (tipo && !sabe.has(tipo)) l.push(o.clase === 'escudo' ? `${o.nombre}: según su clase no sabe usar escudos, así que el escudo no le suma CA (la app sí lo suma: decide tú).` : `${o.nombre}: según su clase no sabe usar armadura ${tipo}. Con ella tiene desventaja en pruebas, salvaciones y ataques de Fuerza y Destreza, y no puede lanzar conjuros.`);
+    const req = parseInt(String(o.fuerza || '').replace(/\D/g, ''), 10);
+    if (o.clase === 'armadura' && req && fue && fue < req) l.push(`${o.nombre} pide Fuerza ${req} y tiene ${fue}: su velocidad baja 3 m.`);
+  }
+  return l;
+}
+const htmlAvisosArmadura = (id) => avisosArmadura(id).map((t) => `<p class="ayuda aviso-arm" style="margin:6px 0 0">⚠ ${esc(t)}</p>`).join('');
 
 function resumenObjeto(id, o) {
   if (o.clase === 'arma') { const a = ataquesDeArma(id, o)[0]; return `${a.bono} · ${a.dano}`; }
@@ -967,7 +999,7 @@ function htmlInventario(id) {
     ${dm ? '' : '<p class="tenue" style="margin:0 0 10px;font-size:14px">Solo el DM agrega o quita cosas del inventario.</p>'}
     <div class="monedas">${MONEDAS.map(([k, n]) => dm ? `<div class="moneda m-${k}"><label for="mon-${k}">${n}</label><input class="campo num" id="mon-${k}" type="number" min="0" inputmode="numeric" value="${monedaDe(id, k)}" data-cambio="moneda" data-id="${esc(id)}" data-k="${k}"></div>` : `<div class="moneda m-${k}"><span class="moneda-etq">${n}</span><b class="campo num moneda-val">${monedaDe(id, k)}</b></div>`).join('')}</div>
     <p class="sub" style="margin-top:14px">Equipado</p>
-    ${equipados.length ? `<ul class="lista objetos">${equipados.map(fila).join('')}</ul>` : `<p class="tenue" style="margin:0;font-size:15px">Nada equipado.${dm ? ' Las armas equipadas salen en Ataques y la armadura y el escudo cambian la CA.' : ''}</p>`}
+    ${equipados.length ? `<ul class="lista objetos">${equipados.map(fila).join('')}</ul>${htmlAvisosArmadura(id)}` : `<p class="tenue" style="margin:0;font-size:15px">Nada equipado.${dm ? ' Las armas equipadas salen en Ataques y la armadura y el escudo cambian la CA.' : ''}</p>`}
     <p class="sub" style="margin-top:14px">Mochila</p>
     ${mochila.length || legado.length ? `<ul class="lista objetos">${mochila.map(fila).join('')}${legado.map(([k, t]) => `<li class="obj"><span style="flex:1">${esc(t)}</span>${dm ? `<button type="button" class="btn btn-peq btn-peligro" data-accion="inv-quitar" data-id="${esc(id)}" data-k="${esc(k)}" aria-label="Quitar ${esc(t)}">Borrar</button>` : ''}</li>`).join('')}</ul>` : '<p class="tenue" style="margin:0;font-size:15px">Vacía.</p>'}
     ${!dm ? '' : `<details class="pl-perfil inv-anadir" data-abrir="inv:${esc(id)}"${ui.abiertos.has('inv:' + id) ? ' open' : ''}><summary>Añadir al inventario</summary>
@@ -1004,7 +1036,8 @@ function ataquesPorAccion(f) {
 function htmlListaAtaques(id, enPanel) {
   const lista = ataquesPj(id, enPanel); const b = ui.borradores;
   const sel = b['ja-atq'] ?? (lista.length ? '0' : 'otro');
-  const veces = ataquesPorAccion(F(id));
+  const veces = ataquesPorAccion(F(id)); const nm = nMaestrias(F(id)); const ms = maestriasDe(F(id));
+  const maes = !enPanel && nm ? `<p class="ayuda" style="margin:8px 0 0">Maestría con armas (${ms.length} de ${nm}): ${ms.length ? ms.map((a) => `${esc(a)} — ${enlaceMaestria((ARMAS.find((x) => x.nombre === a) || {}).maestria)}`).join(' · ') : `aún sin elegir${esDM() ? ': elígelas en DM → Personajes → Maestría.' : '; las elige tu DM.'}`}</p>` : '';
   return `${veces > 1 ? `<p class="ayuda atq-veces" style="margin:0 0 8px">La acción Atacar te da <b>${veces} ataques</b> (Ataque adicional). Cada uno puede ser con un arma distinta o sin armas.</p>` : ''}<div class="atq-lista">${lista.map((a, i) => {
     const bono = bonoNum(a.bono); const conDado = !!tirarExpr(a.dano);
     return `<div class="atq${enPanel && sel === String(i) ? ' elegido' : ''}">
@@ -1013,7 +1046,7 @@ function htmlListaAtaques(id, enPanel) {
         ${enPanel && sel === String(i) && a.conjuro && a.nivel ? (() => { const libres = Array.from({ length: 10 - a.nivel }, (_, k) => a.nivel + k).filter((k) => +((F(id).espacios || {})['n' + k] || 0) > 0); return libres.length ? `<span class="fila" style="gap:6px;margin-top:4px"><label class="etq" for="jlz-${esc(a.conjuro)}" style="margin:0">Espacio</label><select class="campo campo-peq" id="jlz-${esc(a.conjuro)}" data-cambio="nivel-conj" data-c="${esc(a.conjuro)}" style="margin:0">${libres.map((k) => `<option value="${k}"${k === a.nivelEsp ? ' selected' : ''}>Nivel ${k} (${espDe(id, k)} libre${espDe(id, k) === 1 ? '' : 's'})</option>`).join('')}</select></span>` : '<span class="chip malo" style="margin-top:4px">Sin espacios</span>'; })() : ''}</span>
       <span class="fila" style="gap:6px;flex:none">${bono != null ? `<button type="button" class="btn btn-peq" data-accion="ja-tirar-golpe" data-i="${i}" data-id="${esc(id)}">Atacar ${conSigno(bono)}</button>` : ''}${conDado ? `<button type="button" class="btn btn-peq" data-accion="ja-tirar-dano" data-i="${i}" data-id="${esc(id)}" title="${esc(a.dano)}">Daño</button><button type="button" class="btn btn-peq" data-accion="ja-tirar-dano" data-i="${i}" data-id="${esc(id)}" data-crit="1" title="Crítico: dobla los dados">Crít.</button>` : ''}</span>
     </div>`;
-  }).join('')}${enPanel ? `<div class="atq${sel === 'otro' ? ' elegido' : ''}"><button type="button" class="atq-nombre atq-elegir" data-accion="ja-elegir" data-i="otro" aria-pressed="${sel === 'otro'}">Otro (conjuro, improvisado…)</button></div>` : ''}</div>`;
+  }).join('')}${enPanel ? `<div class="atq${sel === 'otro' ? ' elegido' : ''}"><button type="button" class="atq-nombre atq-elegir" data-accion="ja-elegir" data-i="otro" aria-pressed="${sel === 'otro'}">Otro (conjuro, improvisado…)</button></div>` : ''}</div>${maes}`;
 }
 
 /* ---------- Libro de conjuros ----------
@@ -1070,7 +1103,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261220d').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261220e').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1173,7 +1206,7 @@ function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  Promise.all([pedirJson('reglas/creador.json?v=20261220d'), pedirJson('reglas/subclases.json?v=20261220d').catch(() => ({}))])
+  Promise.all([pedirJson('reglas/creador.json?v=20261220e'), pedirJson('reglas/subclases.json?v=20261220e').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
@@ -1318,6 +1351,8 @@ function eleccionesDeSubida(f, c, n, m, p) {
     l.push({ k: 'estilo', titulo: 'Estilo de combate', ayuda: 'Elige cómo peleas.', n: 1, ops: [...es.map((d) => d.nombre), otro[0]], textos: { ...Object.fromEntries(es.map((d) => [d.nombre, d.texto])), [otro[0]]: otro[1] } });
   }
   if (m && m.modo === 'dote' && m.dote === 'Habilidoso') l.push({ k: 'habilidoso', titulo: 'Habilidades de Habilidoso', ayuda: 'Hasta 3 habilidades nuevas. Si prefieres una herramienta, elige menos y dile a tu DM cuál.', n: 3, opcional: true, ops: HABILIDADES.map(([h]) => h).filter((h) => !nombres.includes(h)) });
+  const faltanM = nMaestrias({ ...f, clase: c.nombre }, n) - maestriasDe(f).length; // nuevas en este nivel, o las que nunca se eligieron
+  if (faltanM > 0) l.push(eleccionMaestria(f, faltanM, maestriasDe(f)));
   const sc = subclaseDeSubida(f, c, n, p); if (sc) l.push(...eleccionesSubclase(f, sc, desdeSub(f, c, n), n));
   return l;
 }
@@ -1325,7 +1360,7 @@ function htmlElecciones(lista, elec, accion) {
   return lista.map((e) => { const sel = elegidas(elec, e); const lleno = sel.length >= e.n;
     return `<p class="sub" style="margin-top:14px">${esc(e.titulo)} <span class="tenue">(${sel.length} de ${Math.min(e.n, e.ops.length)})</span></p><p class="tenue" style="margin:0 0 8px;font-size:14px">${esc(e.ayuda)}</p>
     ${e.textos ? `<div class="cr-opciones">${e.ops.map((x) => `<button type="button" class="cr-op${sel.includes(x) ? ' elegida' : ''}" data-accion="${accion}" data-k="${e.k}" data-n="${esc(x)}" aria-pressed="${sel.includes(x)}"><b>${esc(x)}</b>${textoMas(e.textos[x] || '', 200, `elec:${e.k}:${x}`)}</button>`).join('')}</div>`
-      : e.ops.length ? `<div class="cr-habs">${e.ops.map((x) => { const si = sel.includes(x); return `<label class="cr-hab${si ? ' marcada' : ''}"><input type="checkbox"${si ? ' checked' : ''}${!si && lleno ? ' disabled' : ''} data-accion="${accion}" data-k="${e.k}" data-n="${esc(x)}"> <span>${esc(x)}</span><small class="tenue">${ATR_HAB[x]}</small>${infoRegla('hab', x)}</label>`; }).join('')}</div>` : '<p class="tenue" style="margin:0">No te queda ninguna por elegir.</p>'}`; }).join('');
+      : e.ops.length ? `<div class="cr-habs">${e.ops.map((x) => { const si = sel.includes(x); return `<label class="cr-hab${si ? ' marcada' : ''}"><input type="checkbox"${si ? ' checked' : ''}${!si && lleno ? ' disabled' : ''} data-accion="${accion}" data-k="${e.k}" data-n="${esc(x)}"> <span>${esc(x)}</span>${e.subs ? `<small class="tenue">${esc(e.subs[x] || '')}</small>${e.subs[x] ? infoRegla('id', idMaestria(e.subs[x])) : ''}` : `<small class="tenue">${ATR_HAB[x]}</small>${infoRegla('hab', x)}`}</label>`; }).join('')}</div>` : '<p class="tenue" style="margin:0">No te queda ninguna por elegir.</p>'}`; }).join('');
 }
 // Marca o desmarca; si solo se puede una, la nueva reemplaza a la anterior
 function alternarEleccion(elec, lista, k, n) {
@@ -1344,7 +1379,8 @@ function eleccionesCr(solo) {
   const cr = ui.cr; const l = []; const c = crCla(); const e = crEsp(); const t = crTra(); if (!cr.elec) cr.elec = {};
   if (e && (e.rasgos || []).some((r) => r.nombre === 'Versátil')) {
     const d = dotesOrigen(); const ops = [...d.keys()].filter((x) => x === 'Habilidoso' || !t || t.dote !== x).sort((a, b) => a.localeCompare(b, 'es'));
-    l.push({ k: 'dote', titulo: 'Dote de humano', ayuda: 'Por ser humano (Versátil) ganas otra dote de origen.', n: 1, ops, textos: Object.fromEntries(ops.map((x) => [x, d.get(x).texto])) });
+    const im = t && /^iniciado en la magia \((.*)\)$/i.exec(t.dote || ''); // Iniciado en la magia se puede repetir, con otra lista
+    l.push({ k: 'dote', titulo: 'Dote de humano', ayuda: `Por ser humano (Versátil) ganas otra dote de origen.${im ? ` Iniciado en la magia se puede repetir con otra lista de conjuros (la de tu trasfondo es de ${im[1]}): dile a tu DM cuál eliges.` : ''}`, n: 1, ops, textos: Object.fromEntries(ops.map((x) => [x, d.get(x).texto])) });
   }
   const dote = l[0] ? elegidas(cr.elec, l[0])[0] : ''; const veces = (t && t.dote === 'Habilidoso' ? 1 : 0) + (dote === 'Habilidoso' ? 1 : 0);
   if (veces) {
@@ -1354,6 +1390,7 @@ function eleccionesCr(solo) {
   if (solo) return l.find((x) => x.k === solo) || null;
   if (c && c.nombre === 'Guerrero') { const es = estilosDeCombate(); l.push({ k: 'estilo', titulo: 'Estilo de combate', ayuda: 'Elige cómo peleas. Para empezar se recomienda Defensa.', n: 1, ops: es.map((d) => d.nombre), textos: Object.fromEntries(es.map((d) => [d.nombre, d.texto])) }); }
   if (c && c.nombre === 'Pícaro') l.push({ k: 'pericia', titulo: 'Pericia', ayuda: 'Elige 2 habilidades que ya tengas: tu competencia cuenta el doble.', n: 2, ops: habsDelCreador() });
+  const fc = { clase: c ? c.nombre : '', nivel: 1 }; if (nMaestrias(fc)) l.push(eleccionMaestria(fc, nMaestrias(fc)));
   return l;
 }
 // PV extra por nivel que dan algunos rasgos (Aguante enano, dote Duro)
@@ -1420,7 +1457,7 @@ function construirPersonaje(cr = ui.cr) {
   const comp = 2; const lan = c && c.lanzador;
   const op = ((e && e.opciones) || []).find((o) => o.nombre === cr.opcionEspecie) || null;
   const habs = habsDelCreador(); const elecs = eleccionesCr(); const elec = (k) => { const x = elecs.find((y) => y.k === k); return x ? elegidas(cr.elec, x) : []; };
-  const doteHumano = elec('dote')[0]; const estilo = elec('estilo')[0]; const pericia = elec('pericia'); const infoDote = doteHumano ? dotesOrigen().get(doteHumano) || {} : {};
+  const doteHumano = elec('dote')[0]; const estilo = elec('estilo')[0]; const pericia = elec('pericia'); const maestrias = elec('maestria'); const infoDote = doteHumano ? dotesOrigen().get(doteHumano) || {} : {};
   const rasgos = [
     ...(e ? (e.rasgos || []).map((r) => ({ nombre: r.nombre, texto: r.texto })) : []),
     ...(cr.opcionEspecie ? [{ nombre: `${e && e.tituloOpciones ? enSingular(e.tituloOpciones) : 'Linaje'}: ${cr.opcionEspecie}`, texto: (op && op.texto) || '' }] : []),
@@ -1450,7 +1487,7 @@ function construirPersonaje(cr = ui.cr) {
     atributos: at, espacios: lan && lan.espacios ? { n1: lan.espacios } : {},
     salvaciones: (c ? c.salvaciones : []).map((a) => ({ nombre: NOMBRE_ATRIBUTO[a], valor: conSigno(m(a) + comp) })),
     habilidades: habs.map((h) => ({ nombre: h, valor: conSigno(m(ATR_HAB[h]) + comp * (pericia.includes(h) ? 2 : 1)) })),
-    ataques: [], trucos: [], conjuros: [], rasgos, recursos, equipo: [], hitos: [],
+    ataques: [], trucos: [], conjuros: [], rasgos, recursos, equipo: [], hitos: [], maestrias,
     apariencia, personalidad: cr.id.personalidad, historia: cr.id.historia, objetivo: cr.id.objetivo, cita: cr.id.cita, orden: Date.now(),
   };
   const eqC = equipoDesdeTexto(textoEquipo(c && c.equipo, cr.equipoClase), cr.clase);
@@ -1798,6 +1835,7 @@ function calcularSubida(id, p) {
   const elecs = eleccionesDeSubida(f, c, n, m, p); const elec = (k) => { const x = elecs.find((y) => y.k === k); return x ? elegidas(p.elec, x) : []; };
   for (const h of [...elec('habilidad'), ...elec('habilidoso')]) ficha.habilidades.push({ nombre: h, valor: conSigno(md(nuevos, ATR_HAB[h]) + compNueva) });
   for (const h of elec('pericia')) { const x = ficha.habilidades.find((y) => y.nombre === h); if (x) x.valor = conSigno(bonoNum(x.valor) + compNueva); }
+  if (elec('maestria').length) ficha.maestrias = [...maestriasDe(f), ...elec('maestria')];
   // Salvaciones nuevas: monje 14 (todas) y pícaro 15 (Sabiduría y Carisma)
   const salvNuevas = c && c.nombre === 'Monje' && n === 14 ? ATRIBUTOS : c && c.nombre === 'Pícaro' && n === 15 ? ['SAB', 'CAR'] : [];
   for (const a of salvNuevas) if (!ficha.salvaciones.some((s) => norm(s.nombre) === norm(NOMBRE_ATRIBUTO[a]))) ficha.salvaciones.push({ nombre: NOMBRE_ATRIBUTO[a], valor: conSigno(md(nuevos, a) + compNueva) });
@@ -2029,6 +2067,15 @@ function htmlEligeSubclase(c, elegida, accion, extra = '') {
     ${sc.srd ? '' : '<p class="tenue" style="font-size:13px;margin:8px 0 0">Resumen de la Mesa del DM del Manual del Jugador 2024 (no está en el SRD).</p>'}</div></section>` : ''}`;
 }
 // Panel del DM: dar, cambiar o quitar la subclase de un personaje
+// DM → Personajes → Maestría: el DM elige (o cambia tras un descanso largo) las armas de la maestría, después de hablarlo con el jugador
+function htmlMaestriaDM(id) {
+  const f = F(id); const n = nMaestrias(f); const e = eleccionMaestria(f, n); const sel = elegidas(ui.mae.elec, e);
+  return `<div class="sub-dm">
+    <p class="cr-guia" style="margin-top:0">${esc(f.nombre)} tiene Maestría con armas con <b>${n}</b> tipo${n === 1 ? '' : 's'} de arma en el nivel ${nivelDe(f)}${esClase(f, /^barbar/) ? ' (el bárbaro, solo cuerpo a cuerpo)' : ''}. Solo esas armas muestran su maestría al atacar.</p>
+    ${htmlElecciones([e], ui.mae.elec, 'mae-elec')}
+    <div class="fila" style="margin-top:12px"><button type="button" class="btn btn-oro btn-peq" data-accion="mae-guardar" data-id="${esc(id)}">Guardar (${sel.length} de ${n})</button><button type="button" class="btn btn-peq" data-accion="mae-cerrar">Cerrar</button></div>
+  </div>`;
+}
 function htmlSubclaseDM(id) {
   const f = F(id); const c = claseDeFicha(f); const st = ui.scl;
   if (!c || !subclasesDe(c.nombre).length) return `<div class="sub-dm"><p class="tenue" style="margin:0">No reconozco la clase «${esc(f.clase || '')}»: escribe la subclase a mano en Editar.</p></div>`;
@@ -2279,7 +2326,7 @@ function vistaHoja(id) {
           <div class="vital"><b class="num">${esc(dato(iniDe(id)))}</b><span>Iniciativa</span></div>
           <div class="vital"><b>${esc(f.velocidad || '—')}</b><span>Velocidad</span></div>
           <div class="vital"><b class="num">${esc(f.cd || f.competencia || '+2')}</b><span>${f.cd ? 'CD conjuros' : 'Competencia'}</span></div>
-        </div>
+        </div>${htmlAvisosArmadura(id)}
       </section>
 
       <section class="panel">
@@ -3209,9 +3256,11 @@ function htmlVistaPersonaje(id) {
         <button type="button" class="btn btn-peq" data-accion="pj-editar" data-id="${esc(id)}">Editar</button>
         <button type="button" class="btn btn-peq" data-accion="pista-abrir" data-id="${esc(id)}">Pista privada</button>
         <button type="button" class="btn btn-peq" data-accion="scl-abrir" data-id="${esc(id)}" aria-expanded="${!!(ui.scl && ui.scl.id === id)}">Subclase</button>
+        ${nMaestrias(f) ? `<button type="button" class="btn btn-peq" data-accion="mae-abrir" data-id="${esc(id)}" aria-expanded="${!!(ui.mae && ui.mae.id === id)}">Maestría</button>` : ''}
         ${botonConfirmar('borrar-pj-' + id, 'Borrar', 'pj-borrar', `data-id="${esc(id)}"`, 'btn btn-peq btn-peligro')}
       </div></div>
     ${ui.scl && ui.scl.id === id ? (datosCreador ? htmlSubclaseDM(id) : (cargarCreador(), '<p class="tenue">Cargando subclases…</p>')) : ''}
+    ${ui.mae && ui.mae.id === id ? htmlMaestriaDM(id) : ''}
     ${ui.pistaPara === id ? `<div class="columna" style="gap:8px;margin:10px 0">
       <label class="etq" for="pista-txt">Pista que solo verá ${esc(f.nombre)}</label>
       <textarea class="campo" id="pista-txt" data-borrador style="min-height:70px">${val('pista-txt')}</textarea>
@@ -5442,12 +5491,14 @@ const ACCIONES = {
     if (darObjeto(d.id, k, parseInt(b['inv-bcant'], 10) || 0, b['inv-equipar'] ?? true)) delete b['inv-bcant'];
   },
   'obj-equipar'(d) {
-if (!esDM()) return;
-        const o = (S(d.id).objetos || {})[d.k]; if (!o) return;
+    if (!esDM()) return;
+    const o = (S(d.id).objetos || {})[d.k]; if (!o) return;
     if (!o.equipado && o.clase === 'armadura' && tieneRasgo(F(d.id).rasgos, CAPARAZON)) { aviso('Su caparazón no le deja llevar armadura (el escudo sí)'); return; }
     const u = { [`personajes/${d.id}/estado/objetos/${d.k}/equipado`]: !o.equipado };
     if (!o.equipado) Object.assign(u, desequiparIncompatibles(d.id, o, d.k));
+    const poniendo = !o.equipado; // se lee antes de escribir: en el modo demostración el objeto cambia al instante
     sync.escribir(u);
+    const av = poniendo ? avisosArmadura(d.id, d.k) : []; if (av.length) aviso(`⚠ ${av[0]}`);
   },
   'obj-comp'(d) { if (!esDM()) return; const o = (S(d.id).objetos || {})[d.k]; if (o) escribirEstado(d.id, `objetos/${d.k}/competente`, !o.competente); },
   'obj-cant'(d) {
@@ -5642,6 +5693,10 @@ if (!esDM()) return;
   },
   'sub-abrir'(d) { if (!puedeVer(d.id)) return; abrirSubida(d.id); window.scrollTo(0, 0); },
   /* subclase (DM) */
+  'mae-abrir'(d) { if (!esDM()) return; if (ui.mae && ui.mae.id === d.id) { ui.mae = null; return; } ui.mae = { id: d.id, elec: { maestria: maestriasDe(F(d.id)) } }; },
+  'mae-elec'(d) { if (!ui.mae) return; const f = F(ui.mae.id); alternarEleccion(ui.mae.elec, [eleccionMaestria(f, nMaestrias(f))], d.k, d.n); },
+  'mae-cerrar'() { ui.mae = null; },
+  'mae-guardar'(d) { if (!esDM() || !ui.mae) return; const f = F(d.id); const l = elegidas(ui.mae.elec, eleccionMaestria(f, nMaestrias(f))); sync.escribir({ [`personajes/${d.id}/ficha/maestrias`]: l.length ? l : null }); ui.mae = null; aviso(l.length ? `Maestría: ${l.join(', ')}` : 'Sin maestrías elegidas'); },
   'scl-abrir'(d) { if (!esDM()) return; if (ui.scl && ui.scl.id === d.id) { ui.scl = null; return; } const f = F(d.id); ui.scl = { id: d.id, sub: f.subclase || '', elec: {} }; cargarCreador(); cargarCatalogoConj(); },
   'scl-cerrar'() { ui.scl = null; },
   'scl-elegir'(d) { if (!ui.scl || ui.scl.sub === d.n) return; ui.scl.sub = d.n; ui.scl.elec = {}; },

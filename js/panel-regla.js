@@ -1,7 +1,7 @@
 // Panel que sube desde abajo con la explicación de un nombre enlazado (dote, conjuro, rasgo, habilidad, estado…).
 // Vive fuera de #vista, así que un cambio de otro dispositivo no lo cierra. Cada nivel que se abre es una entrada
 // del historial: el botón «atrás» del celular vuelve al anterior y, en el primero, cierra el panel.
-import { cargar, reglasListas, reglasConError, resolver, fichaDeRegla } from './reglas.js?v=20261220d';
+import { cargar, reglasListas, reglasConError, resolver, fichaDeRegla } from './reglas.js?v=20261220e';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const llano = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
