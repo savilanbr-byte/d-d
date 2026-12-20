@@ -1,12 +1,12 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261220c';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261220c';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261220c';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261220c';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261220c';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261220c';
-import { animarTirada } from './animar-dados.js?v=20261220c';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261220c';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261220c';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261220d';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261220d';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261220d';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261220d';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261220d';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261220d';
+import { animarTirada } from './animar-dados.js?v=20261220d';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261220d';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261220d';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -137,6 +137,12 @@ const F = (id) => ((E.personajes || {})[id] || {}).ficha || {};
 const S = (id) => ((E.personajes || {})[id] || {}).estado || {};
 const tienePv = (id) => +F(id).pvMax > 0;
 const pvDe = (id) => { const f = F(id); const v = S(id).pv; return Math.min(+f.pvMax || 0, v ?? +f.pvMax ?? 0); };
+// Puntos de golpe temporales (estado/pvTemp): se gastan antes que los PV, no se suman entre sí y se van con el descanso largo
+const pvTempDe = (id) => Math.max(0, parseInt(S(id).pvTemp, 10) || 0);
+const conTemp = (id) => (pvTempDe(id) ? ` +${pvTempDe(id)} temp.` : '');
+// Concentración: a 0 PV el personaje queda inconsciente (incapacitado) y la pierde; la app solo avisa, la quita quien toque «Terminar»
+const pierdeConc = (id) => !!S(id).concentra && tienePv(id) && pvDe(id) <= 0;
+const chipConc = (id, estilo = '') => (S(id).concentra ? `<span class="chip conc${pierdeConc(id) ? ' malo' : ''}"${estilo}>◈ ${esc(S(id).concentra)}${pierdeConc(id) ? ' · se pierde a 0 PV' : ''}</span>` : '');
 const dato = (v) => (v === '' || v == null ? '—' : v);
 const secretosDe = (id) => (((E.personajes || {})[id] || {}).dm || {}).secretos || '';
 const espDe = (id, n) => { const max = +((F(id).espacios || {})['n' + n] || 0); const v = (S(id).espacios || {})['n' + n]; return Math.min(max, v ?? max); };
@@ -461,11 +467,11 @@ function pjMini(id) {
   return `<button type="button" class="pj${esTurnoDe('pj', id) ? ' turno' : ''}" style="--c:${f.color};text-align:left" data-accion="elegir" data-id="${esc(id)}">
     ${avatar(id)}
     <div>
-      <div class="pj-fila"><span class="pj-nombre">${esc(f.nombre)}${ui.yo === id ? '<span class="tu">TÚ</span>' : ''}</span><span class="pv-num num">${tienePv(id) ? `<b>${pv}</b>/${f.pvMax} PV` : 'PV por definir'}</span></div>
+      <div class="pj-fila"><span class="pj-nombre">${esc(f.nombre)}${ui.yo === id ? '<span class="tu">TÚ</span>' : ''}</span><span class="pv-num num">${tienePv(id) ? `<b>${pv}</b>/${f.pvMax} PV${conTemp(id)}` : 'PV por definir'}</span></div>
       <div class="pj-fila"><span class="pj-clase">${esc([f.raza, f.clase].filter(Boolean).join(' · '))}</span><span class="pj-clase num">CA ${esc(dato(caDe(id).valor))}</span></div>
       ${tienePv(id) ? `<div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div>` : ''}
       ${mascotaDe(id) ? `<div class="pj-clase num mascota-mini">🐾 ${esc(mascotaDe(id).nombre)}${+mascotaDe(id).pvMax > 0 ? ` · ${pvMasc(mascotaDe(id))}/${mascotaDe(id).pvMax} PV` : ''}</div>` : ''}
-      ${(s.concentra || est.length || (tienePv(id) && pv <= 0)) ? `<div class="pj-chips">${tienePv(id) && pv <= 0 ? '<span class="chip malo">Inconsciente</span>' : ''}${s.concentra ? `<span class="chip conc">◈ ${esc(s.concentra)}</span>` : ''}${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}
+      ${(s.concentra || est.length || (tienePv(id) && pv <= 0)) ? `<div class="pj-chips">${tienePv(id) && pv <= 0 ? '<span class="chip malo">Inconsciente</span>' : ''}${chipConc(id)}${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}
     </div>
   </button>`;
 }
@@ -985,11 +991,21 @@ const opcionesObjBanco = (sel) => {
   return [...grupos.entries()].sort(([a], [b]) => (!a) - (!b) || a.localeCompare(b, 'es')).map(([g, l]) => (grupos.size > 1 || g ? `<optgroup label="${esc(g || 'Sin grupo')}">${l.map(opt).join('')}</optgroup>` : l.map(opt).join(''))).join('');
 };
 
+// Ataque adicional: cuántos ataques da la acción Atacar (guerrero 2/3/4 en 5/11/20; bárbaro, monje, paladín y explorador 2 en 5;
+// o un rasgo «Ataque adicional», como el del Colegio del valor en el nivel 6)
+function ataquesPorAccion(f) {
+  const n = nivelDe(f);
+  if (esClase(f, /^guerrer/)) return n >= 20 ? 4 : n >= 11 ? 3 : n >= 5 ? 2 : 1;
+  if (esClase(f, /^(barbar|monj|paladin|explorador)/) && n >= 5) return 2;
+  return (f.rasgos || []).some((r) => r && /^ataque adicional/.test(norm(r.nombre))) ? 2 : 1;
+}
+
 // Lista de ataques con botones (ficha y panel Atacar)
 function htmlListaAtaques(id, enPanel) {
   const lista = ataquesPj(id, enPanel); const b = ui.borradores;
   const sel = b['ja-atq'] ?? (lista.length ? '0' : 'otro');
-  return `<div class="atq-lista">${lista.map((a, i) => {
+  const veces = ataquesPorAccion(F(id));
+  return `${veces > 1 ? `<p class="ayuda atq-veces" style="margin:0 0 8px">La acción Atacar te da <b>${veces} ataques</b> (Ataque adicional). Cada uno puede ser con un arma distinta o sin armas.</p>` : ''}<div class="atq-lista">${lista.map((a, i) => {
     const bono = bonoNum(a.bono); const conDado = !!tirarExpr(a.dano);
     return `<div class="atq${enPanel && sel === String(i) ? ' elegido' : ''}">
       <span style="min-width:0;flex:1">${enPanel ? `<button type="button" class="atq-nombre atq-elegir" data-accion="ja-elegir" data-i="${i}" aria-pressed="${sel === String(i)}">${esc(a.nombre)}</button>` : `<span class="atq-nombre">${esc(a.nombre)}</span>`}
@@ -1054,7 +1070,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261220c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261220d').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1138,7 +1154,7 @@ function htmlLibro(id) {
   const atq = ataqueMagia(id); const cd = cdMagia(id);
   return `<section class="panel libro">
     <h2 class="panel-titulo">Libro de conjuros ${infoRegla('concepto', 'Conjuro')}</h2>
-    <div class="fila" style="gap:8px;margin-bottom:6px">${cd != null ? `<span class="chip">CD ${cd}</span>` : ''}${atq != null ? `<span class="chip">Ataque ${conSigno(atq)}</span>` : ''}${S(id).concentra ? `<span class="chip conc">◈ ${esc(S(id).concentra)}</span>` : ''}${cd == null && atq == null ? `<span class="tenue" style="font-size:14px">${dm ? 'Falta la CD y el ataque de conjuro: ponlos en «Editar ficha».' : 'El DM aún no anota tu CD de conjuros.'}</span>` : ''}</div>
+    <div class="fila" style="gap:8px;margin-bottom:6px">${cd != null ? `<span class="chip">CD ${cd}</span>` : ''}${atq != null ? `<span class="chip">Ataque ${conSigno(atq)}</span>` : ''}${chipConc(id)}${cd == null && atq == null ? `<span class="tenue" style="font-size:14px">${dm ? 'Falta la CD y el ataque de conjuro: ponlos en «Editar ficha».' : 'El DM aún no anota tu CD de conjuros.'}</span>` : ''}</div>
     ${libro.length ? Object.keys(grupos).sort((a, b) => a - b).map((n) => `<p class="sub" style="margin-top:12px">${+n ? `Nivel ${n}` : `Trucos (sin gastar espacios) ${infoRegla('concepto', 'Truco')}`}</p>${grupos[n].map(([cid, c]) => htmlConjuro(id, cid, c, dm)).join('')}`).join('')
       : `<p class="tenue" style="margin:0;font-size:15px">${dm ? 'Todavía no tiene conjuros en su libro.' : 'Tu libro está vacío. El DM te irá dando conjuros a medida que avance la historia.'}</p>`}
     ${C().activo && libro.some(([, c]) => !c.cura && (c.tirada || c.dano)) ? '<p class="tenue" style="margin:10px 0 0;font-size:14px">En combate, los conjuros contra enemigos también están en el panel Atacar: al enviarlos al DM se gasta el espacio.</p>' : ''}
@@ -1157,7 +1173,7 @@ function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  Promise.all([pedirJson('reglas/creador.json?v=20261220c'), pedirJson('reglas/subclases.json?v=20261220c').catch(() => ({}))])
+  Promise.all([pedirJson('reglas/creador.json?v=20261220d'), pedirJson('reglas/subclases.json?v=20261220d').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
@@ -2237,7 +2253,7 @@ function vistaHoja(id) {
       <section class="panel">
         <h2 class="panel-titulo">Puntos de vida</h2>
         ${tienePv(id) ? `<div class="pv-grande">
-          <div class="pv-cifra num">${pv}<small> / ${f.pvMax}</small></div>
+          <div class="pv-cifra num">${pv}<small> / ${f.pvMax}</small>${pvTempDe(id) ? `<small class="pv-temp"> +${pvTempDe(id)} temp.</small>` : ''}</div>
           <div class="pv-ajuste">
             <button type="button" class="btn btn-red btn-peligro" data-accion="pv" data-id="${esc(id)}" data-d="-1" aria-label="Restar 1 PV">−</button>
             <button type="button" class="btn btn-red btn-bien" data-accion="pv" data-id="${esc(id)}" data-d="1" aria-label="Sumar 1 PV">+</button>
@@ -2249,7 +2265,15 @@ function vistaHoja(id) {
           <input id="pv-cant" type="number" inputmode="numeric" min="1" max="999" placeholder="0" data-borrador value="${esc(ui.borradores['pv-cant'] ?? '')}">
           <button type="button" class="btn btn-peligro" data-accion="pv-cant" data-id="${esc(id)}" data-tipo="dano">Recibir daño</button>
           <button type="button" class="btn btn-bien" data-accion="pv-cant" data-id="${esc(id)}" data-tipo="cura">Curar</button>
-        </div>` : '<p class="tenue" style="margin:0">Los PV máximos están por definir. Agrégalos con «Editar ficha».</p>'}
+        </div>
+        <div class="pv-ajuste" style="margin-top:8px">
+          <label class="sr" for="pvtemp-cant">Puntos de golpe temporales</label>
+          <input id="pvtemp-cant" type="number" inputmode="numeric" min="1" max="999" placeholder="${pvTempDe(id) || 0}" data-borrador value="${esc(ui.borradores['pvtemp-cant'] ?? '')}">
+          <button type="button" class="btn" data-accion="pvtemp-poner" data-id="${esc(id)}">${pvTempDe(id) ? 'Cambiar temporales' : 'PG temporales'}</button>
+          ${pvTempDe(id) ? `<button type="button" class="btn" data-accion="pvtemp-quitar" data-id="${esc(id)}">Quitar</button>` : ''}
+          ${infoRegla('concepto', 'Puntos de golpe temporales')}
+        </div>
+        <p class="ayuda" style="margin:6px 0 0">Los temporales se gastan antes que tus PV, no se suman (si te dan otros, eliges con cuáles te quedas) y se van con el descanso largo.</p>` : '<p class="tenue" style="margin:0">Los PV máximos están por definir. Agrégalos con «Editar ficha».</p>'}
         <div class="vitales" style="margin-top:14px">
           <div class="vital"><b class="num">${esc(dato(caDe(id).valor))}</b><span>CA</span>${caDe(id).nota ? `<small>${esc(caDe(id).nota)}</small>` : ''}</div>
           <div class="vital"><b class="num">${esc(dato(iniDe(id)))}</b><span>Iniciativa</span></div>
@@ -2261,7 +2285,7 @@ function vistaHoja(id) {
       <section class="panel">
         <h2 class="panel-titulo">Recursos y estados</h2>
         ${niveles.map((n) => `<div class="recurso"><div><div class="recurso-nombre">Espacios de nivel ${n}</div>${n === niveles[0] ? `<div class="recurso-det">Toca para gastar o recuperar.${f.ataqueConjuro ? ` Ataque de conjuro ${esc(f.ataqueConjuro)}.` : ''}</div>` : ''}</div>${pips(espDe(id, n), +f.espacios['n' + n], 'esp', `data-id="${esc(id)}" data-n="${n}"`, 'conjuro')}</div>`).join('')}
-        ${(niveles.length || s.concentra) ? `<div class="recurso"><div style="min-width:0;flex:1"><div class="recurso-nombre">Concentración ${infoRegla('concepto', 'Concentración')}</div>${s.concentra ? `<span class="chip conc" style="margin-top:4px">◈ ${esc(s.concentra)}</span>` : `<div class="agregar" style="margin-top:6px"><label class="sr" for="conc-in">Conjuro en concentración</label><input id="conc-in" placeholder="Conjuro" data-borrador data-enter="conc-poner" data-id="${esc(id)}" value="${esc(ui.borradores['conc-in'] ?? '')}"><button type="button" class="btn btn-peq" data-accion="conc-poner" data-id="${esc(id)}">Concentrar</button></div>`}</div>${s.concentra ? `<button type="button" class="btn btn-peq" data-accion="conc-fin" data-id="${esc(id)}">Terminar</button>` : ''}</div>` : ''}
+        ${(niveles.length || s.concentra) ? `<div class="recurso"><div style="min-width:0;flex:1"><div class="recurso-nombre">Concentración ${infoRegla('concepto', 'Concentración')}</div>${s.concentra ? `${chipConc(id, ' style="margin-top:4px"')}${pierdeConc(id) ? '<p class="ayuda" style="margin:6px 0 0">A 0 PV quedas inconsciente y pierdes la concentración. Toca «Terminar».</p>' : ''}` : `<div class="agregar" style="margin-top:6px"><label class="sr" for="conc-in">Conjuro en concentración</label><input id="conc-in" placeholder="Conjuro" data-borrador data-enter="conc-poner" data-id="${esc(id)}" value="${esc(ui.borradores['conc-in'] ?? '')}"><button type="button" class="btn btn-peq" data-accion="conc-poner" data-id="${esc(id)}">Concentrar</button></div>`}</div>${s.concentra ? `<button type="button" class="btn btn-peq" data-accion="conc-fin" data-id="${esc(id)}">Terminar</button>` : ''}</div>` : ''}
         ${(f.recursos || []).map((r) => {
           const v = recDe(id, r);
           const control = r.max > 5
@@ -2686,16 +2710,17 @@ function dmCombate() {
   }
   const cands = [
     ...listaPj().map(([id]) => ({ k: `pj-${id}`, nombre: F(id).nombre, mod: iniDe(id) || '', def: true, color: F(id).color })),
-    ...conMascota().map(([id]) => ({ k: `ms-${id}`, nombre: `${mascotaDe(id).nombre} (de ${F(id).nombre})`, mod: mascotaDe(id).ini || '', def: true, color: F(id).color })),
+    // El compañero primigenio del maestro de bestias actúa en el turno del explorador: sale desmarcado (el DM puede marcarlo)
+    ...conMascota().map(([id]) => ({ k: `ms-${id}`, nombre: `${mascotaDe(id).nombre} (de ${F(id).nombre})`, mod: mascotaDe(id).ini || '', def: !mascotaDe(id).companero, color: F(id).color, nota: mascotaDe(id).companero ? `Compañero primigenio: actúa en el turno de ${F(id).nombre}, sin iniciativa propia.` : '' })),
     ...porOrden(E.presencias).filter(([, p]) => !p.derrotado).map(([k, p]) => ({ k: `pr-${k}`, nombre: p.nombre + (p.oculto ? ' (oculto)' : ''), mod: p.ini || '', def: p.tipo !== 'neutral', color: COLOR_TIPO[p.tipo] || COLOR_TIPO.enemigo })),
   ];
   return `<section class="panel">
     <h2 class="panel-titulo">${icono('espadas')} Preparar combate</h2>
     <p class="tenue" style="margin:0 0 10px;font-size:15px">Marca quién pelea. Escribe el total de iniciativa de cada uno, con su modificador ya sumado: la app no le suma nada.</p>
-    ${cands.length ? `<ul class="prep">${cands.map((x) => { const marcado = ui.borradores['cb-' + x.k] ?? x.def; return `<li style="--c:${x.color}">
+    ${cands.length ? `<ul class="prep">${cands.map((x) => { const marcado = ui.borradores['cb-' + x.k] ?? x.def; return `<li style="--c:${x.color}${x.nota ? ';flex-wrap:wrap' : ''}">
       <label class="check"><input type="checkbox" id="cb-${x.k}" data-borrador-check${marcado ? ' checked' : ''}> ${esc(x.nombre)}${x.mod ? ` <span class="tenue num">(${esc(x.mod)})</span>` : ''}</label>
       <label class="sr" for="ini-${x.k}">Iniciativa total de ${esc(x.nombre)}</label><input class="campo num ini-in" id="ini-${x.k}" type="number" inputmode="numeric" placeholder="total" data-borrador value="${val('ini-' + x.k)}">
-      <span class="tenue num ini-nota">${x.mod ? `d20 ${esc(conSigno(modDe(x.mod)))}` : 'total'}</span></li>`; }).join('')}</ul>` : '<p class="tenue">No hay personajes ni presencias en escena todavía.</p>'}
+      <span class="tenue num ini-nota">${x.mod ? `d20 ${esc(conSigno(modDe(x.mod)))}` : 'total'}</span>${x.nota ? `<small class="ayuda" style="flex-basis:100%;margin:2px 0 0">${esc(x.nota)}</small>` : ''}</li>`; }).join('')}</ul>` : '<p class="tenue">No hay personajes ni presencias en escena todavía.</p>'}
     ${htmlBancoCombate()}
     <p class="sub" style="margin-top:12px">Otro combatiente (opcional)</p>
     <div class="form-grid dos"><div><label class="etq" for="cb-extra-nombre">Nombre</label><input class="campo" id="cb-extra-nombre" data-borrador value="${val('cb-extra-nombre')}"></div><div><label class="etq" for="cb-extra-ini">Iniciativa</label><input class="campo num" id="cb-extra-ini" type="number" inputmode="numeric" data-borrador value="${val('cb-extra-ini')}"></div></div>
@@ -2816,7 +2841,7 @@ function dmMesa() {
 
       <section class="panel">
         <h2 class="panel-titulo">Descansos</h2>
-        <p class="tenue" style="font-size:15px;margin:0 0 10px">El corto recupera los recursos de descanso corto. El largo recupera además PV, espacios de conjuro y recursos de descanso largo, y termina la concentración.</p>
+        <p class="tenue" style="font-size:15px;margin:0 0 10px">El corto recupera los recursos de descanso corto. El largo recupera además PV, espacios de conjuro y recursos de descanso largo, quita los PG temporales y termina la concentración.</p>
         <div class="fila">
           ${botonConfirmar('descanso-corto', 'Descanso corto', 'descanso', 'data-tipo="corto"')}
           ${botonConfirmar('descanso-largo', 'Descanso largo', 'descanso', 'data-tipo="largo"')}
@@ -2979,8 +3004,8 @@ function infoOrdenTV(p) {
   let barra = '', chips = [];
   if (p.tipo === 'pj' && F(p.ref).nombre) {
     const id = p.ref, pv = pvDe(id), f = F(id);
-    if (tienePv(id)) { barra = `<span class="orden-pv num"><b>${pv}</b>/${f.pvMax}</span><span class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></span>`; if (pv <= 0) chips.push('<span class="chip malo">Inconsciente</span>'); }
-    if (S(id).concentra) chips.push(`<span class="chip conc">◈ ${esc(S(id).concentra)}</span>`);
+    if (tienePv(id)) { barra = `<span class="orden-pv num"><b>${pv}</b>/${f.pvMax}${pvTempDe(id) ? ` <small>+${pvTempDe(id)}</small>` : ''}</span><span class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></span>`; if (pv <= 0) chips.push('<span class="chip malo">Inconsciente</span>'); }
+    if (S(id).concentra) chips.push(chipConc(id));
     chips.push(...Object.keys(S(id).estados || {}).map((x) => `<span class="chip est">${esc(x)}</span>`));
   } else if (p.tipo === 'pr' && presencia(p.ref)) {
     const q = presencia(p.ref), salud = !q.derrotado && +q.pvMax > 0 ? saludAprox(pvPr(q), +q.pvMax) : null;
@@ -3020,7 +3045,7 @@ function htmlMiCombate() {
   const miTurno = t && t.tipo === 'pj' && t.ref === id; const turnoMascota = t && t.tipo === 'ms' && t.ref === id;
   return `<section class="panel mi-combate${miTurno ? ' mi-turno' : ''}" style="--c:${f.color}">
     <div class="fila" style="gap:12px;flex-wrap:nowrap">${avatar(id)}<div style="min-width:0;flex:1"><b class="pj-nombre">${esc(f.nombre)}</b>${miTurno ? ' <span class="su-turno">¡Es tu turno!</span>' : turnoMascota ? ` <span class="su-turno">¡Turno de ${esc((mascotaDe(id) || {}).nombre || 'tu mascota')}!</span>` : ''}
-      ${tienePv(id) ? `<div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div><small class="num">${pv}/${f.pvMax} PV · CA ${esc(dato(caDe(id).valor))}${S(id).concentra ? ` · ◈ ${esc(S(id).concentra)}` : ''}</small>` : ''}
+      ${tienePv(id) ? `<div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div><small class="num">${pv}/${f.pvMax} PV${conTemp(id)} · CA ${esc(dato(caDe(id).valor))}${S(id).concentra ? ` · ◈ ${esc(S(id).concentra)}${pierdeConc(id) ? ' (se pierde a 0 PV)' : ''}` : ''}</small>` : ''}
       ${est.length ? `<div class="pj-chips">${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}</div></div>
     ${mascotaDe(id) ? htmlMascotaTarjeta(id, false) : ''}
   </section>
@@ -3199,7 +3224,7 @@ function htmlVistaPersonaje(id) {
         <div class="muneco-retrato">${f.retrato && srcDe(f.retrato) ? `<img src="${srcDe(f.retrato)}" alt="Retrato de ${esc(f.nombre)}">` : `<span class="avatar-ini">${esc((f.nombre || '?').slice(0, 1))}</span>`}
           <span class="insignia ca" title="Clase de armadura${ca.nota ? ': ' + esc(ca.nota) : ''}"><small>CA</small><b class="num">${esc(dato(ca.valor))}</b></span></div>
         ${tienePv(id) ? `<div class="muneco-pv"><div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div><span class="num"><b>${pv}</b> / ${f.pvMax} PV</span></div>` : '<div class="tenue" style="text-align:center">PV por definir</div>'}
-        ${est.length || s.concentra ? `<div class="pj-chips" style="justify-content:center">${s.concentra ? `<span class="chip conc">◈ ${esc(s.concentra)}</span>` : ''}${est.map((x) => `<span class="chip est">${enlaceEstado(x)}</span>`).join('')}</div>` : ''}
+        ${est.length || s.concentra ? `<div class="pj-chips" style="justify-content:center">${chipConc(id)}${est.map((x) => `<span class="chip est">${enlaceEstado(x)}</span>`).join('')}</div>` : ''}
       </div>
       <div class="slots der">${der.join('')}</div>
     </div>
@@ -4502,6 +4527,7 @@ function descansoUpdates(tipo) {
       if (p.mascota && +p.mascota.pvMax > 0) u[`personajes/${id}/mascota/pv`] = +p.mascota.pvMax;
       for (let n = 1; n <= 9; n++) if (+((f.espacios || {})['n' + n] || 0) > 0) u[`${b}/espacios/n${n}`] = +f.espacios['n' + n];
       u[`${b}/concentra`] = '';
+      u[`${b}/pvTemp`] = null;
     }
     for (const r of f.recursos || []) {
       const rc = recargaDe(f, r);
@@ -4510,6 +4536,22 @@ function descansoUpdates(tipo) {
     }
   }
   return u;
+}
+
+// Daño a un personaje: primero se gastan los PG temporales y lo que sobra baja los PV. Devuelve las escrituras y el reparto.
+function danoAPj(id, n) {
+  const temp = pvTempDe(id); const absorbe = Math.min(temp, n); const resto = n - absorbe;
+  const v = Math.max(0, pvDe(id) - resto);
+  const u = { [`personajes/${id}/estado/pv`]: v };
+  if (absorbe) u[`personajes/${id}/estado/pvTemp`] = temp - absorbe || null;
+  return { u, v, absorbe, resto };
+}
+// Texto del aviso: PV que quedan y qué hacer con la concentración (salvación, o se pierde si cae a 0)
+function avisoDanoPj(id, n, r) {
+  const f = F(id); const conc = S(id).concentra;
+  const temp = r.absorbe ? ` (${r.absorbe} a los temporales)` : '';
+  const cc = !conc || n <= 0 ? '' : r.v <= 0 ? ` · cae a 0 PV: pierde la concentración en ${conc} (toca «Terminar» en su ficha)` : ` · salvación de CON CD ${Math.min(30, Math.max(10, Math.floor(n / 2)))} para mantener ${conc}`;
+  return `${f.nombre}: −${r.resto} PV${temp} → ${r.v}/${f.pvMax}${cc}`;
 }
 
 const ACCIONES = {
@@ -4547,11 +4589,20 @@ const ACCIONES = {
     const n = parseInt($('#pv-cant').value, 10);
     if (!n || n < 0) { aviso('Escribe una cantidad primero'); $('#pv-cant').focus(); return; }
     const f = F(d.id); const actual = pvDe(d.id);
-    const v = d.tipo === 'dano' ? Math.max(0, actual - n) : Math.min(+f.pvMax, actual + n);
     delete ui.borradores['pv-cant'];
+    if (d.tipo === 'dano') { const r = danoAPj(d.id, n); sync.escribir(r.u); aviso(avisoDanoPj(d.id, n, r)); return; }
+    const v = Math.min(+f.pvMax, actual + n);
     escribirEstado(d.id, 'pv', v);
-    aviso(d.tipo === 'dano' ? `−${n} PV` : `+${v - actual} PV`);
+    aviso(`+${v - actual} PV`);
   },
+  'pvtemp-poner'(d) {
+    const n = parseInt(($('#pvtemp-cant') || {}).value, 10);
+    if (!n || n < 0) { aviso('Escribe cuántos PG temporales'); ($('#pvtemp-cant') || { focus() {} }).focus(); return; }
+    const antes = pvTempDe(d.id); delete ui.borradores['pvtemp-cant'];
+    escribirEstado(d.id, 'pvTemp', n);
+    aviso(antes ? `PG temporales: ${antes} → ${n} (no se suman)` : `+${n} PG temporales`);
+  },
+  'pvtemp-quitar'(d) { delete ui.borradores['pvtemp-cant']; escribirEstado(d.id, 'pvTemp', null); aviso('Sin PG temporales'); },
   esp(d) { const i = +d.i; const actual = espDe(d.id, d.n); escribirEstado(d.id, `espacios/n${d.n}`, i < actual ? i : i + 1); },
   rec(d) { const r = (F(d.id).recursos || []).find((x) => x.id === d.k); if (!r) return; const i = +d.i; const actual = recDe(d.id, r); escribirEstado(d.id, `recursos/${d.k}`, i < actual ? i : i + 1); },
   'rec-delta'(d) { const r = (F(d.id).recursos || []).find((x) => x.id === d.k); if (!r) return; escribirEstado(d.id, `recursos/${d.k}`, Math.max(0, Math.min(r.max, recDe(d.id, r) + +d.d))); },
@@ -4694,7 +4745,7 @@ const ACCIONES = {
     const add = (tipo, ref, nombre, ini, desempate) => { part[nuevoId('c')] = { tipo, ref, nombre, ini, desempate }; };
     const ini = (k) => { const v = parseInt(ui.borradores['ini-' + k], 10); return Number.isFinite(v) ? v : ''; };
     for (const [id] of listaPj()) if (ui.borradores['cb-pj-' + id] ?? true) { const des = (F(id).atributos || {}).DES; add('pj', id, F(id).nombre, ini('pj-' + id), des === '' || des == null ? 0 : Math.floor((+des - 10) / 2)); }
-    for (const [id] of conMascota()) if (ui.borradores['cb-ms-' + id] ?? true) add('ms', id, mascotaDe(id).nombre, ini('ms-' + id), modDe(mascotaDe(id).ini));
+    for (const [id] of conMascota()) if (ui.borradores['cb-ms-' + id] ?? !mascotaDe(id).companero) add('ms', id, mascotaDe(id).nombre, ini('ms-' + id), modDe(mascotaDe(id).ini));
     for (const [k, p] of porOrden(E.presencias)) if (!p.derrotado && (ui.borradores['cb-pr-' + k] ?? p.tipo !== 'neutral')) add('pr', k, p.nombre, ini('pr-' + k), modDe(p.ini));
     const extra = (ui.borradores['cb-extra-nombre'] || '').trim();
     if (extra) { const v = parseInt(ui.borradores['cb-extra-ini'], 10); add('otro', '', extra, Number.isFinite(v) ? v : '', 0); }
@@ -5468,13 +5519,11 @@ if (!esDM()) return;
     const x = ui.tiradas.find((t) => t.id === d.t); if (!x || !x.aplicar) return;
     const pj = ($('#ap-' + d.t) || {}).value; if (!pj || !tienePv(pj)) { aviso('Elige a qué personaje'); return; }
     const n = Math.floor(x.aplicar.total * +d.f);
-    const antes = pvDe(pj); const v = Math.max(0, antes - n);
-    const u = { [`personajes/${pj}/estado/pv`]: v };
+    const r = danoAPj(pj, n); const { u, v } = r;
     anotar(u, `${nombreVisiblePr(x.aplicar.k)} golpea a ${F(pj).nombre}${v <= 0 ? ` y ${F(pj).nombre} cae inconsciente` : ''}`);
     sync.escribir(u);
     x.aplicado = `${F(pj).nombre} (−${n})`;
-    const conc = S(pj).concentra;
-    aviso(`${F(pj).nombre}: −${n} PV → ${v}/${F(pj).pvMax}${conc && n > 0 ? ` · salvación de CON CD ${Math.min(30, Math.max(10, Math.floor(n / 2)))} para mantener ${conc}` : ''}`);
+    aviso(avisoDanoPj(pj, n, r));
   },
   /* creador de personajes */
   'cr-abrir'() { abrirCreador(false); window.scrollTo(0, 0); },
@@ -5649,15 +5698,13 @@ if (!esDM()) return;
     if (pj && pj.startsWith('ms:')) { danarMascota(d, p, a, pre, pj.slice(3)); return; }
     if (!pj || !tienePv(pj)) { aviso('Elige a quién ataca'); return; }
     const total = danoEscrito(pre, partesDano(a.dano)); if (total == null) return; const n = Math.floor(total * +d.f);
-    const antes = pvDe(pj); const v = Math.max(0, antes - n);
-    const u = { [`personajes/${pj}/estado/pv`]: v };
+    const r = danoAPj(pj, n); const { u, v } = r;
     const golpe = golpeEscrito(pre); const bono = bonoNum(a.bono);
     anotar(u, `${nombreVisiblePr(d.k)} ${bono == null ? `alcanza a ${F(pj).nombre} con ${a.nombre}` : `golpea a ${F(pj).nombre}`}${v <= 0 ? ` y ${F(pj).nombre} cae inconsciente` : ''}`, 'pnj');
     sync.escribir(u);
     registrar(`${p.nombre} · ${a.nombre} → ${F(pj).nombre}: ${n} de daño`, `${Number.isFinite(golpe) ? `${golpe} para golpear · ` : ''}daño ${total}${+d.f < 1 ? ' · mitad' : ''}`);
     delete ui.borradores[pre + '-golpe']; delete ui.borradores[pre + '-dano'];
-    const conc = S(pj).concentra;
-    aviso(`${F(pj).nombre}: −${n} PV → ${v}/${F(pj).pvMax}${conc && n > 0 ? ` · salvación de CON CD ${Math.min(30, Math.max(10, Math.floor(n / 2)))} para mantener ${conc}` : ''}`);
+    aviso(avisoDanoPj(pj, n, r));
   },
   'na-falla'(d) {
     const p = presencia(d.k); const a = p && (p.ataques || [])[+d.i]; if (!a) return;
