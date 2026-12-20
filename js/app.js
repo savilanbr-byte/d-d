@@ -1,11 +1,12 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261219b';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261219b';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261219b';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261219b';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261219b';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261219b';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261219b';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261219b';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261219c';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261219c';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261219c';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261219c';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261219c';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261219c';
+import { animarTirada } from './animar-dados.js?v=20261219c';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261219c';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261219c';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1047,7 +1048,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261219b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261219c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1149,7 +1150,7 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261219b').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  fetch('reglas/creador.json?v=20261219c').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -2627,6 +2628,24 @@ function porQueAtaque(id, a, cual) {
   const comp = cual === 'golpe' ? compDe(id) : 0; const iguales = total ? ['FUE', 'DES'].filter((x) => modAtr(id, x) && modAtr(id, x) + comp === total) : [];
   return [{ n: total, que: 'Anotado en tu ficha', txt: `Tu ficha trae ${cual === 'golpe' ? 'este ataque' : 'este daño'} con ${conSigno(total)}.${iguales.length ? ` Coincide con tu ${iguales.map((x) => `${NOMBRE_ATRIBUTO[x]} (${conSigno(modAtr(id, x))})`).join(' o tu ')}${comp ? ` más tu competencia (${conSigno(comp)})` : ''}.` : ' Si no sabes de dónde sale, pregúntale a tu DM.'}` }];
 }
+/* ---------- animación de las tiradas virtuales (js/animar-dados.js), del color de la ficha ---------- */
+const colorDe = (id) => F(id).color || '#c9a24b';
+const dadosDeExpr = (r) => (r.grupos || []).flatMap((g) => g.tiradas.map((valor) => ({ caras: g.caras, valor, signo: g.signo })));
+// d20 (con ventaja o desventaja, el que no cuenta va tachado)
+function animarD20(id, titulo, r, bono, partes, modo) {
+  const i = r.dados.length > 1 ? (r.dados[0] === r.nat ? 0 : 1) : 0;
+  animarTirada({ titulo, color: colorDe(id), dados: r.dados.map((valor, k) => ({ caras: 20, valor, descartado: k !== i })), mod: bono, total: r.nat + bono, partes,
+    estado: r.nat === 20 ? 'critico' : r.nat === 1 ? 'pifia' : '', leyenda: r.dados.length > 1 ? `d20 con ${modo}` : undefined,
+    nota: r.dados.length > 1 ? `Con ${modo} cuenta el ${modo === 'ventaja' ? 'más alto' : 'más bajo'}.` : '' });
+}
+function animarConjuro(id, c, r) {
+  const partes = r.mod ? [c.sumaMod ? partesMagia(id, r.mod, '') : { que: 'El conjuro', n: r.mod }] : [];
+  animarExpr(id, `${c.nombre} · ${c.cura ? 'Curación' : 'Daño'}`, r, partes);
+}
+function animarExpr(id, titulo, r, partes, extra = {}) {
+  animarTirada({ titulo, color: colorDe(id), dados: dadosDeExpr(r), mod: r.mod || 0, total: r.total, partes, ...extra });
+}
+
 function porQuePV(id) {
   const rs = F(id).rasgos; const l = [porAtributo(id, 'CON', 'La Constitución suma a los PV de cada nivel.')];
   if (tieneRasgo(rs, 'Aguante enano')) l.push({ n: 1, que: 'Aguante enano', txt: 'Este rasgo te da 1 PV más en cada nivel.' });
@@ -4968,6 +4987,7 @@ const ACCIONES = {
     if (r.nat === 20) b['ja-crit'] = true; else delete b['ja-crit'];
     b['ja-detalle'] = `${a.nombre}: d20 ${r.dados.length > 1 ? `[${r.dados.join(', ')}] con ${modo}` : `[${r.nat}]`} ${bono >= 0 ? '+' : '−'} ${Math.abs(bono)} = ${total}${r.nat === 20 ? ' · ¡Crítico!' : r.nat === 1 ? ' · 1 natural' : ''}`;
     aviso(`${a.nombre}: ${total} para golpear${r.nat === 20 ? ' ¡Crítico!' : r.nat === 1 ? ' (1 natural)' : ''}`);
+    animarD20(id, `${a.nombre} · Golpe`, r, bono, porQueAtaque(id, a, 'golpe'), modo);
   },
   'ja-tirar-dano'(d) {
     const b = ui.borradores; const id = d.id || ui.ver;
@@ -4978,6 +4998,7 @@ const ACCIONES = {
     const previo = b['ja-detalle'] && b['ja-detalle'].startsWith(a.nombre + ':') ? b['ja-detalle'].replace(/ · Daño .*$/, '') : `${a.nombre}:`;
     b['ja-detalle'] = `${previo} · Daño ${r.detalle} = ${r.total}${crit ? ' (crítico)' : ''}`;
     aviso(`${a.nombre}: ${r.total} de daño${crit ? ' (crítico)' : ''}`);
+    animarExpr(id, `${a.nombre} · Daño${crit ? ' crítico' : ''}`, r, porQueAtaque(id, a, 'dano'), crit ? { nota: 'Crítico: se tiran el doble de dados; el modificador se suma una vez.' } : {});
   },
   'ja-enviar'(d) {
     const b = ui.borradores; const f = F(d.id);
@@ -5034,7 +5055,7 @@ const ACCIONES = {
     const previa = S(d.id).concentra;
     if (c.conc) { u[`personajes/${d.id}/estado/concentra`] = c.nombre; if (previa && previa !== c.nombre) partes.push(`dejas de concentrarte en ${previa}`); }
     const expr = exprConj(d.id, c, n); let res = '';
-    if (expr) { const r = tirarExpr(expr); if (r) { res = `${c.cura ? 'Curación' : 'Daño'}: ${r.total}`; b['ja-detalle'] = `${c.nombre}: ${r.detalle} = ${r.total}`; if (c.cura && C().activo) { b['ja-cura-cant'] = String(r.total); ui.abiertos.add('cura'); } } }
+    if (expr) { const r = tirarExpr(expr); if (r) { res = `${c.cura ? 'Curación' : 'Daño'}: ${r.total}`; b['ja-detalle'] = `${c.nombre}: ${r.detalle} = ${r.total}`; if (c.cura && C().activo) { b['ja-cura-cant'] = String(r.total); ui.abiertos.add('cura'); } animarConjuro(d.id, c, r); } }
     if (Object.keys(u).length) sync.escribir(u);
     aviso(`Lanzas ${c.nombre}${partes.length ? ` (${partes.join(', ')})` : ''}${res ? ` · ${res}` : ''}`);
   },
@@ -5050,6 +5071,7 @@ const ACCIONES = {
     ui.borradores['ja-detalle'] = `${c.nombre}: ${r.detalle} = ${r.total}`;
     if (c.cura && C().activo) { ui.borradores['ja-cura-cant'] = String(r.total); ui.abiertos.add('cura'); }
     aviso(`${c.nombre}: ${r.total}${c.cura ? ' de curación' : ' de daño'}`);
+    animarConjuro(d.id, c, r);
   },
   'cj-dar'(d) {
     if (!esDM()) return;
@@ -5326,6 +5348,8 @@ if (!esDM()) return;
     const sn = ui.sn; const c = claseDeFicha(F(sn.id)); const dado = c ? c.dado : 8;
     const r = 1 + Math.floor(Math.random() * dado); fijarDadoSubida(r);
     aviso(`d${dado}: ${r} → +${sn.pv} PV`);
+    const mod = sn.pv - r; const piso = r + modAtr(sn.id, 'CON') + pvExtraPorNivel(F(sn.id).rasgos) < 1;
+    animarTirada({ titulo: `PV del nivel ${sn.a}`, color: colorDe(sn.id), dados: [{ caras: dado, valor: r }], mod: piso ? 0 : mod, total: sn.pv, partes: piso ? [] : porQuePV(sn.id), nota: piso ? 'Siempre ganas al menos 1 PV.' : '' });
   },
   'sn-fisico'() {
     const sn = ui.sn; const c = claseDeFicha(F(sn.id)); const dado = c ? c.dado : 8;
