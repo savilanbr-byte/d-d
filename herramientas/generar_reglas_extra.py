@@ -1,5 +1,5 @@
-"""Arma reglas/reglas-extra.json: lo que la pestaña Reglas añade al SRD (habilidades explicadas, conceptos, dotes, trasfondos y especies fuera del SRD).
-Sale de explicaciones.json, trasfondos-extra.json y especies-extra.json. Uso: python3 herramientas/generar_reglas_extra.py reglas"""
+"""Arma reglas/reglas-extra.json: lo que la pestaña Reglas añade al SRD (habilidades explicadas, conceptos, dotes, trasfondos, especies y subclases fuera del SRD).
+Sale de explicaciones.json, trasfondos-extra.json, especies-extra.json y subclases-extra.json. Uso: python3 herramientas/generar_reglas_extra.py reglas"""
 import html, json, os, re, sys, unicodedata
 D = sys.argv[1] if len(sys.argv) > 1 else 'reglas'
 leer = lambda n: json.load(open(os.path.join(D, n), encoding='utf-8'))
@@ -39,5 +39,14 @@ for s in leer('especies-extra.json')['especies']:
         nodos.append(['p', f"<b><i>{e(r['nombre'])}.</i></b> {e(r['texto'])}"])
         if k == 0: nodos += [['p', f"<b>{e(o['nombre'])}.</b> {e(o['texto'])}"] for o in s.get('opciones', [])]
     poner('origenes-de-personaje', 'descripciones-de-las-especies', 4, 'especie', s['nombre'], nodos + [PROPIO])
+# Subclases fuera del SRD: van en Clases, tras la del SRD de su clase
+def parrafos(t):
+    return [['li', e(x[2:])] if x.startswith('• ') else ['p', e(x)] for x in t.split('\n') if x.strip()]
+for sc in leer('subclases-extra.json')['subclases']:
+    titulo = f"Subclase de {sc['clase'].lower()}: {sc['nombre']}"; base = 'subclase-' + slug(f"{sc['clase']} {sc['nombre']}")
+    nodos = [['p', f"<i>{e(sc['lema'])}</i>"], ['p', e(sc['descripcion'])]]
+    for r in sc['rasgos']:
+        nodos += [['h', 4, f"Nivel {r['nivel']}: {r['nombre']}", f"{base}-nivel-{r['nivel']}-{slug(r['nombre'])}"]] + parrafos(r['texto'])
+    out.append({'cap': 'clases', 'padre': slug(sc['clase']), 'nivel': 3, 'id': base, 'titulo': titulo, 'nodos': nodos + [['p', 'Resumen propio de la Mesa del DM del Manual del Jugador 2024: no viene del SRD.', 'propio']]})
 json.dump({'formato': 'mesa-del-dm/reglas-extra', 'entradas': out}, open(os.path.join(D, 'reglas-extra.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), 'entradas', file=sys.stderr)

@@ -1,12 +1,12 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261219c';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261219c';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261219c';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261219c';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261219c';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261219c';
-import { animarTirada } from './animar-dados.js?v=20261219c';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261219c';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261219c';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261220a';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261220a';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261220a';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261220a';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261220a';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261220a';
+import { animarTirada } from './animar-dados.js?v=20261220a';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261220a';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261220a';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -75,6 +75,7 @@ const ui = {
   editandoPj: null, // id del personaje en el editor, o 'nuevo'
   editandoEnt: null, // { cat, id } de la entrada de Historia en edición
   pistaPara: null,
+  scl: null, // { id, sub, elec }: el DM da o cambia la subclase de un personaje
   prepCombate: false,
   diarioDe: null,
   ultimoTurno: 'inicio',
@@ -1048,7 +1049,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261219c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261220a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1150,7 +1151,10 @@ let datosCreador = null; let cargandoCreador = false;
 function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
-  fetch('reglas/creador.json?v=20261219c').then((r) => r.json()).then((d) => { datosCreador = d; }).catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+  const pedirJson = (u) => fetch(u).then((r) => r.json());
+  Promise.all([pedirJson('reglas/creador.json?v=20261220a'), pedirJson('reglas/subclases.json?v=20261220a').catch(() => ({}))])
+    .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
+    .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -1280,8 +1284,9 @@ const estilosDeCombate = () => ((datosCreador || {}).dotes || []).filter((d) => 
 const elegidas = (elec, e) => ((elec || {})[e.k] || []).filter((x) => e.ops.includes(x)).slice(0, e.n);
 const faltaEleccion = (lista, elec) => { const e = lista.find((x) => !x.opcional && elegidas(elec, x).length < Math.min(x.n, x.ops.length)); return e ? `Elige: ${e.titulo.toLowerCase()}` : ''; };
 const PERICIA_ACADEMICO = ['Conocimiento arcano', 'Historia', 'Investigación', 'Medicina', 'Naturaleza', 'Religión'];
-function eleccionesDeSubida(f, c, n, m) {
+function eleccionesDeSubida(f, c, n, m, p) {
   const l = []; if (!c) return l;
+
   const sabe = (f.habilidades || []).filter((h) => ATR_HAB[h.nombre]); const nombres = sabe.map((h) => h.nombre); const sin = sabe.filter((h) => !esPericia(f, h)).map((h) => h.nombre);
   const nPericia = ({ Bardo: { 2: 2, 9: 2 }, Explorador: { 2: 1, 9: 2 }, Pícaro: { 6: 2 }, Mago: { 2: 1 } }[c.nombre] || {})[n];
   if (nPericia) l.push({ k: 'pericia', titulo: 'Pericia', ayuda: `Elige ${nPericia} habilidad${nPericia === 1 ? '' : 'es'} que ya sepas: tu competencia cuenta el doble.`, n: nPericia, ops: c.nombre === 'Mago' ? sin.filter((h) => PERICIA_ACADEMICO.includes(h)) : sin });
@@ -1292,6 +1297,7 @@ function eleccionesDeSubida(f, c, n, m) {
     l.push({ k: 'estilo', titulo: 'Estilo de combate', ayuda: 'Elige cómo peleas.', n: 1, ops: [...es.map((d) => d.nombre), otro[0]], textos: { ...Object.fromEntries(es.map((d) => [d.nombre, d.texto])), [otro[0]]: otro[1] } });
   }
   if (m && m.modo === 'dote' && m.dote === 'Habilidoso') l.push({ k: 'habilidoso', titulo: 'Habilidades de Habilidoso', ayuda: 'Hasta 3 habilidades nuevas. Si prefieres una herramienta, elige menos y dile a tu DM cuál.', n: 3, opcional: true, ops: HABILIDADES.map(([h]) => h).filter((h) => !nombres.includes(h)) });
+  const sc = subclaseDeSubida(f, c, n, p); if (sc) l.push(...eleccionesSubclase(f, sc, desdeSub(f, c, n), n));
   return l;
 }
 function htmlElecciones(lista, elec, accion) {
@@ -1330,7 +1336,7 @@ function eleccionesCr(solo) {
   return l;
 }
 // PV extra por nivel que dan algunos rasgos (Aguante enano, dote Duro)
-const pvExtraPorNivel = (rasgos) => ((rasgos || []).some((r) => r.nombre === 'Aguante enano') ? 1 : 0) + ((rasgos || []).some((r) => r.nombre === 'Dote: Duro') ? 2 : 0);
+const pvExtraPorNivel = (rasgos) => ((rasgos || []).some((r) => r.nombre === 'Aguante enano') ? 1 : 0) + ((rasgos || []).some((r) => r.nombre === 'Dote: Duro') ? 2 : 0) + ((rasgos || []).some((r) => r.nombre === 'Resistencia dracónica') ? 1 : 0);
 const opcionesHabClase = () => { const c = crCla(); if (!c) return []; const op = c.habilidades.opciones[0] === '*' ? HABILIDADES.map(([h]) => h) : c.habilidades.opciones; return op.filter((h) => ATR_HAB[h]); };
 // Habilidad a elegir: «eligeHabilidad» en la especie (Tortle) o en su opción (Kobold: Astucia); en las del SRD, según el rasgo
 const habEspecieOpciones = () => { const e = crEsp(); if (!e) return null; const o = (e.opciones || []).find((x) => x.nombre === ui.cr.opcionEspecie); const propia = (o && o.eligeHabilidad) || e.eligeHabilidad; if (propia) return propia.filter((h) => ATR_HAB[h]); const r = (e.rasgos || []).map((x) => x.nombre); if (r.includes('Diestro')) return HABILIDADES.map(([h]) => h); if (r.includes('Sentidos agudos')) return ['Percepción', 'Perspicacia', 'Supervivencia']; return null; };
@@ -1455,7 +1461,8 @@ function pasoClase() {
   <div class="cr-cartas">${datosCreador.clases.map((x) => tarjetaOpcion('c', x, ui.cr.clase === x.nombre, 'cr-clase', `<small class="tenue">d${x.dado} · ${esc(x.principal)}${x.lanzador ? ' · magia' : ''}</small>`)).join('')}</div>
   ${c ? `<section class="cr-detalle">${ilustracion(claveOp('c', c), c.nombre, 'cr-ilu grande')}<div><h3>${esc(c.nombre)}</h3>
     <ul class="lista"><li><span>Característica principal</span><span class="val">${esc(c.principal)}</span></li><li><span>Puntos de golpe</span><span class="val">d${c.dado} por nivel</span></li><li><span>Salvaciones ${infoRegla('concepto', 'Tirada de salvación')}</span><span class="val">${c.salvaciones.map((a) => NOMBRE_ATRIBUTO[a]).join(', ')}</span></li><li><span>Armas</span><span class="val">${esc(c.armas)}</span></li><li><span>Armaduras</span><span class="val">${esc(c.armaduras)}</span></li>${c.lanzador ? `<li><span>Magia</span><span class="val">${NOMBRE_ATRIBUTO[c.lanzador.aptitud] || ''}${c.lanzador.trucos ? ` · ${c.lanzador.trucos} trucos` : ''} · ${c.lanzador.espacios} espacio${c.lanzador.espacios === 1 ? '' : 's'}</span></li>` : ''}</ul>
-    <p class="sub">Rasgos de nivel 1 ${infoRegla('concepto', 'Rasgo')}</p>${c.rasgos.map((r) => `<details class="pl-perfil"><summary>${esc(r.nombre)}</summary><p class="conj-texto">${esc(r.texto)}</p></details>`).join('')}</div></section>` : ''}`;
+    <p class="sub">Rasgos de nivel 1 ${infoRegla('concepto', 'Rasgo')}</p>${c.rasgos.map((r) => `<details class="pl-perfil"><summary>${esc(r.nombre)}</summary><p class="conj-texto">${esc(r.texto)}</p></details>`).join('')}
+    ${subclasesDe(c.nombre).length ? `<p class="sub">Tu camino en el nivel ${nivelSubclase(c)}</p><p class="tenue" style="margin:0 0 6px;font-size:14px">Al llegar a ese nivel eliges una de estas subclases. No hace falta decidirlo ahora.</p><ul class="lista sub-avance">${subclasesDe(c.nombre).map((x) => `<li><span><b>${esc(x.nombre)}</b><small class="tenue">${esc(x.resumen || x.lema || '')}</small></span></li>`).join('')}</ul>` : ''}</div></section>` : ''}`;
 }
 function pasoTrasfondo() {
   const t = crTra();
@@ -1686,10 +1693,11 @@ function htmlOpcionesCreador() {
       <div style="grid-column:1/-1"><label class="etq" for="ct-equipo">Equipo (separado por comas; armas y armaduras del SRD se reconocen)</label><input class="campo" style="width:100%" id="ct-equipo" data-borrador placeholder="Ej. daga, ropas de viaje, 2 antorchas y 15 po" value="${val('ct-equipo')}"></div>
       <div style="grid-column:1/-1"><label class="etq" for="ct-desc">Descripción corta</label><input class="campo" style="width:100%" id="ct-desc" data-borrador value="${val('ct-desc')}"></div>
     </div><div class="fila" style="margin-top:8px"><button type="button" class="btn btn-peq btn-oro" data-accion="crop-trasfondo">Añadir trasfondo</button></div></details>
-    <details class="pl-perfil"><summary>Ilustraciones de las opciones del SRD</summary>
+    <details class="pl-perfil"><summary>Ilustraciones de las opciones</summary>
       <p class="sub">Especies</p><ul class="lista cr-ilus">${datosCreador.especies.map((x) => selIlu(`e:${x.nombre}`, x.nombre)).join('')}</ul>
       <p class="sub">Clases</p><ul class="lista cr-ilus">${datosCreador.clases.map((x) => selIlu(`c:${x.nombre}`, x.nombre)).join('')}</ul>
       <p class="sub">Trasfondos</p><ul class="lista cr-ilus">${datosCreador.trasfondos.map((x) => selIlu(`t:${x.nombre}`, x.nombre)).join('')}</ul>
+      <p class="sub">Subclases</p><ul class="lista cr-ilus">${(datosCreador.subclases || []).map((x) => selIlu(`s:${x.nombre}`, `${x.nombre} (${x.clase.toLowerCase()})`)).join('')}</ul>
     </details>
   </details>`;
 }
@@ -1708,10 +1716,10 @@ function claseDeFicha(f) {
 }
 const textoRasgoClase = (c, nombre) => { for (const l of Object.values(c.rasgosNivel || {})) { const r = l.find((x) => norm(x.nombre) === norm(nombre)); if (r) return r.texto; } return ''; };
 // Rasgos que gana al llegar a un nivel (según la tabla de su clase)
-function rasgosDeNivel(c, n) {
+function rasgosDeNivel(c, n, conSub) {
   const fila = (c.tabla || [])[n - 1]; if (!fila) return [];
   const propios = (c.rasgosNivel || {})[String(n)] || [];
-  return String(fila['Rasgos de clase'] || '').split(/,\s*/).map((x) => x.trim()).filter((x) => x && x !== '—').map((nombre) => {
+  return String(fila['Rasgos de clase'] || '').split(/,\s*/).map((x) => x.trim()).filter((x) => x && x !== '—' && !(conSub && /subclase/i.test(x))).map((nombre) => {
     const r = propios.find((x) => norm(x.nombre) === norm(nombre));
     const sub = /subclase/i.test(nombre);
     return { nombre, texto: r ? r.texto : textoRasgoClase(c, nombre) || (sub ? 'Rasgo de tu subclase: tu DM lo maneja en la historia.' : ''), subclase: sub };
@@ -1744,6 +1752,7 @@ const sumarVelocidad = (t, mas) => { const x = String(t || '').match(/^\s*(\d+(?
 function calcularSubida(id, p) {
   const f = F(id); const c = claseDeFicha(f); const n = (+f.nivel || 1) + 1;
   const fila = c ? (c.tabla || [])[n - 1] : null; const filaAnt = c ? (c.tabla || [])[n - 2] : null;
+  const sc = subclaseDeSubida(f, c, n, p); const efSub = (sc && sc.efectos) || {}; const yaTenia = sc && !eligeSubclaseEn(f, c, n);
   const viejos = { ...(f.atributos || {}) }; const nuevos = { ...viejos };
   const m = p.mejora || {};
   if (m.modo === '2' && m.a1) nuevos[m.a1] = Math.min(20, (+nuevos[m.a1] || 10) + 2);
@@ -1758,14 +1767,14 @@ function calcularSubida(id, p) {
   const compVieja = compDe(id); const compNueva = fila ? (modDe(fila['Bonificador por competencia']) || compVieja) : 2 + Math.floor((n - 1) / 4);
   const dComp = compNueva - compVieja;
   const conRetro = dMod('CON') > 0 ? dMod('CON') * n : 0; // subir CON aumenta los PV de todos los niveles
-  const pvGanados = Math.max(1, +p.pv || 1) + conRetro + (m.modo === 'dote' && m.dote === 'Duro' ? 2 * n : 0);
+  let pvGanados = Math.max(1, +p.pv || 1) + conRetro + (m.modo === 'dote' && m.dote === 'Duro' ? 2 * n : 0);
   const ajustar = (valor, attr) => { const b = bonoNum(valor); return b == null ? valor : conSigno(b + dComp + (attr ? dMod(attr) : 0)); };
   const atrDeNombre = (nombre) => Object.entries(NOMBRE_ATRIBUTO).find(([, nn]) => norm(nn) === norm(nombre))?.[0] || '';
   const ficha = { ...f, nivel: n, pvMax: (+f.pvMax || 0) + pvGanados, competencia: conSigno(compNueva), atributos: nuevos };
   ficha.salvaciones = (f.salvaciones || []).map((s) => ({ ...s, valor: ajustar(s.valor, atrDeNombre(s.nombre)) }));
   // Con pericia la competencia cuenta doble, también cuando sube
   ficha.habilidades = (f.habilidades || []).map((s) => { const v = ajustar(s.valor, ATR_HAB[s.nombre] || ''); return { ...s, valor: esPericia(f, s) ? conSigno(bonoNum(v) + dComp) : v }; });
-  const elecs = eleccionesDeSubida(f, c, n, m); const elec = (k) => { const x = elecs.find((y) => y.k === k); return x ? elegidas(p.elec, x) : []; };
+  const elecs = eleccionesDeSubida(f, c, n, m, p); const elec = (k) => { const x = elecs.find((y) => y.k === k); return x ? elegidas(p.elec, x) : []; };
   for (const h of [...elec('habilidad'), ...elec('habilidoso')]) ficha.habilidades.push({ nombre: h, valor: conSigno(md(nuevos, ATR_HAB[h]) + compNueva) });
   for (const h of elec('pericia')) { const x = ficha.habilidades.find((y) => y.nombre === h); if (x) x.valor = conSigno(bonoNum(x.valor) + compNueva); }
   // Salvaciones nuevas: monje 14 (todas) y pícaro 15 (Sabiduría y Carisma)
@@ -1773,8 +1782,8 @@ function calcularSubida(id, p) {
   for (const a of salvNuevas) if (!ficha.salvaciones.some((s) => norm(s.nombre) === norm(NOMBRE_ATRIBUTO[a]))) ficha.salvaciones.push({ nombre: NOMBRE_ATRIBUTO[a], valor: conSigno(md(nuevos, a) + compNueva) });
   ficha.velocidad = sumarVelocidad(f.velocidad, velocidadDeNivel(c, n));
   const ini0 = bonoNum(iniDe(id)); const ganaAlerta = m.modo === 'dote' && m.dote === 'Alerta' && !compEnIni(f.rasgos);
-  if (ini0 != null) ficha.iniciativa = conSigno(ini0 + dMod('DES') + (compEnIni(f.rasgos) ? dComp : ganaAlerta ? compNueva : 0));
-  const apt = c && c.lanzador ? c.lanzador.aptitud : '';
+  if (ini0 != null) ficha.iniciativa = conSigno(ini0 + dMod('DES') + (compEnIni(f.rasgos) ? dComp : ganaAlerta ? compNueva : 0) + (yaTenia && efSub.iniciativa ? dMod(efSub.iniciativa) : 0));
+  const apt = (magiaDe(c, yaTenia ? sc : null) || {}).aptitud || '';
   if (modDe(f.cd)) ficha.cd = String(modDe(f.cd) + dComp + (apt ? dMod(apt) : 0));
   if (bonoNum(f.ataqueConjuro) != null) ficha.ataqueConjuro = conSigno(bonoNum(f.ataqueConjuro) + dComp + (apt ? dMod(apt) : 0));
   if (c && c.lanzador && fila) ficha.espacios = espaciosDeFila(fila);
@@ -1797,28 +1806,237 @@ function calcularSubida(id, p) {
   const estilo = elec('estilo')[0];
   if (estilo) { const d = estilosDeCombate().find((x) => x.nombre === estilo); nuevosRasgos.push(d ? { nombre: `Dote: ${estilo}`, texto: d.texto } : { nombre: `Estilo de combate: ${estilo}`, texto: elecs.find((x) => x.k === 'estilo').textos[estilo] }); }
   ficha.rasgos = [...(f.rasgos || []), ...nuevosRasgos];
+  // subclase: la que se elige ahora (con todo lo de los niveles alcanzados) o lo que da la que ya tenía en este nivel
+  let gSub = null;
+  if (sc) {
+    gSub = sumarSubclase(f, ficha, c, sc, desdeSub(f, c, n), n, p.elec || {}, mascotaDe(id));
+    const ya = new Set(ficha.rasgos.map((x) => norm(x.nombre))); const nr = gSub.rasgos.filter((x) => !ya.has(norm(x.nombre))).map(({ nivel, ...x }) => x);
+    ficha.rasgos.push(...nr); nuevosRasgos.push(...nr); pvGanados += gSub.pv;
+    const tiene = new Set(libroDe(id).map(([, x]) => norm(x.nombre))); gSub.conjuros = gSub.conjuros.filter((x) => !tiene.has(norm(x.nombre)));
+  }
   const mejoraTxt = m.modo === '2' ? `+2 ${m.a1}` : m.modo === '11' ? `+1 ${m.a1}, +1 ${m.a2}` : m.modo === 'dote' ? `Dote: ${m.dote}${da && m.a1 ? ` (+1 ${m.a1})` : ''}` : '';
   ficha.historial = [...(f.historial || []), { nivel: n, pv: pvGanados, dado: p.dado || '', mejora: mejoraTxt, conjuros: [...(p.trucos || []), ...(p.conjuros || [])].map((x) => x.nombre), ts: Date.now() }];
-  return { ficha, n, pvGanados, compVieja, compNueva, viejos, nuevos, mejoraTxt, fila, filaAnt, c, nuevosRasgos };
+  return { ficha, n, pvGanados, compVieja, compNueva, viejos, nuevos, mejoraTxt, fila, filaAnt, c, nuevosRasgos, sc, gSub };
+}
+
+/* ================= SUBCLASES =================
+   reglas/subclases.json (lo arma herramientas/generar_subclases.py): 48 subclases, 4 por clase; se carga con el creador (datosCreador.subclases).
+   La ficha guarda el nombre en ficha.subclase; lo que da la subclase lleva { sub: nombre } (rasgos y recursos) u { origen: nombre } (conjuros del libro)
+   para poder quitarlo. Cada subclase puede traer: rasgos por nivel; conjuros siempre preparados ({nivel: [nombres]}); conjurosOpcion (terreno del
+   círculo de la tierra); recursos ({nivel, id, nombre, max, recarga, detalle}); elecciones ({nivel, k, titulo, n, tipo: rasgo|habilidad|estilo, ops});
+   habilidades fijas; efectos (caSinArmadura, iniciativa, pvPorNivel, critico); lanzador (tercio de lanzador) y companero (bestia del explorador). */
+const subclasesDe = (clase) => ((datosCreador || {}).subclases || []).filter((s) => s.clase === clase);
+function subclaseDeNombre(c, nombre) { const n = norm(nombre); if (!c || !n) return null; return subclasesDe(c.nombre).find((s) => norm(s.nombre) === n || (s.alias || []).some((a) => norm(a) === n)) || null; }
+const subclaseDeFicha = (f, c = claseDeFicha(f)) => subclaseDeNombre(c, f.subclase);
+const nivelSubclase = (c) => { const i = ((c && c.tabla) || []).findIndex((r) => /subclase de/i.test(r['Rasgos de clase'] || '')); return i >= 0 ? i + 1 : 3; };
+const MANTENER_SUB = '__mantener__';
+// ¿Esta subida pide elegir subclase? Al llegar al nivel 3, o después si la ficha aún no tiene ninguna.
+// Si la ficha trae una que no está en la lista (de la campaña), en el nivel 3 se puede mantener.
+function eligeSubclaseEn(f, c, n) { if (!c || !subclasesDe(c.nombre).length || n < nivelSubclase(c)) return false; if (!String(f.subclase || '').trim()) return true; return n === nivelSubclase(c) && !subclaseDeFicha(f, c); }
+function subclaseDeSubida(f, c, n, p) { if (eligeSubclaseEn(f, c, n)) return p && p.subclase && p.subclase !== MANTENER_SUB ? subclaseDeNombre(c, p.subclase) : null; return subclaseDeFicha(f, c); }
+// Desde qué nivel cuenta lo de la subclase en esta subida: todo lo alcanzado si se elige ahora, o solo el nivel nuevo
+const desdeSub = (f, c, n) => (eligeSubclaseEn(f, c, n) ? 1 : n);
+
+// Valores que cambian con el nivel: 3 · {"3": 4, "7": 5} · "SAB" (mod., mínimo 1) · "C" (competencia) · "N+1" · "2*N+INT" (N = nivel de clase)
+function valorPorNivel(v, n) { if (!v || typeof v !== 'object') return v; let r; for (const k of Object.keys(v).sort((a, b) => a - b)) if (+k <= n) r = v[k]; return r; }
+const mdAtr = (atr, a) => (atr[a] === '' || atr[a] == null ? 0 : Math.floor((+atr[a] - 10) / 2));
+function valorSub(v, n, atr, comp) {
+  v = valorPorNivel(v, n); if (typeof v === 'number') return v;
+  const t = String(v || '').replace(/\s/g, ''); if (ATRIBUTOS.includes(t)) return Math.max(1, mdAtr(atr, t));
+  return t.split('+').reduce((s, term) => { const m = term.match(/^(?:(\d+)\*)?(N|C|FUE|DES|CON|INT|SAB|CAR|\d+)$/); if (!m) return s; const x = m[2]; return s + (+m[1] || 1) * (x === 'N' ? n : x === 'C' ? comp : ATRIBUTOS.includes(x) ? mdAtr(atr, x) : +x); }, 0);
+}
+
+// Tercio de lanzador (Caballero arcano, Embaucador arcano): conjuros preparados y espacios por nivel de clase
+const TERCIO_PREP = [0, 0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
+const TERCIO_ESP = { 3: [2], 4: [3], 7: [4, 2], 10: [4, 3], 13: [4, 3, 2], 16: [4, 3, 3], 19: [4, 3, 3, 1] };
+function filaTercio(sc, n) { if (n < 3 || n > 20) return null; const f = { Trucos: String(valorPorNivel(sc.lanzador.trucos, n) || 0), 'Conjuros preparados': String(TERCIO_PREP[n]) }; (valorPorNivel(TERCIO_ESP, n) || []).forEach((v, i) => { f[String(i + 1)] = String(v); }); return f; }
+// Magia de una subida: la de la clase o, si la clase no lanza conjuros, la de su subclase
+function magiaDe(c, sc) {
+  if (c && c.lanzador) return { aptitud: c.lanzador.aptitud, lista: c.nombre, fila: (n) => (c.tabla || [])[n - 1] || null };
+  if (sc && sc.lanzador) return { aptitud: sc.lanzador.aptitud, lista: sc.lanzador.lista, fila: (n) => filaTercio(sc, n), sub: sc };
+  return null;
+}
+// Filas de magia del nivel nuevo y del anterior (si la magia llega ahora con la subclase, no hay anterior)
+function filasMagia(f, c, n, p) {
+  const sc = subclaseDeSubida(f, c, n, p); const mg = magiaDe(c, sc); if (!mg) return { mg: null, fila: null, ant: null };
+  return { mg, fila: mg.fila(n), ant: mg.sub && eligeSubclaseEn(f, c, n) ? null : mg.fila(n - 1) };
+}
+
+// Lo que da una subclase entre dos niveles (ambos incluidos)
+function rasgosSub(sc, desde, hasta) { return (sc.rasgos || []).filter((r) => r.nivel >= desde && r.nivel <= hasta).map((r) => ({ nombre: r.nombre, texto: r.texto, sub: sc.nombre, nivel: r.nivel })); }
+const OPCION_CONJ = (sc) => sc.conjurosOpcion ? { nivel: (sc.rasgos[0] || {}).nivel || 3, k: 'sub-' + sc.conjurosOpcion.k, titulo: sc.conjurosOpcion.titulo, ayuda: 'Decide qué conjuros tienes siempre preparados. Tras un descanso largo puedes cambiarlo: díselo a tu DM.', n: 1, tipo: 'rasgo', prefijo: sc.conjurosOpcion.titulo,
+  ops: Object.fromEntries(Object.entries(sc.conjurosOpcion.ops).map(([k, v]) => [k, 'Siempre preparados: ' + Object.entries(v).map(([nv, cs]) => `nivel ${nv}: ${cs.join(', ')}`).join(' · ') + '.'])) } : null;
+// Opción elegida antes (terreno, bestia…): está en la ficha como rasgo «Prefijo: opción»
+const opcionEnFicha = (rasgos, prefijo) => { const r = (rasgos || []).find((x) => x && x.nombre && x.nombre.startsWith(prefijo + ': ')); return r ? r.nombre.slice(prefijo.length + 2) : ''; };
+function conjurosSub(sc, desde, hasta, opcion) {
+  const en = (k) => +k >= desde && +k <= hasta;
+  const l = Object.entries(sc.conjuros || {}).filter(([k]) => en(k)).flatMap(([, x]) => x);
+  if (sc.lanzador && sc.lanzador.siempre && desde <= nivelInicialSub(sc)) l.unshift(...sc.lanzador.siempre);
+  const op = sc.conjurosOpcion && opcion ? sc.conjurosOpcion.ops[opcion] : null;
+  if (op) l.push(...Object.entries(op).filter(([k]) => en(k)).flatMap(([, x]) => x));
+  return [...new Set(l)];
+}
+const nivelInicialSub = (sc) => Math.min(...(sc.rasgos || []).map((r) => r.nivel), 99);
+function recursosSub(sc, n, atr, comp) {
+  const porId = new Map(); for (const r of sc.recursos || []) if (r.nivel <= n) porId.set(r.id, r);
+  return [...porId.values()].map((r) => ({ id: r.id, nombre: r.nombre, max: valorSub(r.max, n, atr, comp), recarga: r.recarga, detalle: valorPorNivel(r.detalle, n) || '', sub: sc.nombre }));
+}
+// Elecciones de la subclase en esos niveles (las del mismo tipo se juntan: Maestro de batalla elige 3 + 2 maniobras si la toma en nivel 7)
+function eleccionesSubclase(f, sc, desde, hasta) {
+  const l = []; if (!sc) return l;
+  const sabe = new Set((f.habilidades || []).map((h) => norm(h.nombre))); const tiene = (nombre) => (f.rasgos || []).some((r) => r && norm(r.nombre) === norm(nombre));
+  for (const e of [OPCION_CONJ(sc), ...(sc.elecciones || [])].filter(Boolean)) {
+    if (e.nivel < desde || e.nivel > hasta) continue;
+    let ops; let textos = null;
+    if (e.tipo === 'habilidad') ops = (e.ops === '*' ? HABILIDADES.map(([h]) => h) : e.ops).filter((h) => ATR_HAB[h] && !sabe.has(norm(h)));
+    else if (e.tipo === 'estilo') { const es = estilosDeCombate().filter((d) => !tiene(`Dote: ${d.nombre}`)); ops = es.map((d) => d.nombre); textos = Object.fromEntries(es.map((d) => [d.nombre, d.texto])); }
+    else { ops = Object.keys(e.ops).filter((o) => !tiene(`${e.prefijo}: ${o}`)); textos = e.ops; }
+    const ya = l.find((x) => x.k === e.k);
+    if (ya) { ya.n += e.n; ya.ayuda = ya.ayuda.replace(/^Elige \d+( más)?\./, `Elige ${ya.n}.`); continue; }
+    l.push({ k: e.k, titulo: e.titulo, ayuda: e.ayuda || '', n: e.n, ops, textos, tipo: e.tipo, prefijo: e.prefijo });
+  }
+  return l;
+}
+// Conjuro para el libro: del catálogo del SRD o, si no está, el resumen de subclases-extra
+function entradaConjuroSub(nombre, origen) {
+  const x = (catalogoConj || []).find((y) => norm(y.nombre) === norm(nombre));
+  if (x) { const { clases, ...copia } = x; return { ...copia, siempre: true, origen }; }
+  const e = ((datosCreador || {}).conjurosExtra || {})[nombre] || {};
+  return { nombre, nivel: e.nivel ?? 0, escuela: e.escuela || '', tiempo: e.tiempo || '', alcance: e.alcance || '', componentes: '', duracion: '', conc: !!e.conc, texto: e.texto || 'Conjuro de tu subclase.', siempre: true, origen, propio: true };
+}
+// Compañero primigenio del maestro de bestias: se crea como mascota y crece con el nivel
+function companeroPrimigenio(tipo, n, atr, comp, viejo) {
+  const sab = mdAtr(atr, 'SAB'); const tierra = /tierra/i.test(tipo); const mar = /mar/i.test(tipo);
+  const pvMax = tierra || mar ? 5 + 5 * n : 4 + 4 * n;
+  const [dado, mas, tipoD] = tierra ? ['1d8', 2, 'perforante'] : mar ? ['1d6', 2, 'contundente'] : ['1d4', 3, 'cortante'];
+  const sube = viejo && +viejo.pvMax ? pvMax - +viejo.pvMax : 0;
+  return { ...(viejo || {}), nombre: (viejo && viejo.nombre) || tipo, especie: tipo, ca: 13 + sab, pvMax, pv: viejo && viejo.pv != null ? Math.min(pvMax, +viejo.pv + Math.max(0, sube)) : pvMax,
+    velocidad: tierra ? '12 m, trepando 12 m' : mar ? '1,5 m, nadando 18 m' : '3 m, volando 18 m', ini: conSigno(tierra || mar ? 2 : 3),
+    ataques: [{ nombre: 'Golpe de bestia', bono: conSigno(comp + sab), dano: `${dado} + ${mas + sab} ${tipoD}` }], companero: tipo,
+    notas: (viejo && viejo.notas) || 'Compañero primigenio. Actúa en tu turno; sin órdenes solo Esquiva. Con una acción adicional le ordenas una acción, o cambias uno de tus ataques por su Golpe de bestia.' };
+}
+
+// Aplica la subclase a la ficha nueva entre dos niveles. f: ficha anterior; ficha: la que se está armando.
+// Devuelve { rasgos, conjuros (entradas del libro), mascota (o undefined), pv }.
+function sumarSubclase(f, ficha, c, sc, desde, hasta, elec, mascotaVieja) {
+  const atr = ficha.atributos || {}; const comp = modDe(ficha.competencia) || 2 + Math.floor((hasta - 1) / 4);
+  const nuevos = rasgosSub(sc, desde, hasta);
+  const lista = eleccionesSubclase(f, sc, desde, hasta);
+  for (const e of lista) for (const x of elegidas(elec, e)) {
+    if (e.tipo === 'habilidad') { if (!ficha.habilidades.some((h) => norm(h.nombre) === norm(x))) ficha.habilidades.push({ nombre: x, valor: conSigno(mdAtr(atr, ATR_HAB[x]) + comp) }); }
+    else nuevos.push({ nombre: e.tipo === 'estilo' ? `Dote: ${x}` : `${e.prefijo}: ${x}`, texto: (e.textos || {})[x] || '', sub: sc.nombre });
+  }
+  for (const h of desde <= nivelInicialSub(sc) ? sc.habilidades || [] : []) if (ATR_HAB[h] && !ficha.habilidades.some((y) => norm(y.nombre) === norm(h))) ficha.habilidades.push({ nombre: h, valor: conSigno(mdAtr(atr, ATR_HAB[h]) + comp) });
+  ficha.subclase = sc.nombre;
+  // recursos (los de la subclase se recalculan en cada nivel)
+  const recursos = ficha.recursos || [];
+  for (const r of recursosSub(sc, hasta, atr, comp)) { const x = recursos.find((y) => y.id === r.id); if (x) Object.assign(x, r); else if (r.max > 0) recursos.push(r); }
+  ficha.recursos = recursos;
+  // efectos
+  const ef = sc.efectos || {}; const gana = desde <= nivelInicialSub(sc);
+  if (ef.caSinArmadura) { const base = 10 + mdAtr(atr, 'DES') + mdAtr(atr, ef.caSinArmadura); const vieja = +ficha.caBase || 0; if (base > vieja) { if (String(ficha.ca ?? '') === String(vieja || 10 + mdAtr(f.atributos || {}, 'DES'))) ficha.ca = base; ficha.caBase = base; } }
+  if (ef.iniciativa && gana) { const b = bonoNum(ficha.iniciativa); ficha.iniciativa = conSigno((b == null ? mdAtr(atr, 'DES') : b) + mdAtr(atr, ef.iniciativa)); }
+  const pv = ef.pvPorNivel && gana ? ef.pvPorNivel * hasta : 0;
+  if (pv) ficha.pvMax = (+ficha.pvMax || 0) + pv;
+  // magia propia de la subclase (tercio de lanzador)
+  if (sc.lanzador) {
+    const fila = filaTercio(sc, hasta); if (fila) ficha.espacios = espaciosDeFila(fila);
+    const m = mdAtr(atr, sc.lanzador.aptitud);
+    if (gana || !modDe(ficha.cd)) { ficha.cd = String(8 + comp + m); ficha.ataqueConjuro = conSigno(comp + m); }
+  }
+  // conjuros siempre preparados
+  const opcion = sc.conjurosOpcion ? (nuevos.find((r) => r.nombre.startsWith(sc.conjurosOpcion.titulo + ': ')) || {}).nombre?.slice(sc.conjurosOpcion.titulo.length + 2) || opcionEnFicha(f.rasgos, sc.conjurosOpcion.titulo) : '';
+  const conjuros = conjurosSub(sc, desde, hasta, opcion).map((x) => entradaConjuroSub(x, sc.nombre));
+  // compañero primigenio
+  let mascota;
+  if (sc.companero) {
+    const tipo = (nuevos.find((r) => r.nombre.startsWith('Compañero: ')) || {}).nombre?.slice(11) || opcionEnFicha(f.rasgos, 'Compañero') || (mascotaVieja && mascotaVieja.companero) || '';
+    if (tipo) mascota = companeroPrimigenio(tipo, hasta, atr, comp, mascotaVieja && (mascotaVieja.companero || !gana) ? mascotaVieja : null);
+  }
+  return { rasgos: nuevos, conjuros, mascota, pv };
+}
+
+// Quita de la ficha lo que dio la subclase (rasgos, recursos, CA, PV, magia) y dice qué conjuros del libro borrar
+function quitarSubclase(id) {
+  const f = F(id); const c = claseDeFicha(f); const sc = subclaseDeFicha(f, c); const nombre = f.subclase;
+  const ficha = { ...f, subclase: '', rasgos: (f.rasgos || []).filter((r) => !(r && r.sub && r.sub === (sc ? sc.nombre : nombre))), recursos: (f.recursos || []).filter((r) => !(r.sub && r.sub === (sc ? sc.nombre : nombre))) };
+  const u = { [`personajes/${id}/ficha`]: ficha };
+  if (sc) {
+    const ef = sc.efectos || {}; const atr = f.atributos || {};
+    if (ef.caSinArmadura && +f.caBase === 10 + mdAtr(atr, 'DES') + mdAtr(atr, ef.caSinArmadura)) { ficha.caBase = ''; if (+f.ca === +f.caBase) ficha.ca = 10 + mdAtr(atr, 'DES'); }
+    if (ef.pvPorNivel) ficha.pvMax = Math.max(1, (+f.pvMax || 0) - ef.pvPorNivel * nivelDe(f));
+    if (ef.iniciativa) { const b = bonoNum(f.iniciativa); if (b != null) ficha.iniciativa = conSigno(b - mdAtr(atr, ef.iniciativa)); }
+    if (sc.lanzador && !(c && c.lanzador)) { ficha.espacios = {}; ficha.cd = ''; ficha.ataqueConjuro = ''; for (let k = 1; k <= 9; k++) u[`personajes/${id}/estado/espacios/n${k}`] = null; }
+  }
+  for (const [k, cj] of Object.entries(S(id).libro || {})) if (cj && cj.siempre && cj.origen === nombre) u[`personajes/${id}/estado/libro/${k}`] = null;
+  for (const r of f.recursos || []) if (r.sub && !ficha.recursos.includes(r)) u[`personajes/${id}/estado/recursos/${r.id}`] = null;
+  return u;
+}
+// El DM da una subclase fuera de una subida (personaje que ya pasó el nivel 3): entra todo lo de su nivel actual
+function darSubclase(id, nombre, elec) {
+  const f = F(id); const c = claseDeFicha(f); const sc = subclaseDeNombre(c, nombre); if (!sc) return null;
+  const base = f.subclase ? quitarSubclase(id) : {}; const f0 = base[`personajes/${id}/ficha`] || f;
+  const ficha = { ...f0, habilidades: [...(f0.habilidades || [])], recursos: (f0.recursos || []).map((r) => ({ ...r })) };
+  const g = sumarSubclase(f0, ficha, c, sc, 1, nivelDe(f), elec || {}, mascotaDe(id));
+  const ya = new Set((f0.rasgos || []).map((r) => r && norm(r.nombre)));
+  ficha.rasgos = [...(f0.rasgos || []), ...g.rasgos.filter((r) => !ya.has(norm(r.nombre))).map(({ nivel, ...r }) => r)];
+  const u = { ...base, [`personajes/${id}/ficha`]: ficha };
+  const tiene = new Set(libroDe(id).filter(([k]) => base[`personajes/${id}/estado/libro/${k}`] !== null).map(([, x]) => norm(x.nombre)));
+  let i = 0; for (const cj of g.conjuros) if (!tiene.has(norm(cj.nombre))) u[`personajes/${id}/estado/libro/${nuevoId('cj')}${i++}`] = { ...cj, orden: Date.now() + i };
+  if (g.pv) u[`personajes/${id}/estado/pv`] = Math.min(ficha.pvMax, pvDe(id) + g.pv);
+  if (sc.lanzador) for (let k = 1; k <= 9; k++) u[`personajes/${id}/estado/espacios/n${k}`] = (ficha.espacios || {})['n' + k] || null;
+  if (g.mascota) u[`personajes/${id}/mascota`] = g.mascota;
+  return u;
+}
+
+// Tarjetas para elegir subclase (subida de nivel y panel del DM)
+const ilusSub = (sc, clase = 'cr-ilu') => { const img = ((E.creador || {}).img || {})['s:' + sc.nombre]; return img && srcDe(img) ? `<img class="${clase}" src="${srcDe(img)}" alt="">` : ilustracion('c:' + sc.clase, sc.clase, clase); };
+const nivelesSub = (sc) => [...new Set((sc.rasgos || []).map((r) => r.nivel))].join(' · ');
+function htmlEligeSubclase(c, elegida, accion, extra = '') {
+  const l = subclasesDe(c.nombre); const sc = l.find((x) => x.nombre === elegida);
+  return `<div class="cr-cartas">${l.map((x) => `<button type="button" class="cr-carta${elegida === x.nombre ? ' elegida' : ''}" data-accion="${accion}" data-n="${esc(x.nombre)}" aria-pressed="${elegida === x.nombre}">${ilusSub(x)}<span class="cr-carta-txt"><b>${esc(x.nombre)}</b><small>${esc(x.resumen || x.lema || '')}</small><small class="tenue">Rasgos en nivel ${esc(nivelesSub(x))}</small></span></button>`).join('')}${extra}</div>
+  ${sc ? `<section class="cr-detalle sub-detalle">${ilusSub(sc, 'cr-ilu grande')}<div><h3>${esc(sc.nombre)}</h3>${sc.lema ? `<p class="sub-lema">${esc(sc.lema)}</p>` : ''}${sc.descripcion ? textoMas(sc.descripcion, 240, 'scd:' + sc.nombre) : ''}
+    ${sc.lanzador ? `<p class="tenue" style="font-size:14px">Te da magia de la lista del ${esc(sc.lanzador.lista.toLowerCase())}, con ${NOMBRE_ATRIBUTO[sc.lanzador.aptitud]}.</p>` : ''}
+    <p class="sub">Lo que te da</p>${(sc.rasgos || []).map((r) => `<details class="pl-perfil"><summary><span class="chip">Nivel ${r.nivel}</span> ${esc(r.nombre)}</summary><p class="conj-texto">${esc(r.texto)}</p></details>`).join('')}
+    ${sc.srd ? '' : '<p class="tenue" style="font-size:13px;margin:8px 0 0">Resumen de la Mesa del DM del Manual del Jugador 2024 (no está en el SRD).</p>'}</div></section>` : ''}`;
+}
+// Panel del DM: dar, cambiar o quitar la subclase de un personaje
+function htmlSubclaseDM(id) {
+  const f = F(id); const c = claseDeFicha(f); const st = ui.scl;
+  if (!c || !subclasesDe(c.nombre).length) return `<div class="sub-dm"><p class="tenue" style="margin:0">No reconozco la clase «${esc(f.clase || '')}»: escribe la subclase a mano en Editar.</p></div>`;
+  const actual = subclaseDeFicha(f, c); const sc = subclaseDeNombre(c, st.sub);
+  const lista = sc ? eleccionesSubclase(actual && actual.nombre === sc.nombre ? f : { ...f, rasgos: (f.rasgos || []).filter((r) => !r.sub) }, sc, 1, nivelDe(f)) : [];
+  const falta = sc ? faltaEleccion(lista, st.elec) : 'Elige una subclase';
+  return `<div class="sub-dm">
+    <p class="cr-guia" style="margin-top:0">${f.subclase ? `Ahora: <b>${esc(f.subclase)}</b>${actual ? '' : ' (escrita a mano, no está en la lista)'}. ` : ''}${nivelDe(f) < nivelSubclase(c) ? `Va en nivel ${nivelDe(f)}: lo normal es elegirla en el nivel ${nivelSubclase(c)}, al subir. ` : ''}Al darla entra todo lo de su nivel actual (${nivelDe(f)}): rasgos, recursos y conjuros siempre preparados.</p>
+    ${htmlEligeSubclase(c, sc ? sc.nombre : '', 'scl-elegir')}
+    ${lista.length ? htmlElecciones(lista, st.elec, 'scl-elec') : ''}
+    <div class="fila" style="margin-top:12px"><button type="button" class="btn btn-oro btn-peq" data-accion="scl-dar" data-id="${esc(id)}" ${falta ? 'disabled' : ''}>${!f.subclase ? 'Dar esta subclase' : actual && sc && actual.nombre === sc.nombre ? 'Volver a aplicarla' : 'Cambiar a esta subclase'}</button>${falta ? `<span class="tenue" style="font-size:14px">${esc(falta)}</span>` : ''}
+      ${f.subclase ? botonConfirmar('quitar-sub-' + id, 'Quitar la subclase', 'scl-quitar', `data-id="${esc(id)}"`, 'btn btn-peq btn-peligro') : ''}
+      <button type="button" class="btn btn-peq" data-accion="scl-cerrar">Cerrar</button></div>
+    ${f.subclase && !actual ? '<p class="tenue" style="font-size:13px;margin:8px 0 0">Al quitarla se borra el nombre. Los rasgos que escribiste a mano para ella se quedan: bórralos en Editar si ya no van.</p>' : ''}
+  </div>`;
 }
 
 /* ---------- asistente del jugador ---------- */
 function abrirSubida(id) {
   let prev = null; try { prev = JSON.parse(ls.get('mesa-subida-' + id) || 'null'); } catch (e) { /* nada */ }
   const s = subidaDe(id);
-  const base = { id, a: s ? s.a : (+F(id).nivel || 1) + 1, paso: 0, pv: '', dado: '', tirado: false, mejora: { modo: '', a1: '', a2: '', dote: '', doteTexto: '' }, elec: {}, trucos: [], conjuros: [] };
+  const base = { id, a: s ? s.a : (+F(id).nivel || 1) + 1, paso: 0, pv: '', dado: '', tirado: false, subclase: '', mejora: { modo: '', a1: '', a2: '', dote: '', doteTexto: '' }, elec: {}, trucos: [], conjuros: [] };
   ui.sn = prev && prev.a === base.a ? { ...base, ...prev } : (s && s.propuesta ? { ...base, ...s.propuesta } : base);
-  cargarCreador(); guardarSn();
+  cargarCreador(); cargarCatalogoConj(); guardarSn();
 }
 function guardarSn() { if (ui.sn) ls.set('mesa-subida-' + ui.sn.id, JSON.stringify(ui.sn)); }
 function pasosSubida() {
   const f = F(ui.sn.id); const c = claseDeFicha(f); const n = ui.sn.a;
   const rasgos = c ? rasgosDeNivel(c, n) : [];
-  const p = [['pv', 'Puntos de vida'], ['rasgos', 'Rasgos nuevos']];
+  const p = [['pv', 'Puntos de vida']];
+  if (eligeSubclaseEn(f, c, n)) p.push(['subclase', 'Tu subclase']);
+  p.push(['rasgos', 'Rasgos nuevos']);
   if (rasgos.some((r) => /mejora de caracter|don épico/i.test(r.nombre))) p.push(['mejora', 'Mejora']);
-  if (eleccionesDeSubida(f, c, n, ui.sn.mejora).length) p.push(['elecciones', 'Elecciones']);
-  const fila = c ? c.tabla[n - 1] : null; const ant = c ? c.tabla[n - 2] : null;
-  if (c && c.lanzador && fila && (nuevosTrucos(c, fila, ant) > 0 || nuevosConjuros(c, fila, ant) > 0)) p.push(['magia', 'Magia nueva']);
+  if (eleccionesDeSubida(f, c, n, ui.sn.mejora, ui.sn).length) p.push(['elecciones', 'Elecciones']);
+  const { mg, fila, ant } = filasMagia(f, c, n, ui.sn);
+  if (mg && fila && (nuevosTrucos(c, fila, ant) > 0 || nuevosConjuros(c, fila, ant) > 0)) p.push(['magia', 'Magia nueva']);
   p.push(['resumen', 'Resumen']);
   return p;
 }
@@ -1828,8 +2046,9 @@ function faltaSubida(k) {
   const sn = ui.sn; const f = F(sn.id); const c = claseDeFicha(f);
   if (k === 'pv') return sn.pv === '' ? 'Tira tu dado de golpe o escribe lo que sacaste' : '';
   if (k === 'mejora') { const m = sn.mejora; if (!m.modo) return 'Elige cómo mejorar'; if (m.modo === '2' && !m.a1) return 'Elige el atributo'; if (m.modo === '11' && (!m.a1 || !m.a2 || m.a1 === m.a2)) return 'Elige dos atributos distintos'; if (m.modo === 'dote' && !m.dote) return 'Elige una dote'; if (m.modo === 'dote' && atributoDeDote(m.dote) && !atributoDeDote(m.dote).ops.includes(m.a1)) return 'Elige el atributo que sube tu dote'; return ''; }
-  if (k === 'elecciones') return faltaEleccion(eleccionesDeSubida(f, c, sn.a, sn.mejora), sn.elec);
-  if (k === 'magia') { if (!catalogoConj) return 'Cargando conjuros…'; const fila = c.tabla[sn.a - 1]; const ant = c.tabla[sn.a - 2]; const t = nuevosTrucos(c, fila, ant); const cj = nuevosConjuros(c, fila, ant); if (sn.trucos.length !== t) return `Elige ${t} truco${t === 1 ? '' : 's'}`; if (sn.conjuros.length !== cj) return `Elige ${cj} conjuro${cj === 1 ? '' : 's'}`; return ''; }
+  if (k === 'subclase') return sn.subclase ? '' : 'Elige tu subclase';
+  if (k === 'elecciones') return faltaEleccion(eleccionesDeSubida(f, c, sn.a, sn.mejora, sn), sn.elec);
+  if (k === 'magia') { if (!catalogoConj) return 'Cargando conjuros…'; const { fila, ant } = filasMagia(f, c, sn.a, sn); const t = nuevosTrucos(c, fila, ant); const cj = nuevosConjuros(c, fila, ant); if (sn.trucos.length !== t) return `Elige ${t} truco${t === 1 ? '' : 's'}`; if (sn.conjuros.length !== cj) return `Elige ${cj} conjuro${cj === 1 ? '' : 's'}`; return ''; }
   return '';
 }
 function vistaSubida() {
@@ -1837,7 +2056,7 @@ function vistaSubida() {
   const sn = ui.sn; const f = F(sn.id); const c = claseDeFicha(f);
   const pasos = pasosSubida(); const i = Math.min(sn.paso, pasos.length - 1); const [k, titulo] = pasos[i];
   const fila = c ? c.tabla[sn.a - 1] : null; const ant = c ? c.tabla[sn.a - 2] : null;
-  const con = modAtr(sn.id, 'CON'); const dado = c ? c.dado : 8; const extraPv = pvExtraPorNivel(f.rasgos); const deDonde = [(f.rasgos || []).some((r) => r.nombre === 'Aguante enano') ? 'tu Aguante enano' : '', (f.rasgos || []).some((r) => r.nombre === 'Dote: Duro') ? 'tu dote Duro' : ''].filter(Boolean).join(' y ');
+  const con = modAtr(sn.id, 'CON'); const dado = c ? c.dado : 8; const extraPv = pvExtraPorNivel(f.rasgos); const deDonde = [(f.rasgos || []).some((r) => r.nombre === 'Aguante enano') ? 'tu Aguante enano' : '', (f.rasgos || []).some((r) => r.nombre === 'Dote: Duro') ? 'tu dote Duro' : '', (f.rasgos || []).some((r) => r.nombre === 'Resistencia dracónica') ? 'tu Resistencia dracónica' : ''].filter(Boolean).join(' y ');
   let cuerpo = '';
   if (k === 'pv') {
     cuerpo = `<p class="cr-guia">Tira tu <b>dado de golpe (d${dado})</b> y súmale tu modificador de Constitución (<b>${conSigno(con)}</b>)${extraPv ? ` y +${extraPv} por ${deDonde}` : ''}. Siempre ganas al menos 1 PV.</p>
@@ -1848,8 +2067,14 @@ function vistaSubida() {
           <div class="agregar" style="margin:0"><label class="sr" for="sn-fisico">Total de PV</label><input id="sn-fisico" type="number" min="1" inputmode="numeric" placeholder="total" data-borrador data-enter="sn-fisico" value="${val('sn-fisico')}"><button type="button" class="btn btn-peq" data-accion="sn-fisico">Usar este</button></div>`}
           <p class="tenue" style="margin:10px 0 0;font-size:14px">PV máximos: ${f.pvMax || 0} → <b>${(+f.pvMax || 0) + (+sn.pv || 0)}</b></p>
         </div></div>`;
+  } else if (k === 'subclase') {
+    const raro = f.subclase && !subclaseDeFicha(f, c) ? f.subclase : '';
+    cuerpo = `<p class="cr-guia">Llegaste a tu nivel de subclase: elige tu especialidad de ${esc(c.nombre.toLowerCase())}. Te dará rasgos en los niveles que ves en cada carta${sn.a > nivelSubclase(c) ? `, y ahora mismo todo lo de hasta tu nivel ${sn.a}` : ''}. Tu DM lo revisa.</p>
+      ${htmlEligeSubclase(c, sn.subclase === MANTENER_SUB ? '' : sn.subclase, 'sn-subclase', raro ? `<button type="button" class="cr-carta${sn.subclase === MANTENER_SUB ? ' elegida' : ''}" data-accion="sn-subclase" data-n="${MANTENER_SUB}" aria-pressed="${sn.subclase === MANTENER_SUB}">${ilustracion('c:' + c.nombre, c.nombre)}<span class="cr-carta-txt"><b>Mantener «${esc(raro)}»</b><small>La subclase de tu campaña. Sus rasgos los maneja tu DM.</small></span></button>` : '')}`;
+    if (subclaseDeNombre(c, sn.subclase) && !catalogoConj) cargarCatalogoConj();
   } else if (k === 'rasgos') {
-    const rs = c ? rasgosDeNivel(c, sn.a) : [];
+    const scR = subclaseDeSubida(f, c, sn.a, sn);
+    const rs = c ? [...rasgosDeNivel(c, sn.a, !!scR), ...(scR ? rasgosSub(scR, desdeSub(f, c, sn.a), sn.a).map((r) => ({ ...r, subclase: true, nombre: r.nivel < sn.a ? `${r.nombre} (nivel ${r.nivel})` : r.nombre })) : [])] : [];
     cuerpo = `<p class="cr-guia">Esto ganas al llegar a nivel ${sn.a}${fila && modDe(fila['Bonificador por competencia']) !== compDe(sn.id) ? `. ¡Tu bono de competencia sube a ${fila['Bonificador por competencia']}!` : '.'}</p>
       ${rs.length ? rs.map((r) => `<div class="sn-rasgo${r.subclase ? ' sub' : ''}"><b>${esc(r.nombre)}</b>${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`).join('') : `<p class="tenue">${c ? 'En este nivel tu clase no gana rasgos nuevos; solo PV y lo que cambie en la tabla.' : 'No reconozco tu clase en el SRD: tu DM añadirá lo que ganas.'}</p>`}
       ${c && fila ? `<p class="sub">Tu tabla de ${esc(c.nombre)} en nivel ${sn.a}</p><ul class="lista">${Object.entries(fila).filter(([kk, v]) => !['Nivel', 'Rasgos de clase'].includes(kk) && v && v !== '—').map(([kk, v]) => `<li><span>${/^\d$/.test(kk) ? `Espacios de nivel ${kk}` : esc(kk)}</span><span class="val">${esc(ant && ant[kk] && ant[kk] !== v ? `${ant[kk]} → ${v}` : v)}</span></li>`).join('')}</ul>` : ''}`;
@@ -1864,15 +2089,17 @@ function vistaSubida() {
       ${m.modo === '11' ? `<div class="form-grid dos" style="margin-top:10px"><div><label class="etq">+1 a</label>${selAtr('a1')}</div><div><label class="etq">+1 a</label>${selAtr('a2', m.a1)}</div></div>` : ''}
       ${m.modo === 'dote' ? `<div class="cr-opciones" style="margin-top:10px">${dotes.map((d) => `<button type="button" class="cr-op${m.dote === d.nombre ? ' elegida' : ''}" data-accion="sn-dote" data-n="${esc(d.nombre)}" aria-pressed="${m.dote === d.nombre}"><b>${esc(d.nombre)}</b><small>${esc(d.cabecera)}</small>${textoMas(d.texto, 240, `dote:${d.nombre}`)}</button>`).join('')}</div><p class="tenue" style="font-size:14px;margin:6px 0 0">Revisa los requisitos de la dote; tu DM lo confirma al aprobar.</p>${(() => { const da = atributoDeDote(m.dote); return da ? `<div style="margin-top:10px"><label class="etq">Tu dote también sube +1 a</label><select class="campo" data-cambio="sn-mejora" data-c="a1"><option value="">Elige</option>${da.ops.map((a) => `<option value="${a}"${m.a1 === a ? ' selected' : ''}${(+at[a] || 10) >= da.max ? ' disabled' : ''}>${NOMBRE_ATRIBUTO[a]} (${at[a] ?? '—'})</option>`).join('')}</select></div>` : ''; })()}` : ''}`;
   } else if (k === 'elecciones') {
-    cuerpo = `<p class="cr-guia">Esto que ganas lo decides tú. La app lo suma a tu ficha.</p>${htmlElecciones(eleccionesDeSubida(f, c, sn.a, sn.mejora), sn.elec, 'sn-elec')}`;
+    cuerpo = `<p class="cr-guia">Esto que ganas lo decides tú. La app lo suma a tu ficha.</p>${htmlElecciones(eleccionesDeSubida(f, c, sn.a, sn.mejora, sn), sn.elec, 'sn-elec')}`;
   } else if (k === 'magia') {
     if (!catalogoConj) cargarCatalogoConj();
+    const { mg, fila, ant } = filasMagia(f, c, sn.a, sn);
     const t = nuevosTrucos(c, fila, ant); const cj = nuevosConjuros(c, fila, ant); const maxN = nivelMaxConjuro(fila);
-    const tiene = new Set(libroDe(sn.id).map(([, x]) => norm(x.nombre)));
-    const deClase = (catalogoConj || []).filter((x) => (x.clases || []).some((kk) => norm(kk) === norm(c.nombre)) && !tiene.has(norm(x.nombre)));
+    const siempre = mg.sub ? (mg.sub.lanzador.siempre || []).map(norm) : [];
+    const tiene = new Set([...libroDe(sn.id).map(([, x]) => norm(x.nombre)), ...siempre]);
+    const deClase = (catalogoConj || []).filter((x) => (x.clases || []).some((kk) => norm(kk) === norm(mg.lista)) && !tiene.has(norm(x.nombre)));
     const lista = (filtro, sel, max, accion) => `<div class="cr-conjs">${deClase.filter(filtro).map((x) => { const mm = sel.some((y) => y.nombre === x.nombre); return `<label class="cr-conj${mm ? ' marcada' : ''}"><input type="checkbox"${mm ? ' checked' : ''}${!mm && sel.length >= max ? ' disabled' : ''} data-accion="${accion}" data-n="${esc(x.nombre)}"> <span><b>${esc(x.nombre)}</b> <small class="tenue">${x.nivel ? `Nivel ${x.nivel}` : 'Truco'}</small>${x.conc ? ' <span class="chip conc">◈</span>' : ''}<small>${esc([x.escuela, x.tiempo, x.alcance, x.dano ? `${x.dano} ${x.tipo}` : x.cura ? `cura ${x.cura}` : ''].filter(Boolean).join(' · '))}</small>${textoMas(x.texto, 150, `conj:${x.nombre}`, 'tenue')}</span></label>`; }).join('')}</div>`;
     const esp = espaciosDeFila(fila); const espAnt = espaciosDeFila(ant);
-    cuerpo = `<p class="cr-guia">Tu magia crece. Espacios de conjuro: ${Object.entries(esp).map(([kk, v]) => `nivel ${kk.slice(1)}: <b>${espAnt[kk] && espAnt[kk] !== v ? `${espAnt[kk]} → ${v}` : v}</b>`).join(', ') || '—'}. ${cj ? `Puedes aprender conjuros de hasta nivel <b>${maxN}</b>.` : ''} El DM revisa lo que elijas.</p>
+    cuerpo = `<p class="cr-guia">${mg.sub && !ant ? `Tu subclase te da magia de la lista del ${esc(mg.lista.toLowerCase())} (con ${NOMBRE_ATRIBUTO[mg.aptitud]}).${siempre.length ? ` Ya conoces ${esc(mg.sub.lanzador.siempre.join(', '))}.` : ''} ` : 'Tu magia crece. '}Espacios de conjuro: ${Object.entries(esp).map(([kk, v]) => `nivel ${kk.slice(1)}: <b>${espAnt[kk] && espAnt[kk] !== v ? `${espAnt[kk]} → ${v}` : v}</b>`).join(', ') || '—'}. ${cj ? `Puedes aprender conjuros de hasta nivel <b>${maxN}</b>.` : ''} El DM revisa lo que elijas.</p>
       ${t ? `<p class="sub">Trucos nuevos <span class="tenue">(${sn.trucos.length} de ${t})</span></p>${lista((x) => x.nivel === 0, sn.trucos, t, 'sn-truco')}` : ''}
       ${cj ? `<p class="sub">Conjuros nuevos <span class="tenue">(${sn.conjuros.length} de ${cj})</span></p>${lista((x) => x.nivel >= 1 && x.nivel <= maxN, sn.conjuros, cj, 'sn-conj')}` : ''}`;
   } else {
@@ -1894,7 +2121,7 @@ function htmlCambiosSubida(id, p) {
   const cambiosAtr = ATRIBUTOS.filter((a) => r.viejos[a] !== r.nuevos[a]);
   const espTxt = (e) => Object.entries(e || {}).map(([k, v]) => `${v}×N${k.slice(1)}`).join(' ') || '—';
   return `<ul class="lista sn-cambios">
-    ${fila('Nivel', f.nivel || 1, r.n)}
+    ${fila('Nivel', f.nivel || 1, r.n)}${(f.subclase || '') !== (nf.subclase || '') ? fila('Subclase', f.subclase || '—', nf.subclase) : ''}
     ${fila('PV máximos', f.pvMax || 0, nf.pvMax)}<li><span class="tenue" style="font-size:14px">${p.aMano ? `Total escrito a mano: ${esc(String(p.pv))} (ya con ${conSigno(modAtr(id, 'CON'))} CON)` : `Dado: ${esc(String(p.dado || '—'))} · ${conSigno(modAtr(id, 'CON'))} CON`}${r.pvGanados !== +p.pv ? ' · más lo que sube la CON en todos los niveles' : ''}</span><span></span></li>
     ${fila('Bono de competencia', conSigno(r.compVieja), conSigno(r.compNueva))}
     ${f.velocidad !== nf.velocidad ? fila('Velocidad', f.velocidad, nf.velocidad) : ''}${f.iniciativa !== nf.iniciativa ? fila('Iniciativa', iniDe(id), nf.iniciativa) : ''}${String(f.ca ?? '') !== String(nf.ca ?? '') ? fila('CA sin armadura', f.ca, nf.ca) : ''}
@@ -1904,6 +2131,8 @@ function htmlCambiosSubida(id, p) {
     ${(nf.recursos || []).filter((x) => { const v = (f.recursos || []).find((y) => y.id === x.id); return !v || v.max !== x.max; }).map((x) => fila(x.nombre, ((f.recursos || []).find((y) => y.id === x.id) || {}).max ?? 'nuevo', x.max)).join('')}
   </ul>
   ${r.nuevosRasgos.length ? `<p class="sub">Rasgos nuevos</p><p style="margin:0">${esc(r.nuevosRasgos.map((x) => x.nombre).join(' · '))}</p>` : ''}
+  ${r.gSub && r.gSub.conjuros.length ? `<p class="sub">Siempre preparados (de tu subclase)</p><p style="margin:0">${esc(r.gSub.conjuros.map((x) => x.nombre).join(' · '))}</p>` : ''}
+  ${r.gSub && r.gSub.mascota ? `<p class="sub">Compañero</p><p style="margin:0">${esc(`${r.gSub.mascota.especie}: CA ${r.gSub.mascota.ca} · ${r.gSub.mascota.pvMax} PV`)}</p>` : ''}
   ${(p.trucos || []).length || (p.conjuros || []).length ? `<p class="sub">Magia nueva</p><p style="margin:0">${esc([...(p.trucos || []), ...(p.conjuros || [])].map((x) => x.nombre).join(' · '))}</p>` : ''}
   ${(nf.salvaciones || []).some((s, k) => s.valor !== ((f.salvaciones || [])[k] || {}).valor) || (nf.habilidades || []).some((s, k) => s.valor !== ((f.habilidades || [])[k] || {}).valor) ? `<p class="sub">Salvaciones y habilidades</p><p style="margin:0">${esc([...(nf.salvaciones || []), ...(nf.habilidades || [])].map((s) => `${s.nombre} ${s.valor}`).join(' · '))}</p>` : ''}`;
 }
@@ -1934,7 +2163,7 @@ function fijarDadoSubida(r) {
   sn.dado = r; sn.pv = Math.max(1, r + modAtr(sn.id, 'CON') + pvExtraPorNivel(f.rasgos)); sn.tirado = true; sn.aMano = false; guardarSn();
 }
 function alternarConjSubida(campo, nombre) {
-  const sn = ui.sn; const c = claseDeFicha(F(sn.id)); const fila = c.tabla[sn.a - 1]; const ant = c.tabla[sn.a - 2];
+  const sn = ui.sn; const c = claseDeFicha(F(sn.id)); const { fila, ant } = filasMagia(F(sn.id), c, sn.a, sn);
   const max = campo === 'trucos' ? nuevosTrucos(c, fila, ant) : nuevosConjuros(c, fila, ant);
   const i = sn[campo].findIndex((x) => x.nombre === nombre);
   if (i >= 0) sn[campo].splice(i, 1);
@@ -1946,7 +2175,8 @@ function aplicarSubida(id, p) {
   const u = { [`personajes/${id}/ficha`]: nf, [`personajes/${id}/subida`]: null };
   u[`personajes/${id}/estado/pv`] = Math.min(nf.pvMax, pvDe(id) + r.pvGanados);
   for (let k = 1; k <= 9; k++) u[`personajes/${id}/estado/espacios/n${k}`] = (nf.espacios || {})['n' + k] || null;
-  let i = 0; for (const cj of [...(p.trucos || []), ...(p.conjuros || [])]) u[`personajes/${id}/estado/libro/${nuevoId('cj')}${i++}`] = { ...cj, orden: Date.now() + i };
+  let i = 0; for (const cj of [...(p.trucos || []), ...(p.conjuros || []), ...(r.gSub ? r.gSub.conjuros : [])]) u[`personajes/${id}/estado/libro/${nuevoId('cj')}${i++}`] = { ...cj, orden: Date.now() + i };
+  if (r.gSub && r.gSub.mascota) u[`personajes/${id}/mascota`] = r.gSub.mascota;
   u.anuncio = { texto: `¡${nf.nombre} alcanza el nivel ${r.n}!`, sub: r.nuevosRasgos.map((x) => x.nombre).join(' · '), img: nf.retrato || '', ts: Date.now() };
   sync.escribir(u);
   aviso(`${nf.nombre} ya es nivel ${r.n} (+${r.pvGanados} PV)`);
@@ -2063,7 +2293,7 @@ function vistaHoja(id) {
 
       ${(f.rasgos || []).length ? `<section class="panel">
         <h2 class="panel-titulo">Rasgos ${infoRegla('concepto', 'Rasgo')}</h2>
-        ${f.rasgos.map((r) => `<div class="rasgo"><b>${enlaceRegla('rasgo', r.nombre, 'pj:' + id)}</b>${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`).join('')}
+        ${f.rasgos.map((r) => `<div class="rasgo${r.sub ? ' de-sub' : ''}"><b>${enlaceRegla('rasgo', r.nombre, 'pj:' + id)}</b>${r.sub ? ` <span class="chip sub-chip">${esc(r.sub)}</span>` : ''}${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`).join('')}
       </section>` : ''}
 
       ${htmlInventario(id)}
@@ -2937,8 +3167,10 @@ function htmlVistaPersonaje(id) {
         <button type="button" class="btn btn-peq" data-accion="pj-ver" data-id="${esc(id)}">Ficha completa</button>
         <button type="button" class="btn btn-peq" data-accion="pj-editar" data-id="${esc(id)}">Editar</button>
         <button type="button" class="btn btn-peq" data-accion="pista-abrir" data-id="${esc(id)}">Pista privada</button>
+        <button type="button" class="btn btn-peq" data-accion="scl-abrir" data-id="${esc(id)}" aria-expanded="${!!(ui.scl && ui.scl.id === id)}">Subclase</button>
         ${botonConfirmar('borrar-pj-' + id, 'Borrar', 'pj-borrar', `data-id="${esc(id)}"`, 'btn btn-peq btn-peligro')}
       </div></div>
+    ${ui.scl && ui.scl.id === id ? (datosCreador ? htmlSubclaseDM(id) : (cargarCreador(), '<p class="tenue">Cargando subclases…</p>')) : ''}
     ${ui.pistaPara === id ? `<div class="columna" style="gap:8px;margin:10px 0">
       <label class="etq" for="pista-txt">Pista que solo verá ${esc(f.nombre)}</label>
       <textarea class="campo" id="pista-txt" data-borrador style="min-height:70px">${val('pista-txt')}</textarea>
@@ -5252,7 +5484,8 @@ if (!esDM()) return;
   'cr-bonomodo'(d) { ui.cr.bonoModo = d.m; guardarCr(); },
   'cr-hab'(d) { const l = ui.cr.habilidades; const c = crCla(); const n = c ? c.habilidades.n : 0; const i = l.indexOf(d.h); if (i >= 0) l.splice(i, 1); else if (l.length < n) { l.push(d.h); if (ui.cr.habEspecie === d.h) ui.cr.habEspecie = ''; } guardarCr(); },
   'cr-elec'(d) { alternarEleccion(ui.cr.elec, eleccionesCr(), d.k, d.n); guardarCr(); },
-  'sn-elec'(d) { const sn = ui.sn; if (!sn.elec) sn.elec = {}; const f = F(sn.id); alternarEleccion(sn.elec, eleccionesDeSubida(f, claseDeFicha(f), sn.a, sn.mejora), d.k, d.n); guardarSn(); },
+  'sn-elec'(d) { const sn = ui.sn; if (!sn.elec) sn.elec = {}; const f = F(sn.id); alternarEleccion(sn.elec, eleccionesDeSubida(f, claseDeFicha(f), sn.a, sn.mejora, sn), d.k, d.n); guardarSn(); },
+  'sn-subclase'(d) { const sn = ui.sn; if (sn.subclase === d.n) return; sn.subclase = d.n; for (const k of Object.keys(sn.elec || {})) if (/^(sub-|maniobras|bestia)/.test(k)) delete sn.elec[k]; sn.trucos = []; sn.conjuros = []; guardarSn(); },
   'cr-habesp'(d) { ui.cr.habEspecie = d.h; guardarCr(); },
   'cr-equipo'(d) { ui.cr[d.c] = d.l; guardarCr(); },
   'cr-truco'(d) { const l = ui.cr.trucos; const max = (lanzadorCr() || {}).trucos || 0; const i = l.indexOf(d.n); if (i >= 0) l.splice(i, 1); else if (l.length < max) l.push(d.n); guardarCr(); },
@@ -5343,6 +5576,17 @@ if (!esDM()) return;
     sync.escribir(u); aviso(`Suben de nivel: ${nombres.join(', ')}`);
   },
   'sub-abrir'(d) { if (!puedeVer(d.id)) return; abrirSubida(d.id); window.scrollTo(0, 0); },
+  /* subclase (DM) */
+  'scl-abrir'(d) { if (!esDM()) return; if (ui.scl && ui.scl.id === d.id) { ui.scl = null; return; } const f = F(d.id); ui.scl = { id: d.id, sub: f.subclase || '', elec: {} }; cargarCreador(); cargarCatalogoConj(); },
+  'scl-cerrar'() { ui.scl = null; },
+  'scl-elegir'(d) { if (!ui.scl || ui.scl.sub === d.n) return; ui.scl.sub = d.n; ui.scl.elec = {}; },
+  'scl-elec'(d) { const st = ui.scl; if (!st) return; const f = F(st.id); const c = claseDeFicha(f); const sc = subclaseDeNombre(c, st.sub); if (!sc) return; const actual = subclaseDeFicha(f, c); alternarEleccion(st.elec, eleccionesSubclase(actual && actual.nombre === sc.nombre ? f : { ...f, rasgos: (f.rasgos || []).filter((r) => !r.sub) }, sc, 1, nivelDe(f)), d.k, d.n); },
+  'scl-dar'(d) {
+    if (!esDM() || !ui.scl) return; if (!catalogoConj) { cargarCatalogoConj(); aviso('Cargando conjuros, vuelve a intentarlo'); return; }
+    const u = darSubclase(d.id, ui.scl.sub, ui.scl.elec); if (!u) return;
+    sync.escribir(u); aviso(`${F(d.id).nombre} ahora es ${ui.scl.sub}`); ui.scl = null;
+  },
+  'scl-quitar'(d) { if (!esDM()) return; ui.confirmar = null; const nombre = F(d.id).subclase; sync.escribir(quitarSubclase(d.id)); aviso(`${F(d.id).nombre} ya no tiene subclase (${nombre})`); ui.scl = null; },
   'sn-salir'() { guardarSn(); ui.sn = null; window.scrollTo(0, 0); },
   'sn-tirar'() {
     const sn = ui.sn; const c = claseDeFicha(F(sn.id)); const dado = c ? c.dado : 8;
@@ -5373,12 +5617,13 @@ if (!esDM()) return;
   'sn-enviar'() {
     const sn = ui.sn; const pasos = pasosSubida(); const fa = pasos.map(([k]) => faltaSubida(k)).find(Boolean); if (fa) { aviso(fa); return; }
     const c = claseDeFicha(F(sn.id));
-    const propuesta = { pv: sn.pv, dado: sn.dado, aMano: !!sn.aMano, mejora: sn.mejora, elec: sn.elec || {}, trucos: sn.trucos, conjuros: sn.conjuros, rasgos: c ? rasgosDeNivel(c, sn.a).map((r) => ({ nombre: r.nombre, texto: r.texto })) : [] };
+    const conSub = !!subclaseDeSubida(F(sn.id), c, sn.a, sn);
+    const propuesta = { pv: sn.pv, dado: sn.dado, aMano: !!sn.aMano, subclase: sn.subclase || '', mejora: sn.mejora, elec: sn.elec || {}, trucos: sn.trucos, conjuros: sn.conjuros, rasgos: c ? rasgosDeNivel(c, sn.a, conSub).map((r) => ({ nombre: r.nombre, texto: r.texto })) : [] };
     if (esDM()) aplicarSubida(sn.id, propuesta);
     else { sync.escribir({ [`personajes/${sn.id}/subida/estado`]: 'enviada', [`personajes/${sn.id}/subida/propuesta`]: propuesta, [`personajes/${sn.id}/subida/rechazo`]: '' }); aviso('Enviado al DM para que lo revise'); }
     ls.set('mesa-subida-' + sn.id, ''); ui.sn = null; window.scrollTo(0, 0);
   },
-  'sub-aprobar'(d) { if (!esDM()) return; const s = subidaDe(d.id); if (!s || !s.propuesta) return; if (!datosCreador) { cargarCreador(); aviso('Cargando datos, vuelve a intentarlo'); return; } aplicarSubida(d.id, s.propuesta); },
+  'sub-aprobar'(d) { if (!esDM()) return; const s = subidaDe(d.id); if (!s || !s.propuesta) return; if (!datosCreador) { cargarCreador(); aviso('Cargando datos, vuelve a intentarlo'); return; } if (!catalogoConj && subclaseDeSubida(F(d.id), claseDeFicha(F(d.id)), s.a, s.propuesta)) { cargarCatalogoConj(); aviso('Cargando conjuros, vuelve a intentarlo'); return; } aplicarSubida(d.id, s.propuesta); },
   'sub-cambios'(d) { if (!esDM()) return; const m = (($('#sub-motivo-' + d.id) || {}).value || '').trim() || 'Revisa tu subida de nivel'; delete ui.borradores['sub-motivo-' + d.id]; sync.escribir({ [`personajes/${d.id}/subida/estado`]: 'cambios', [`personajes/${d.id}/subida/rechazo`]: m }); aviso('Se lo pediste al jugador'); },
   'sub-cancelar'(d) { if (!esDM()) return; ui.confirmar = null; sync.escribir({ [`personajes/${d.id}/subida`]: null }); aviso('Subida cancelada'); },
   /* criaturas: el DM escribe sus dados */
