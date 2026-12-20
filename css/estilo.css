@@ -852,6 +852,17 @@ body.tv .registro li { font-size: 19px; }
 .sn-rasgo b { color: var(--oro-claro); font-family: var(--f-titulo); }
 .sn-rasgo p { margin: 4px 0 0; font-size: 15px; }
 .sn-rasgo.sub { border-style: dashed; }
+/* subclases */
+.sn-rasgo.sub { border-color: color-mix(in srgb, var(--oro) 45%, transparent); }
+.sn-rasgo.sub p, .rasgo.de-sub p, .sub-detalle .conj-texto { white-space: pre-line; }
+.sub-chip { font-size: 12px; padding: 0 8px; color: var(--oro-claro); border-color: color-mix(in srgb, var(--oro) 40%, transparent); vertical-align: 2px; }
+.rasgo.de-sub b { color: var(--oro-claro); }
+.sub-lema { margin: 0 0 8px; font-style: italic; color: var(--tenue); }
+.sub-detalle .pl-perfil summary .chip { font-size: 12px; padding: 0 8px; margin-right: 4px; }
+.sub-avance li > span { display: flex; flex-direction: column; gap: 2px; }
+.sub-avance small { font-size: 13px; }
+.sub-dm { margin: 12px 0; padding: 12px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--oro) 45%, transparent); background: rgba(0, 0, 0, .15); }
+
 .sn-cambios li { align-items: center; }
 .solicitud > summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .solicitud > summary .pj-retrato { width: 36px; height: 36px; font-size: 16px; }

@@ -76,7 +76,7 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 - Arriba, una fila con todos los personajes (retrato, clase, nivel, PV y una ✦ si tiene subida de nivel pendiente); al tocar uno se abre su vista.
 - **Al centro, su retrato** con la CA en una insignia y la barra de PV; **alrededor, su equipo equipado**: armadura, mano principal, mano secundaria (escudo o segunda arma), otras armas, accesorios y la bolsa de monedas. La × de cada casilla lo pasa a la mochila.
 - **Debajo**: iniciativa, velocidad, competencia, percepción pasiva, CD y ataque de conjuro; los seis atributos con modificador grande, puntuación y salvación (resaltada si es competente); las 18 habilidades (resaltadas las competentes); la mochila (con botón Equipar), recursos, magia, rasgos y secretos del DM.
-- Botones: Subir de nivel, Ficha completa, Editar, Pista privada y Borrar.
+- Botones: Subir de nivel, Ficha completa, Editar, Pista privada, **Subclase** y Borrar.
 
 ## Mascotas
 
@@ -90,7 +90,7 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 - El panel se cierra deslizando hacia abajo, tocando afuera, con ×, Escape o «atrás». **Ver en Reglas** abre la página completa.
 - Si la ficha dice algo distinto a las reglas (una adaptación del DM), el panel muestra primero «En esta ficha» y luego «En las reglas». Lo que no existe en las reglas muestra el texto de la ficha.
 - Técnico: `js/panel-regla.js` (panel e historial) y `resolver` / `fichaDeRegla` en `js/reglas.js`. En `js/app.js`, `enlaceRegla(tipo, nombre, de)` y `infoRegla(tipo, nombre)`. Las reglas (unos 230 KB comprimidos) se descargan al tocar el primer enlace.
-- `reglas/reglas-extra.json` añade a la pestaña Reglas lo que no está en el SRD: las 18 habilidades explicadas, 4 conceptos (dote, especie, rasgo, trasfondo), 6 dotes, 12 trasfondos y 9 especies. Se genera con `python3 herramientas/generar_reglas_extra.py reglas` desde `explicaciones.json`, `trasfondos-extra.json` y `especies-extra.json`: hay que volver a correrlo si cambia alguno.
+- `reglas/reglas-extra.json` añade a la pestaña Reglas lo que no está en el SRD: las 18 habilidades explicadas, 4 conceptos (dote, especie, rasgo, trasfondo), 6 dotes, 12 trasfondos, 9 especies y 36 subclases. Se genera con `python3 herramientas/generar_reglas_extra.py reglas` desde `explicaciones.json`, `trasfondos-extra.json`, `especies-extra.json` y `subclases-extra.json`: hay que volver a correrlo si cambia alguno.
 
 ## Creador de personajes
 
@@ -116,9 +116,19 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 ## Subir de nivel
 
 - **El DM otorga el nivel** (por hitos): en DM → Personajes, botón **Subir de nivel** en cada tarjeta o **Subir de nivel a todo el grupo**.
-- **El jugador ve en su ficha** «¡Subiste a nivel N!» y un asistente: tira su dado de golpe (en la app o escribe el del dado físico) + CON; ve los rasgos nuevos de su clase según la tabla del SRD (los de subclase quedan como nota para el DM); en los niveles de Mejora de característica elige +2 / +1 +1 o una dote (dones épicos en el 19); si es lanzador, elige trucos y conjuros nuevos de su lista hasta el nivel de espacio que alcanza. El resumen muestra el antes → después.
+- **El jugador ve en su ficha** «¡Subiste a nivel N!» y un asistente: tira su dado de golpe (en la app o escribe el del dado físico) + CON; ve los rasgos nuevos de su clase según la tabla del SRD y los de su subclase; en los niveles de Mejora de característica elige +2 / +1 +1 o una dote (dones épicos en el 19); si es lanzador, elige trucos y conjuros nuevos de su lista hasta el nivel de espacio que alcanza. El resumen muestra el antes → después.
 - **El DM revisa** en «Subidas de nivel por revisar»: aprueba, pide cambios o cancela. Al aprobar se recalculan competencia, salvaciones, habilidades, iniciativa, CD y ataque de conjuro, espacios, recursos (furias, Tomar aliento, puntos de concentración y de hechicería, Canalizar divinidad, Forma salvaje, Imponer las manos, Inspiración bárdica), rasgos e historial de niveles, y la Mesa anuncia «¡X alcanza el nivel N!» durante un minuto. Si el DM hace el asistente desde la ficha, se aplica directo.
-- Sin experiencia ni multiclase; la subclase se maneja en la historia.
+- Sin experiencia ni multiclase.
+
+## Subclases
+
+- **48 subclases** (las 4 de cada clase del Manual del Jugador 2024) en `reglas/subclases.json`. Las 12 del SRD 5.2.1 llevan su texto oficial; las otras 36, un resumen propio de la Mesa del DM (`reglas/subclases-extra.json`, que también trae lo que la app calcula de las 12 del SRD y los conjuros de subclase que no están en el SRD). Se regenera con `python3 herramientas/generar_subclases.py reglas`, y la pestaña Reglas con `python3 herramientas/generar_reglas_extra.py reglas` (las 36 aparecen en Clases, junto a la del SRD).
+- **Al subir a nivel 3** el asistente añade el paso **Tu subclase**: cuatro cartas con su resumen, sus niveles de rasgos y el detalle de cada rasgo. Si la ficha no tiene subclase y ya pasó el nivel 3, el paso aparece en la siguiente subida y entra todo lo de los niveles alcanzados. Si la ficha trae una subclase escrita a mano que no está en la lista, en el nivel 3 se puede **mantener**.
+- **En los niveles siguientes** los «Rasgo de subclase» de la tabla se cambian por los de la subclase.
+- **Lo que la app suma sola:** rasgos (marcados con el nombre de la subclase en la ficha), conjuros **siempre preparados** al libro (de su nivel), recursos con sus usos y descanso (dados de superioridad, dados psiónicos —recuperan uno con descanso corto—, Guerrero de los dioses, Luz sanadora, Augurio…), elecciones (maniobras, habilidades, estilo de combate adicional, afinidad elemental, terreno del círculo de la tierra, forma del compañero), CA sin armadura del Colegio de la danza y de la Hechicería dracónica, PV de la Resistencia dracónica, iniciativa del Acechador sombrío, la magia del **Caballero arcano** y del **Embaucador arcano** (tercio de lanzador: trucos, conjuros de mago, espacios, CD) y el **compañero primigenio** del Maestro de bestias como mascota (CA, PV, Golpe de bestia; crece con el nivel).
+- **Solo lo recuerda** el texto del rasgo: lo que depende del momento (opciones de furia, crítico mejorado del Campeón, Ira del mar, oleadas de magia salvaje…).
+- **DM → Personajes → Subclase**: dar una subclase a cualquier personaje fuera de una subida (entra todo lo de su nivel actual), cambiarla o **quitarla** (borra lo que dio: rasgos marcados, recursos, conjuros siempre preparados, CA, PV, magia). Si la subclase era escrita a mano, al quitarla solo se borra el nombre.
+- **Creador:** en el paso Clase se ven las 4 subclases a las que llegará en el nivel 3. En **DM → Personajes → Opciones del creador de personajes → Ilustraciones de las opciones** se puede poner una imagen a cada subclase.
 
 ## Inventario y equipo
 
@@ -306,6 +316,7 @@ En **DM → Banco PNJ → Importar** se carga un archivo `.json` con este format
 | `reglas/explicaciones.json`, `reglas/reglas-extra.json` | Textos propios de la pestaña Reglas (el segundo se genera) |
 | `js/panel-regla.js` | Panel con la explicación de un nombre enlazado |
 | `reglas/especies-extra.json`, `reglas/trasfondos-extra.json` | Especies y trasfondos oficiales que no están en el SRD |
+| `reglas/subclases.json`, `reglas/subclases-extra.json`, `herramientas/generar_subclases.py` | Las 48 subclases (se carga con el creador), lo propio que no está en el SRD y el script que las junta |
 | `herramientas/extraer_creador.py` | Genera `reglas/creador.json` |
 | `reglas/conjuros.json` | Los 339 conjuros del SRD 5.2.1 para el libro de conjuros (se carga solo al dar conjuros) |
 | `reglas/monstruos-srd.json`, `herramientas/extraer_monstruos.py` | Los 330 monstruos y animales del SRD 5.2.1 listos para importar al Banco PNJ, y el script que los saca |

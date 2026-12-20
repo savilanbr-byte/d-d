@@ -1,0 +1,2566 @@
+{
+ "formato": "mesa-del-dm/subclases-extra",
+ "nota": "Texto propio de la Mesa del DM: resumen de las subclases del Manual del Jugador 2024 que no están en el SRD. Las del SRD salen de reglas-jugador.json; aquí solo se les añade lo que usa la app.",
+ "srd": [
+  {
+   "nombre": "Senda del berserker",
+   "resumen": "Furia y ataque temerario: daño extra y represalias.",
+   "recursos": [
+    {
+     "nivel": 14,
+     "id": "sub-presencia-intimidante",
+     "nombre": "Presencia intimidante",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un uso de Furia"
+    }
+   ]
+  },
+  {
+   "nombre": "Colegio del conocimiento",
+   "resumen": "Competencias extra, palabras cortantes y magia flexible.",
+   "elecciones": [
+    {
+     "nivel": 3,
+     "k": "sub-hab",
+     "titulo": "Competencias adicionales",
+     "ayuda": "Elige 3 habilidades.",
+     "n": 3,
+     "tipo": "habilidad",
+     "ops": "*"
+    }
+   ]
+  },
+  {
+   "nombre": "Patrón infernal",
+   "resumen": "Poder infernal, daño, PG temporales y supervivencia.",
+   "recursos": [
+    {
+     "nivel": 6,
+     "id": "sub-suerte-oscuro",
+     "nombre": "La suerte del oscuro",
+     "max": "CAR",
+     "recarga": "largo",
+     "detalle": "+1d10 a una prueba o salvación"
+    },
+    {
+     "nivel": 14,
+     "id": "sub-arrastrar-infierno",
+     "nombre": "Arrastrar por el infierno",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un espacio de pacto"
+    }
+   ]
+  },
+  {
+   "nombre": "Dominio de la vida",
+   "resumen": "Refuerza la curación y la restauración de PG con energía divina."
+  },
+  {
+   "nombre": "Círculo de la tierra",
+   "resumen": "El terreno determina conjuros adicionales y apoyo mágico.",
+   "recursos": [
+    {
+     "nivel": 6,
+     "id": "sub-recuperacion-natural",
+     "nombre": "Recuperación natural",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "Conjuro de círculo sin espacio"
+    }
+   ]
+  },
+  {
+   "nombre": "Cazador",
+   "resumen": "Técnicas ofensivas y defensivas que se adaptan a la presa."
+  },
+  {
+   "nombre": "Campeón",
+   "resumen": "Críticos mejorados y rendimiento atlético; pocas complicaciones.",
+   "elecciones": [
+    {
+     "nivel": 7,
+     "k": "sub-estilo",
+     "titulo": "Estilo de combate adicional",
+     "ayuda": "Elige otro estilo de combate.",
+     "n": 1,
+     "tipo": "estilo"
+    }
+   ],
+   "efectos": {
+    "critico": {
+     "3": 19,
+     "15": 18
+    }
+   }
+  },
+  {
+   "nombre": "Hechicería dracónica",
+   "resumen": "Defensa y afinidad elemental de origen dracónico.",
+   "efectos": {
+    "caSinArmadura": "CAR",
+    "pvPorNivel": 1
+   },
+   "elecciones": [
+    {
+     "nivel": 6,
+     "k": "sub-afinidad",
+     "titulo": "Afinidad elemental",
+     "ayuda": "Resistencia a ese daño, y sumas tu Carisma a una tirada de daño de tus conjuros de ese tipo.",
+     "n": 1,
+     "tipo": "rasgo",
+     "prefijo": "Afinidad elemental",
+     "ops": {
+      "Ácido": "Resistencia al ácido.",
+      "Frío": "Resistencia al frío.",
+      "Fuego": "Resistencia al fuego.",
+      "Relámpago": "Resistencia al relámpago.",
+      "Veneno": "Resistencia al veneno."
+     }
+    }
+   ],
+   "recursos": [
+    {
+     "nivel": 14,
+     "id": "sub-alas-dragon",
+     "nombre": "Alas de dragón",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta 3 puntos de hechicería"
+    },
+    {
+     "nivel": 18,
+     "id": "sub-companero-dragon",
+     "nombre": "Invocar dragón sin espacio",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": ""
+    }
+   ]
+  },
+  {
+   "nombre": "Evocador",
+   "resumen": "Daño de área mejorado y protección de aliados frente a ciertas áreas."
+  },
+  {
+   "nombre": "Guerrero de la mano abierta",
+   "resumen": "Ráfagas que empujan, derriban o limitan las reacciones.",
+   "recursos": [
+    {
+     "nivel": 6,
+     "id": "sub-plenitud",
+     "nombre": "Plenitud de cuerpo",
+     "max": "SAB",
+     "recarga": "largo",
+     "detalle": "Acción adicional: te curas"
+    }
+   ]
+  },
+  {
+   "nombre": "Juramento de entrega",
+   "alias": [
+    "Juramento de devoción"
+   ],
+   "resumen": "Arma sagrada, protección contra encanto y poder luminoso.",
+   "recursos": [
+    {
+     "nivel": 20,
+     "id": "sub-halo",
+     "nombre": "Halo sagrado",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un espacio de nivel 5"
+    }
+   ]
+  },
+  {
+   "nombre": "Ladrón",
+   "resumen": "Manos rápidas, escalada, infiltración y manejo de objetos."
+  }
+ ],
+ "subclases": [
+  {
+   "clase": "Bárbaro",
+   "nombre": "Senda del corazón salvaje",
+   "resumen": "Aspectos animales; adapta resistencia, movilidad y exploración.",
+   "lema": "Camina en comunión con el reino animal.",
+   "descripcion": "Estos bárbaros ven a los animales como parientes. Su furia toma la forma de una bestia distinta según lo que pida el momento: el oso que aguanta, el águila que esquiva o el lobo que caza en manada.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Hablar con los animales",
+     "texto": "Tienes siempre a mano los conjuros Sentidos de bestia y Hablar con los animales, pero solo puedes lanzarlos como rituales. Usas la Sabiduría para lanzarlos."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Furia de las tierras salvajes",
+     "texto": "Cada vez que te dejas llevar por la furia, eliges uno de estos espíritus, que dura lo mismo que la furia:\n• Oso: mientras dure la furia tienes resistencia a todo el daño salvo de fuerza, necrótico, psíquico y radiante.\n• Águila: al dejarte llevar por la furia puedes correr y destrabarte como parte de esa misma acción adicional. Mientras dure, puedes usar una acción adicional para hacer las dos cosas.\n• Lobo: mientras dure la furia, tus aliados tienen ventaja en las tiradas de ataque contra cualquier enemigo que esté a 1,5 m o menos de ti."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Aspecto de las tierras salvajes",
+     "texto": "Eliges una de estas opciones y puedes cambiarla al terminar un descanso largo:\n• Búho: visión en la oscuridad de 18 m (o 18 m más si ya la tenías).\n• Pantera: velocidad trepando igual a tu velocidad.\n• Salmón: velocidad nadando igual a tu velocidad."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Hablar con la naturaleza",
+     "texto": "Puedes lanzar Comunión con la naturaleza, pero solo como ritual. Usas la Sabiduría."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Poder de las tierras salvajes",
+     "texto": "Cada vez que te dejas llevar por la furia, eliges además una de estas opciones, que dura lo mismo que la furia:\n• Halcón: mientras no lleves armadura, tienes velocidad volando igual a tu velocidad.\n• León: los enemigos a 1,5 m o menos de ti tienen desventaja al atacar a cualquiera que no seas tú (u otro bárbaro con esta opción).\n• Carnero: cuando aciertas a una criatura Grande o más pequeña con un ataque cuerpo a cuerpo, puedes derribarla (queda tumbada)."
+    }
+   ]
+  },
+  {
+   "clase": "Bárbaro",
+   "nombre": "Senda del árbol del mundo",
+   "resumen": "PG temporales y raíces para proteger o reposicionar criaturas.",
+   "lema": "Toma tu fuerza del árbol que une los planos.",
+   "descripcion": "Tu furia nace de Yggdrasil, el árbol cósmico cuyas raíces y ramas conectan los planos. Proteges a los tuyos con su vitalidad y mueves a tus enemigos como si fueran hojas.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Vitalidad del árbol",
+     "texto": "Cuando te dejas llevar por la furia, ganas puntos de golpe temporales iguales a tu nivel de bárbaro.\nAdemás, al principio de cada uno de tus turnos mientras estés enfurecido, puedes elegir a otra criatura a 3 m o menos de ti: gana puntos de golpe temporales iguales a la suma de tantos d6 como tu bonificación de daño por furia. Esos PG temporales desaparecen cuando termina tu furia."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Ramas del árbol",
+     "texto": "Mientras estés enfurecido, cuando una criatura que puedas ver empiece su turno a 9 m o menos de ti, puedes usar tu reacción para atraparla con ramas espectrales. Debe superar una salvación de Fuerza (CD 8 + tu mod. de Fuerza + tu competencia) o se teletransporta a un espacio libre a 1,5 m o menos de ti (o al más cercano posible) y su velocidad pasa a 0 hasta el final de ese turno."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Raíces que golpean",
+     "texto": "En tu turno, el alcance de tus armas cuerpo a cuerpo con la propiedad pesada o versátil aumenta en 3 m. Cuando aciertas con una de esas armas en tu turno, puedes activar la maestría Empujar o Derribar además de la maestría que ya uses con esa arma."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Viajar por el árbol",
+     "texto": "Cuando te dejas llevar por la furia, y como acción adicional mientras estés enfurecido, puedes teletransportarte hasta 18 m a un espacio libre que veas. Una vez por furia puedes ampliar el alcance a 45 m y llevar contigo hasta seis criaturas voluntarias a 3 m o menos de ti, que aparecen a 3 m o menos de donde llegas."
+    }
+   ]
+  },
+  {
+   "clase": "Bárbaro",
+   "nombre": "Senda del fanático",
+   "resumen": "Furia divina, daño sagrado, curación y supervivencia.",
+   "lema": "Enfurécete en éxtasis con el favor de un dios.",
+   "descripcion": "Un dios o una fuerza divina arde en tu furia. Golpeas con daño sagrado, te curas con la bendición de tu patrón y te cuesta mucho morir.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Furia divina",
+     "texto": "En cada uno de tus turnos mientras estés enfurecido, la primera criatura a la que aciertes con un arma o un ataque sin armas recibe 1d6 + la mitad de tu nivel de bárbaro de daño adicional. Tú eliges si es necrótico o radiante."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Guerrero de los dioses",
+     "texto": "Tienes una reserva de d12 para curarte: 4 dados en nivel 3, 5 en nivel 6, 6 en nivel 12 y 7 en nivel 17. Como acción adicional, gasta los dados que quieras, tíralos y recupera esa cantidad de PG. Recuperas todos los dados con un descanso largo."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Concentración fanática",
+     "texto": "Una vez por furia, si fallas una tirada de salvación mientras estás enfurecido, puedes repetirla sumando tu bonificación de daño por furia. Debes usar el nuevo resultado."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Presencia celosa",
+     "texto": "Como acción adicional lanzas un grito de batalla: hasta diez criaturas que elijas a 18 m o menos tienen ventaja en sus tiradas de ataque y de salvación hasta el principio de tu siguiente turno. Una vez por descanso largo, o gastando un uso de Furia para recuperarlo."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Furia de los dioses",
+     "texto": "Cuando te dejas llevar por la furia puedes tomar la forma de un guerrero divino durante 1 minuto (o hasta quedar a 0 PG): tienes velocidad volando igual a tu velocidad y puedes levitar, resistencia al daño necrótico, psíquico y radiante, y cuando una criatura a 9 m o menos vaya a quedar a 0 PG, puedes usar tu reacción y un uso de Furia para dejarla con PG iguales a tu nivel de bárbaro. Una vez por descanso largo."
+    }
+   ],
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-guerrero-dioses",
+     "nombre": "Guerrero de los dioses",
+     "max": {
+      "3": 4,
+      "6": 5,
+      "12": 6,
+      "17": 7
+     },
+     "recarga": "largo",
+     "detalle": "Dados d12 para curarte (acción adicional)"
+    },
+    {
+     "nivel": 10,
+     "id": "sub-presencia-celosa",
+     "nombre": "Presencia celosa",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un uso de Furia"
+    },
+    {
+     "nivel": 14,
+     "id": "sub-furia-dioses",
+     "nombre": "Furia de los dioses",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": ""
+    }
+   ]
+  },
+  {
+   "clase": "Guerrero",
+   "nombre": "Maestro de batalla",
+   "resumen": "Dados de superioridad para maniobras de ataque, control o apoyo.",
+   "lema": "Domina técnicas de batalla sofisticadas.",
+   "descripcion": "Para ti el combate es un oficio que se estudia. Conoces maniobras que deciden una pelea: desarmar, empujar, proteger a un aliado o abrir una guardia.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Superioridad en combate",
+     "texto": "Aprendes maniobras (3 en nivel 3, y 2 más en los niveles 7, 10 y 15) y tienes dados de superioridad: 4 d8 en nivel 3, 5 en nivel 7 y 6 en nivel 15. Cada maniobra gasta un dado; solo una maniobra por ataque. Recuperas los dados con un descanso corto o largo. Cuando ganas maniobras nuevas también puedes cambiar una que ya sepas.\nGastas un dado de superioridad para usarla. Si pide salvación, la CD es 8 + tu competencia + tu mod. de Fuerza o Destreza."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Estudioso de la guerra",
+     "texto": "Ganas competencia con un tipo de herramienta de artesano (díselo a tu DM) y con una habilidad de la lista del guerrero."
+    },
+    {
+     "nivel": 7,
+     "nombre": "Conoce a tu enemigo",
+     "texto": "Como acción adicional, eliges una criatura que veas a 9 m o menos y sabes qué inmunidades, resistencias y vulnerabilidades tiene. Una vez por descanso largo, o gastando un dado de superioridad."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Superioridad en combate mejorada",
+     "texto": "Tus dados de superioridad pasan a ser d10."
+    },
+    {
+     "nivel": 15,
+     "nombre": "Implacable",
+     "texto": "Una vez por turno, cuando usas una maniobra, puedes tirar 1d8 y usarlo en lugar de gastar un dado de superioridad."
+    },
+    {
+     "nivel": 18,
+     "nombre": "Superioridad en combate definitiva",
+     "texto": "Tus dados de superioridad pasan a ser d12."
+    }
+   ],
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-superioridad",
+     "nombre": "Dados de superioridad",
+     "max": {
+      "3": 4,
+      "7": 5,
+      "15": 6
+     },
+     "recarga": "corto",
+     "detalle": {
+      "3": "Dados d8",
+      "10": "Dados d10",
+      "18": "Dados d12"
+     }
+    },
+    {
+     "nivel": 7,
+     "id": "sub-conoce-enemigo",
+     "nombre": "Conoce a tu enemigo",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un dado de superioridad"
+    }
+   ],
+   "elecciones": [
+    {
+     "nivel": 3,
+     "k": "maniobras",
+     "titulo": "Maniobras",
+     "ayuda": "Elige 3. Gastas un dado de superioridad para usarla. Si pide salvación, la CD es 8 + tu competencia + tu mod. de Fuerza o Destreza.",
+     "n": 3,
+     "tipo": "rasgo",
+     "prefijo": "Maniobra",
+     "ops": {
+      "Emboscada": "Al hacer una prueba de Sigilo o tirar iniciativa, gasta un dado y súmalo (no si estás incapacitado).",
+      "Cambio de lugar": "En tu turno, al moverte a 1,5 m de un aliado voluntario, gasta un dado e intercambiad posiciones sin provocar ataques de oportunidad. Uno de los dos suma el dado a su CA hasta el principio de tu siguiente turno.",
+      "Golpe del comandante": "Al hacer la acción de atacar, renuncia a uno de tus ataques y usa una acción adicional: un aliado que te vea u oiga usa su reacción para hacer un ataque con arma o sin armas y suma el dado al daño si acierta.",
+      "Presencia imponente": "Al hacer una prueba de Intimidación, Interpretación o Persuasión, gasta un dado y súmalo.",
+      "Ataque desarmante": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Fuerza o suelta un objeto que sostenga (cae a sus pies).",
+      "Golpe distractor": "Al acertar, suma el dado al daño; el siguiente ataque de otra criatura contra ese objetivo antes de tu siguiente turno tiene ventaja.",
+      "Juego de pies evasivo": "Como acción adicional, gasta un dado y corre o destrábate; sumas el dado a tu CA hasta el principio de tu siguiente turno.",
+      "Ataque fintado": "Como acción adicional, gasta un dado y elige una criatura a 1,5 m: tienes ventaja en tu siguiente ataque contra ella este turno y, si aciertas, sumas el dado al daño.",
+      "Ataque provocador": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Sabiduría o tiene desventaja al atacar a cualquiera que no seas tú hasta el final de tu siguiente turno.",
+      "Ataque con estocada": "Como acción adicional, gasta un dado y corre; si te mueves al menos 1,5 m en línea recta justo antes de acertar con un ataque cuerpo a cuerpo este turno, sumas el dado al daño.",
+      "Ataque de maniobra": "Al acertar, suma el dado al daño; un aliado que te vea u oiga puede usar su reacción para moverse hasta la mitad de su velocidad sin provocar ataques de oportunidad del objetivo.",
+      "Ataque amenazador": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Sabiduría o queda asustado de ti hasta el final de tu siguiente turno.",
+      "Parada": "Cuando otra criatura te daña con un ataque cuerpo a cuerpo, usa tu reacción y un dado para reducir el daño en el resultado más tu mod. de Fuerza o Destreza.",
+      "Ataque de precisión": "Cuando fallas un ataque, gasta un dado y súmalo a la tirada: puede convertirse en acierto.",
+      "Ataque de empuje": "Al acertar, suma el dado al daño; si el objetivo es Grande o más pequeño, supera una salvación de Fuerza o lo empujas hasta 4,5 m.",
+      "Reagrupar": "Como acción adicional, gasta un dado: un aliado que te vea u oiga gana PG temporales iguales al dado + tu mod. de Fuerza, Destreza o Carisma.",
+      "Contraataque": "Cuando una criatura te falla un ataque cuerpo a cuerpo, usa tu reacción y un dado para atacarla; si aciertas, sumas el dado al daño.",
+      "Ataque de barrido": "Al acertar con un ataque cuerpo a cuerpo, gasta un dado para dañar a otra criatura a 1,5 m del objetivo y a tu alcance: si la tirada original la habría acertado, recibe el dado como daño del mismo tipo.",
+      "Evaluación táctica": "Al hacer una prueba de Historia, Investigación o Perspicacia, gasta un dado y súmalo.",
+      "Ataque de derribo": "Al acertar, suma el dado al daño; si el objetivo es Grande o más pequeño, supera una salvación de Fuerza o queda tumbado."
+     }
+    },
+    {
+     "nivel": 3,
+     "k": "sub-hab",
+     "titulo": "Habilidad de Estudioso de la guerra",
+     "ayuda": "Una habilidad de la lista del guerrero.",
+     "n": 1,
+     "tipo": "habilidad",
+     "ops": [
+      "Acrobacias",
+      "Atletismo",
+      "Historia",
+      "Intimidación",
+      "Percepción",
+      "Perspicacia",
+      "Persuasión",
+      "Supervivencia",
+      "Trato con animales"
+     ]
+    },
+    {
+     "nivel": 7,
+     "k": "maniobras",
+     "titulo": "Maniobras nuevas",
+     "ayuda": "Elige 2 más. Gastas un dado de superioridad para usarla. Si pide salvación, la CD es 8 + tu competencia + tu mod. de Fuerza o Destreza.",
+     "n": 2,
+     "tipo": "rasgo",
+     "prefijo": "Maniobra",
+     "ops": {
+      "Emboscada": "Al hacer una prueba de Sigilo o tirar iniciativa, gasta un dado y súmalo (no si estás incapacitado).",
+      "Cambio de lugar": "En tu turno, al moverte a 1,5 m de un aliado voluntario, gasta un dado e intercambiad posiciones sin provocar ataques de oportunidad. Uno de los dos suma el dado a su CA hasta el principio de tu siguiente turno.",
+      "Golpe del comandante": "Al hacer la acción de atacar, renuncia a uno de tus ataques y usa una acción adicional: un aliado que te vea u oiga usa su reacción para hacer un ataque con arma o sin armas y suma el dado al daño si acierta.",
+      "Presencia imponente": "Al hacer una prueba de Intimidación, Interpretación o Persuasión, gasta un dado y súmalo.",
+      "Ataque desarmante": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Fuerza o suelta un objeto que sostenga (cae a sus pies).",
+      "Golpe distractor": "Al acertar, suma el dado al daño; el siguiente ataque de otra criatura contra ese objetivo antes de tu siguiente turno tiene ventaja.",
+      "Juego de pies evasivo": "Como acción adicional, gasta un dado y corre o destrábate; sumas el dado a tu CA hasta el principio de tu siguiente turno.",
+      "Ataque fintado": "Como acción adicional, gasta un dado y elige una criatura a 1,5 m: tienes ventaja en tu siguiente ataque contra ella este turno y, si aciertas, sumas el dado al daño.",
+      "Ataque provocador": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Sabiduría o tiene desventaja al atacar a cualquiera que no seas tú hasta el final de tu siguiente turno.",
+      "Ataque con estocada": "Como acción adicional, gasta un dado y corre; si te mueves al menos 1,5 m en línea recta justo antes de acertar con un ataque cuerpo a cuerpo este turno, sumas el dado al daño.",
+      "Ataque de maniobra": "Al acertar, suma el dado al daño; un aliado que te vea u oiga puede usar su reacción para moverse hasta la mitad de su velocidad sin provocar ataques de oportunidad del objetivo.",
+      "Ataque amenazador": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Sabiduría o queda asustado de ti hasta el final de tu siguiente turno.",
+      "Parada": "Cuando otra criatura te daña con un ataque cuerpo a cuerpo, usa tu reacción y un dado para reducir el daño en el resultado más tu mod. de Fuerza o Destreza.",
+      "Ataque de precisión": "Cuando fallas un ataque, gasta un dado y súmalo a la tirada: puede convertirse en acierto.",
+      "Ataque de empuje": "Al acertar, suma el dado al daño; si el objetivo es Grande o más pequeño, supera una salvación de Fuerza o lo empujas hasta 4,5 m.",
+      "Reagrupar": "Como acción adicional, gasta un dado: un aliado que te vea u oiga gana PG temporales iguales al dado + tu mod. de Fuerza, Destreza o Carisma.",
+      "Contraataque": "Cuando una criatura te falla un ataque cuerpo a cuerpo, usa tu reacción y un dado para atacarla; si aciertas, sumas el dado al daño.",
+      "Ataque de barrido": "Al acertar con un ataque cuerpo a cuerpo, gasta un dado para dañar a otra criatura a 1,5 m del objetivo y a tu alcance: si la tirada original la habría acertado, recibe el dado como daño del mismo tipo.",
+      "Evaluación táctica": "Al hacer una prueba de Historia, Investigación o Perspicacia, gasta un dado y súmalo.",
+      "Ataque de derribo": "Al acertar, suma el dado al daño; si el objetivo es Grande o más pequeño, supera una salvación de Fuerza o queda tumbado."
+     }
+    },
+    {
+     "nivel": 10,
+     "k": "maniobras",
+     "titulo": "Maniobras nuevas",
+     "ayuda": "Elige 2 más. Gastas un dado de superioridad para usarla. Si pide salvación, la CD es 8 + tu competencia + tu mod. de Fuerza o Destreza.",
+     "n": 2,
+     "tipo": "rasgo",
+     "prefijo": "Maniobra",
+     "ops": {
+      "Emboscada": "Al hacer una prueba de Sigilo o tirar iniciativa, gasta un dado y súmalo (no si estás incapacitado).",
+      "Cambio de lugar": "En tu turno, al moverte a 1,5 m de un aliado voluntario, gasta un dado e intercambiad posiciones sin provocar ataques de oportunidad. Uno de los dos suma el dado a su CA hasta el principio de tu siguiente turno.",
+      "Golpe del comandante": "Al hacer la acción de atacar, renuncia a uno de tus ataques y usa una acción adicional: un aliado que te vea u oiga usa su reacción para hacer un ataque con arma o sin armas y suma el dado al daño si acierta.",
+      "Presencia imponente": "Al hacer una prueba de Intimidación, Interpretación o Persuasión, gasta un dado y súmalo.",
+      "Ataque desarmante": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Fuerza o suelta un objeto que sostenga (cae a sus pies).",
+      "Golpe distractor": "Al acertar, suma el dado al daño; el siguiente ataque de otra criatura contra ese objetivo antes de tu siguiente turno tiene ventaja.",
+      "Juego de pies evasivo": "Como acción adicional, gasta un dado y corre o destrábate; sumas el dado a tu CA hasta el principio de tu siguiente turno.",
+      "Ataque fintado": "Como acción adicional, gasta un dado y elige una criatura a 1,5 m: tienes ventaja en tu siguiente ataque contra ella este turno y, si aciertas, sumas el dado al daño.",
+      "Ataque provocador": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Sabiduría o tiene desventaja al atacar a cualquiera que no seas tú hasta el final de tu siguiente turno.",
+      "Ataque con estocada": "Como acción adicional, gasta un dado y corre; si te mueves al menos 1,5 m en línea recta justo antes de acertar con un ataque cuerpo a cuerpo este turno, sumas el dado al daño.",
+      "Ataque de maniobra": "Al acertar, suma el dado al daño; un aliado que te vea u oiga puede usar su reacción para moverse hasta la mitad de su velocidad sin provocar ataques de oportunidad del objetivo.",
+      "Ataque amenazador": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Sabiduría o queda asustado de ti hasta el final de tu siguiente turno.",
+      "Parada": "Cuando otra criatura te daña con un ataque cuerpo a cuerpo, usa tu reacción y un dado para reducir el daño en el resultado más tu mod. de Fuerza o Destreza.",
+      "Ataque de precisión": "Cuando fallas un ataque, gasta un dado y súmalo a la tirada: puede convertirse en acierto.",
+      "Ataque de empuje": "Al acertar, suma el dado al daño; si el objetivo es Grande o más pequeño, supera una salvación de Fuerza o lo empujas hasta 4,5 m.",
+      "Reagrupar": "Como acción adicional, gasta un dado: un aliado que te vea u oiga gana PG temporales iguales al dado + tu mod. de Fuerza, Destreza o Carisma.",
+      "Contraataque": "Cuando una criatura te falla un ataque cuerpo a cuerpo, usa tu reacción y un dado para atacarla; si aciertas, sumas el dado al daño.",
+      "Ataque de barrido": "Al acertar con un ataque cuerpo a cuerpo, gasta un dado para dañar a otra criatura a 1,5 m del objetivo y a tu alcance: si la tirada original la habría acertado, recibe el dado como daño del mismo tipo.",
+      "Evaluación táctica": "Al hacer una prueba de Historia, Investigación o Perspicacia, gasta un dado y súmalo.",
+      "Ataque de derribo": "Al acertar, suma el dado al daño; si el objetivo es Grande o más pequeño, supera una salvación de Fuerza o queda tumbado."
+     }
+    },
+    {
+     "nivel": 15,
+     "k": "maniobras",
+     "titulo": "Maniobras nuevas",
+     "ayuda": "Elige 2 más. Gastas un dado de superioridad para usarla. Si pide salvación, la CD es 8 + tu competencia + tu mod. de Fuerza o Destreza.",
+     "n": 2,
+     "tipo": "rasgo",
+     "prefijo": "Maniobra",
+     "ops": {
+      "Emboscada": "Al hacer una prueba de Sigilo o tirar iniciativa, gasta un dado y súmalo (no si estás incapacitado).",
+      "Cambio de lugar": "En tu turno, al moverte a 1,5 m de un aliado voluntario, gasta un dado e intercambiad posiciones sin provocar ataques de oportunidad. Uno de los dos suma el dado a su CA hasta el principio de tu siguiente turno.",
+      "Golpe del comandante": "Al hacer la acción de atacar, renuncia a uno de tus ataques y usa una acción adicional: un aliado que te vea u oiga usa su reacción para hacer un ataque con arma o sin armas y suma el dado al daño si acierta.",
+      "Presencia imponente": "Al hacer una prueba de Intimidación, Interpretación o Persuasión, gasta un dado y súmalo.",
+      "Ataque desarmante": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Fuerza o suelta un objeto que sostenga (cae a sus pies).",
+      "Golpe distractor": "Al acertar, suma el dado al daño; el siguiente ataque de otra criatura contra ese objetivo antes de tu siguiente turno tiene ventaja.",
+      "Juego de pies evasivo": "Como acción adicional, gasta un dado y corre o destrábate; sumas el dado a tu CA hasta el principio de tu siguiente turno.",
+      "Ataque fintado": "Como acción adicional, gasta un dado y elige una criatura a 1,5 m: tienes ventaja en tu siguiente ataque contra ella este turno y, si aciertas, sumas el dado al daño.",
+      "Ataque provocador": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Sabiduría o tiene desventaja al atacar a cualquiera que no seas tú hasta el final de tu siguiente turno.",
+      "Ataque con estocada": "Como acción adicional, gasta un dado y corre; si te mueves al menos 1,5 m en línea recta justo antes de acertar con un ataque cuerpo a cuerpo este turno, sumas el dado al daño.",
+      "Ataque de maniobra": "Al acertar, suma el dado al daño; un aliado que te vea u oiga puede usar su reacción para moverse hasta la mitad de su velocidad sin provocar ataques de oportunidad del objetivo.",
+      "Ataque amenazador": "Al acertar, suma el dado al daño; el objetivo supera una salvación de Sabiduría o queda asustado de ti hasta el final de tu siguiente turno.",
+      "Parada": "Cuando otra criatura te daña con un ataque cuerpo a cuerpo, usa tu reacción y un dado para reducir el daño en el resultado más tu mod. de Fuerza o Destreza.",
+      "Ataque de precisión": "Cuando fallas un ataque, gasta un dado y súmalo a la tirada: puede convertirse en acierto.",
+      "Ataque de empuje": "Al acertar, suma el dado al daño; si el objetivo es Grande o más pequeño, supera una salvación de Fuerza o lo empujas hasta 4,5 m.",
+      "Reagrupar": "Como acción adicional, gasta un dado: un aliado que te vea u oiga gana PG temporales iguales al dado + tu mod. de Fuerza, Destreza o Carisma.",
+      "Contraataque": "Cuando una criatura te falla un ataque cuerpo a cuerpo, usa tu reacción y un dado para atacarla; si aciertas, sumas el dado al daño.",
+      "Ataque de barrido": "Al acertar con un ataque cuerpo a cuerpo, gasta un dado para dañar a otra criatura a 1,5 m del objetivo y a tu alcance: si la tirada original la habría acertado, recibe el dado como daño del mismo tipo.",
+      "Evaluación táctica": "Al hacer una prueba de Historia, Investigación o Perspicacia, gasta un dado y súmalo.",
+      "Ataque de derribo": "Al acertar, suma el dado al daño; si el objetivo es Grande o más pequeño, supera una salvación de Fuerza o queda tumbado."
+     }
+    }
+   ]
+  },
+  {
+   "clase": "Guerrero",
+   "nombre": "Caballero arcano",
+   "resumen": "Conjuros de mago que complementan armas y defensa.",
+   "lema": "Mezcla el acero con la magia arcana.",
+   "descripcion": "Estudias la magia de los magos para completar tu entrenamiento: protecciones, golpes a distancia y trucos que convierten una buena espada en un arma temible.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Lanzamiento de conjuros",
+     "texto": "Aprendes a lanzar conjuros de la lista del mago con Inteligencia. Tienes 2 trucos (3 desde nivel 10) y conjuros preparados según tu nivel: 3 en nivel 3, 4 en 4, 5 en 7, 6 en 8, 7 en 10, 8 en 11, 9 en 13, 10 en 14 y más en niveles altos. Espacios: 2 de nivel 1 en nivel 3, y crecen como un tercio de lanzador hasta nivel 4 de conjuro en nivel 19. Al subir de nivel puedes cambiar un conjuro preparado por otro de mago."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Vínculo bélico",
+     "texto": "Con un ritual de 1 hora te vinculas con hasta dos armas. No pueden quitártelas mientras no estés incapacitado, y como acción adicional puedes hacer que una aparezca en tu mano si está en el mismo plano."
+    },
+    {
+     "nivel": 7,
+     "nombre": "Magia de guerra",
+     "texto": "Cuando haces la acción de atacar, puedes cambiar uno de los ataques por lanzar un truco que use una acción."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Golpe sobrenatural",
+     "texto": "Cuando aciertas a una criatura con un arma, tiene desventaja en la siguiente salvación que haga contra un conjuro tuyo antes del final de tu siguiente turno."
+    },
+    {
+     "nivel": 15,
+     "nombre": "Carga arcana",
+     "texto": "Cuando usas Acción súbita puedes teletransportarte hasta 9 m a un espacio libre que veas, antes o después de la acción adicional."
+    },
+    {
+     "nivel": 18,
+     "nombre": "Magia de guerra mejorada",
+     "texto": "Cuando haces la acción de atacar, puedes cambiar dos de los ataques por lanzar un conjuro de nivel 1 o 2 que use una acción."
+    }
+   ],
+   "lanzador": {
+    "tipo": "tercio",
+    "aptitud": "INT",
+    "lista": "Mago",
+    "trucos": {
+     "3": 2,
+     "10": 3
+    }
+   }
+  },
+  {
+   "clase": "Guerrero",
+   "nombre": "Guerrero psiónico",
+   "resumen": "Dados psiónicos para protección, golpes y telequinesis.",
+   "lema": "Potencia tus armas con poder psiónico.",
+   "descripcion": "Tu mente es tan peligrosa como tu acero. Con energía psiónica desvías golpes, empujas enemigos sin tocarlos y saltas como si volaras.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Poder psiónico",
+     "texto": "Tienes dados de energía psiónica (4 d6 en nivel 3; 6 d8 en nivel 5; 8 en nivel 9; d10 desde nivel 11; 10 en nivel 13; 12 d12 en nivel 17). Recuperas uno con un descanso corto y todos con uno largo. Los usas así:\n• Campo protector: cuando tú u otra criatura a 9 m o menos recibís daño, usa tu reacción y un dado para reducirlo en el resultado + tu mod. de Inteligencia (mínimo 1).\n• Golpe psiónico: una vez por turno, justo después de acertar y dañar a un objetivo a 9 m o menos, gasta un dado para hacerle daño de fuerza igual al resultado + tu mod. de Inteligencia.\n• Movimiento telequinético: como acción de magia, mueve un objeto Grande o menor que nadie lleve, o a una criatura voluntaria que no seas tú, hasta 9 m. Una vez por descanso corto o largo, o gastando un dado."
+    },
+    {
+     "nivel": 7,
+     "nombre": "Adepto telequinético",
+     "texto": "• Salto psiónico: como acción adicional, ganas velocidad volando igual al doble de tu velocidad hasta el final del turno. Una vez por descanso corto o largo, o gastando un dado.\n• Empuje telequinético: cuando dañas con Golpe psiónico, el objetivo supera una salvación de Fuerza (CD 8 + tu mod. de Inteligencia + tu competencia) o queda tumbado o lo empujas 3 m."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Mente protegida",
+     "texto": "Tienes resistencia al daño psíquico. Si empiezas tu turno hechizado o asustado, puedes gastar un dado para terminar esos estados."
+    },
+    {
+     "nivel": 15,
+     "nombre": "Baluarte de fuerza",
+     "texto": "Como acción adicional, eliges hasta tantas criaturas como tu mod. de Inteligencia (mínimo 1) a 9 m o menos, tú incluido: tienen cobertura media durante 1 minuto o hasta que quedes incapacitado. Una vez por descanso largo, o gastando un dado."
+    },
+    {
+     "nivel": 18,
+     "nombre": "Maestro telequinético",
+     "texto": "Tienes siempre preparado Telequinesis y puedes lanzarlo sin espacio ni componentes, con Inteligencia, una vez por descanso largo o gastando un dado. Mientras te concentras en él, puedes hacer un ataque con arma o sin armas como acción adicional."
+    }
+   ],
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-dados-psi",
+     "nombre": "Dados de energía psiónica",
+     "max": {
+      "3": 4,
+      "5": 6,
+      "9": 8,
+      "13": 10,
+      "17": 12
+     },
+     "recarga": "uno",
+     "detalle": {
+      "3": "Dados d6",
+      "5": "Dados d8",
+      "11": "Dados d10",
+      "17": "Dados d12"
+     }
+    },
+    {
+     "nivel": 3,
+     "id": "sub-mov-telequinetico",
+     "nombre": "Movimiento telequinético",
+     "max": 1,
+     "recarga": "corto",
+     "detalle": "O gasta un dado psiónico"
+    },
+    {
+     "nivel": 7,
+     "id": "sub-salto-psi",
+     "nombre": "Salto psiónico",
+     "max": 1,
+     "recarga": "corto",
+     "detalle": "O gasta un dado psiónico"
+    },
+    {
+     "nivel": 15,
+     "id": "sub-baluarte",
+     "nombre": "Baluarte de fuerza",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un dado psiónico"
+    },
+    {
+     "nivel": 18,
+     "id": "sub-maestro-tq",
+     "nombre": "Telequinesis sin espacio",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un dado psiónico"
+    }
+   ],
+   "conjuros": {
+    "18": [
+     "Telequinesis"
+    ]
+   }
+  },
+  {
+   "clase": "Monje",
+   "nombre": "Guerrero de la misericordia",
+   "resumen": "Técnicas de manos para curar aliados o dañar enemigos.",
+   "lema": "Maneja la vida y la muerte con tus manos.",
+   "descripcion": "Sanadores que también saben matar. Con la misma técnica alivias a un aliado o le quitas el aliento a un enemigo; muchos llevan máscaras para no ser reconocidos.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Mano del daño",
+     "texto": "Una vez por turno, cuando aciertas con un ataque sin armas y haces daño, puedes gastar 1 punto de concentración para hacer daño necrótico adicional igual a una tirada de tu dado de Artes marciales + tu mod. de Sabiduría."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Mano de la curación",
+     "texto": "Como acción de magia, gasta 1 punto de concentración para tocar a una criatura: recupera PG iguales a una tirada de tu dado de Artes marciales + tu mod. de Sabiduría. Cuando usas Ráfaga de golpes, puedes cambiar uno de los ataques sin armas por Mano de la curación sin gastar el punto de concentración de la curación."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Instrumentos de la misericordia",
+     "texto": "Ganas competencia en Perspicacia y Medicina, y con los útiles de herborista."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Toque del médico",
+     "texto": "Mano del daño puede dejar además al objetivo envenenado hasta el final de tu siguiente turno. Mano de la curación puede terminar además uno de estos estados: cegado, ensordecido, paralizado, envenenado o aturdido."
+    },
+    {
+     "nivel": 11,
+     "nombre": "Ráfaga de curación y daño",
+     "texto": "Cuando usas Ráfaga de golpes, puedes cambiar cada ataque sin armas por Mano de la curación sin gastar puntos. Y cuando aciertas con un ataque de la Ráfaga, puedes aplicar Mano del daño sin gastar el punto (sigue siendo una vez por turno). Puedes usar estas ventajas tantas veces como tu mod. de Sabiduría (mínimo 1) por descanso largo."
+    },
+    {
+     "nivel": 17,
+     "nombre": "Mano de la misericordia definitiva",
+     "texto": "Como acción de magia, tocas el cadáver de una criatura que murió hace 24 horas o menos y gastas 5 puntos de concentración: vuelve a la vida con 4d10 + tu mod. de Sabiduría PG, y sin los estados cegado, ensordecido, paralizado, envenenado ni aturdido. Una vez por descanso largo."
+    }
+   ],
+   "habilidades": [
+    "Perspicacia",
+    "Medicina"
+   ],
+   "recursos": [
+    {
+     "nivel": 11,
+     "id": "sub-rafaga-curacion",
+     "nombre": "Ráfaga de curación y daño",
+     "max": "SAB",
+     "recarga": "largo",
+     "detalle": "Usos sin gastar puntos"
+    },
+    {
+     "nivel": 17,
+     "id": "sub-misericordia",
+     "nombre": "Mano de la misericordia definitiva",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "Cuesta 5 puntos de concentración"
+    }
+   ]
+  },
+  {
+   "clase": "Monje",
+   "nombre": "Guerrero de las sombras",
+   "resumen": "Oscuridad, sigilo y desplazamiento entre sombras.",
+   "lema": "Aprovecha las sombras para el sigilo y el engaño.",
+   "descripcion": "Sigues las artes de los ninjas y los monjes de la noche. Te mueves de sombra en sombra, apagas la luz a tu alrededor y golpeas desde donde nadie mira.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Artes de las sombras",
+     "texto": "• Oscuridad: gasta 1 punto de concentración para lanzar Oscuridad sin componentes. Ves a través de ella y, mientras dure, al principio de cada uno de tus turnos puedes mover la zona a un punto a 18 m o menos de ti.\n• Vista en la penumbra: ganas visión en la oscuridad de 18 m (o 18 m más si ya la tenías).\n• Ilusiones de sombra: conoces el truco Ilusión menor y lo lanzas con Sabiduría."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Paso de las sombras",
+     "texto": "Mientras estés en luz tenue u oscuridad, como acción adicional puedes teletransportarte hasta 18 m a un espacio libre que veas que también esté en luz tenue u oscuridad. Tienes ventaja en el siguiente ataque cuerpo a cuerpo que hagas antes del final del turno."
+    },
+    {
+     "nivel": 11,
+     "nombre": "Paso de las sombras mejorado",
+     "texto": "Al usar Paso de las sombras puedes gastar 1 punto de concentración para no necesitar luz tenue ni oscuridad ni al salir ni al llegar. Justo después de teletransportarte puedes hacer un ataque sin armas."
+    },
+    {
+     "nivel": 17,
+     "nombre": "Manto de sombras",
+     "texto": "Como acción de magia, estando en luz tenue u oscuridad, gasta 3 puntos de concentración. Durante 1 minuto (hasta que quedes incapacitado o termines tu turno en luz brillante) eres invisible, puedes atravesar el espacio de otras criaturas como terreno difícil (recibes 1d10 de fuerza si terminas el turno dentro de una) y puedes usar Ráfaga de golpes sin gastar puntos."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Oscuridad",
+     "Ilusión menor"
+    ]
+   }
+  },
+  {
+   "clase": "Monje",
+   "nombre": "Guerrero de los elementos",
+   "resumen": "Ataques de alcance aumentado y control elemental.",
+   "lema": "Canaliza los elementos en tus golpes.",
+   "descripcion": "Tus puños llevan fuego, hielo y trueno. Alargas tu alcance con látigos de energía elemental y, con práctica, caminas sobre el aire y el agua.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Sintonía elemental",
+     "texto": "Al principio de tu turno puedes gastar 1 punto de concentración para imbuirte de energía elemental durante 10 minutos o hasta quedar incapacitado:\n• Alcance: tus ataques sin armas tienen 3 m más de alcance.\n• Golpes elementales: cuando aciertas con un ataque sin armas, puedes hacer que su daño sea de ácido, frío, fuego, relámpago o trueno, y obligar al objetivo a una salvación de Fuerza: si falla, lo mueves hasta 3 m hacia ti o lejos de ti."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Manipular los elementos",
+     "texto": "Conoces el truco Elementalismo y lo lanzas con Sabiduría."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Estallido elemental",
+     "texto": "Como acción de magia, gasta 2 puntos de concentración: una esfera de 6 m de radio centrada en un punto a 36 m o menos. Cada criatura dentro hace una salvación de Destreza; recibe tres tiradas de tu dado de Artes marciales del tipo que elijas (ácido, frío, fuego, relámpago o trueno) si falla, o la mitad si supera."
+    },
+    {
+     "nivel": 11,
+     "nombre": "Zancada de los elementos",
+     "texto": "Mientras tengas activa la Sintonía elemental, tienes velocidad volando y nadando igual a tu velocidad."
+    },
+    {
+     "nivel": 17,
+     "nombre": "Epítome elemental",
+     "texto": "Mientras tengas activa la Sintonía elemental:\n• Resistencia: al principio de tu turno eliges ácido, frío, fuego, relámpago o trueno y tienes resistencia a ese daño.\n• Zancada destructiva: cuando usas Paso del viento, tu velocidad aumenta 6 m hasta el final del turno, y cada criatura a la que pases a 1,5 m recibe una tirada de tu dado de Artes marciales (una vez por criatura y turno).\n• Golpes potenciados: una vez en cada uno de tus turnos, al acertar con un ataque sin armas, haces daño adicional igual a tu dado de Artes marciales, del tipo elegido."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Elementalismo"
+    ]
+   }
+  },
+  {
+   "clase": "Pícaro",
+   "nombre": "Asesino",
+   "resumen": "Ventaja táctica al comienzo del combate, disfraces y venenos.",
+   "lema": "Practica el arte más letal.",
+   "descripcion": "Te entrenas para matar rápido y en silencio: emboscadas, disfraces y venenos. Tu primer golpe es el que más importa.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Asesinar",
+     "texto": "• Iniciativa: tienes ventaja en las tiradas de iniciativa.\n• Golpes por sorpresa: durante la primera ronda de cada combate, tienes ventaja al atacar a cualquier criatura que aún no haya jugado su turno. Si tu Ataque furtivo acierta a una de ellas, recibe daño adicional igual a tu nivel de pícaro, del mismo tipo."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Herramientas del asesino",
+     "texto": "Tienes un kit de disfraz y unos útiles de envenenador, y competencia con ambos."
+    },
+    {
+     "nivel": 9,
+     "nombre": "Experto en infiltración",
+     "texto": "• Imitación magistral: tras estudiar a alguien al menos 1 hora, puedes imitar su voz, su letra y sus gestos de forma convincente.\n• Puntería en movimiento: Puntería certera ya no deja tu velocidad en 0."
+    },
+    {
+     "nivel": 13,
+     "nombre": "Envenenar armas",
+     "texto": "Cuando usas la opción de veneno de Golpe astuto, el objetivo recibe además 2d6 de daño de veneno si falla la salvación. Este daño ignora la resistencia al veneno."
+    },
+    {
+     "nivel": 17,
+     "nombre": "Golpe mortal",
+     "texto": "Cuando aciertas con Ataque furtivo en la primera ronda de un combate, el objetivo hace una salvación de Constitución (CD 8 + tu mod. de Destreza + tu competencia). Si falla, el daño de ese ataque se duplica."
+    }
+   ]
+  },
+  {
+   "clase": "Pícaro",
+   "nombre": "Embaucador arcano",
+   "resumen": "Conjuros de mago, ilusiones y Mano de mago para engañar.",
+   "lema": "Potencia tu sigilo con conjuros arcanos.",
+   "descripcion": "Añades magia de ilusión y encantamiento a tus trucos de ladrón. Tu mano de mago invisible abre bolsillos y cerraduras al otro lado de la sala.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Lanzamiento de conjuros",
+     "texto": "Aprendes a lanzar conjuros de la lista del mago con Inteligencia. Conoces Mano de mago y 2 trucos más (3 más desde nivel 10). Conjuros preparados según tu nivel: 3 en nivel 3, 4 en 4, 5 en 7, 6 en 8, 7 en 10, 8 en 11 y más en niveles altos. Espacios: 2 de nivel 1 en nivel 3, y crecen como un tercio de lanzador hasta nivel 4 de conjuro en nivel 19."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Prestidigitación con Mano de mago",
+     "texto": "Cuando lanzas Mano de mago, puedes hacerlo como acción adicional y volver invisible la mano. La controlas como acción adicional, y a través de ella puedes hacer pruebas de Destreza (Juego de manos)."
+    },
+    {
+     "nivel": 9,
+     "nombre": "Emboscada mágica",
+     "texto": "Si eres invisible cuando lanzas un conjuro sobre una criatura, tiene desventaja en las salvaciones contra ese conjuro durante ese turno."
+    },
+    {
+     "nivel": 13,
+     "nombre": "Embaucador versátil",
+     "texto": "Cuando usas la opción de tropiezo de Golpe astuto contra una criatura, puedes usarla también contra otra criatura a 1,5 m o menos de tu mano espectral."
+    },
+    {
+     "nivel": 17,
+     "nombre": "Ladrón de conjuros",
+     "texto": "Justo después de que una criatura lance un conjuro que te tenga como objetivo o te incluya en su área, puedes usar tu reacción: hace una salvación con su característica de lanzamiento contra tu CD de conjuros. Si falla, el conjuro no te afecta y, si es de nivel 1 o más y de un nivel que puedes lanzar, lo tienes preparado durante 8 horas; ella no puede lanzarlo durante ese tiempo. Una vez por descanso largo."
+    }
+   ],
+   "lanzador": {
+    "tipo": "tercio",
+    "aptitud": "INT",
+    "lista": "Mago",
+    "trucos": {
+     "3": 2,
+     "10": 3
+    },
+    "siempre": [
+     "Mano de mago"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 17,
+     "id": "sub-ladron-conjuros",
+     "nombre": "Ladrón de conjuros",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": ""
+    }
+   ]
+  },
+  {
+   "clase": "Pícaro",
+   "nombre": "Filo del alma",
+   "resumen": "Hojas psíquicas y dados psiónicos para ataques o habilidades.",
+   "lema": "Ataca con hojas de energía psiónica.",
+   "descripcion": "Tu mente forja cuchillas de energía cuando las necesitas. Nadie te puede desarmar, y la misma energía te ayuda a hablar sin palabras y a no fallar donde eres experto.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Poder psiónico",
+     "texto": "Tienes dados de energía psiónica (4 d6 en nivel 3; 6 d8 en nivel 5; 8 en nivel 9; d10 desde nivel 11; 10 en nivel 13; 12 d12 en nivel 17). Recuperas uno con un descanso corto y todos con uno largo.\n• Habilidad reforzada: cuando fallas una prueba de característica con una habilidad o herramienta en la que eres competente, tira un dado y súmalo; solo se gasta si así superas la prueba.\n• Susurros psíquicos: como acción de magia, eliges hasta tantas criaturas como tu competencia: podéis hablaros telepáticamente durante tantas horas como el resultado de un dado. La primera vez tras cada descanso largo es gratis; después, gasta un dado."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Hojas psíquicas",
+     "texto": "Cuando haces la acción de atacar o un ataque de oportunidad, puedes crear una hoja psíquica en tu mano: arma sencilla cuerpo a cuerpo con sutileza y arrojadiza (alcance 18/36 m), 1d6 de daño psíquico + el mod. que uses, con la maestría Molestar. Desaparece tras el ataque. Si tienes la otra mano libre, después puedes atacar con una segunda hoja como acción adicional, de 1d4 de daño psíquico."
+    },
+    {
+     "nivel": 9,
+     "nombre": "Hojas del alma",
+     "texto": "• Golpes guiados: si fallas un ataque con una hoja psíquica, tira un dado psiónico y súmalo; solo se gasta si así aciertas.\n• Teletransporte psíquico: como acción adicional, gasta un dado y lanza una hoja a un espacio libre a 3 m × el resultado o menos; te teletransportas allí."
+    },
+    {
+     "nivel": 13,
+     "nombre": "Velo psíquico",
+     "texto": "Como acción de magia, te vuelves invisible durante 1 hora o hasta que lo termines. Termina antes justo después de que hagas daño a una criatura o la obligues a una salvación. Una vez por descanso largo, o gastando un dado."
+    },
+    {
+     "nivel": 17,
+     "nombre": "Desgarrar la mente",
+     "texto": "Cuando haces daño de Ataque furtivo con una hoja psíquica, puedes obligar al objetivo a una salvación de Sabiduría (CD 8 + tu mod. de Destreza + tu competencia): si falla, queda aturdido 1 minuto y repite la salvación al final de cada uno de sus turnos. Una vez por descanso largo, o gastando 3 dados."
+    }
+   ],
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-dados-psi",
+     "nombre": "Dados de energía psiónica",
+     "max": {
+      "3": 4,
+      "5": 6,
+      "9": 8,
+      "13": 10,
+      "17": 12
+     },
+     "recarga": "uno",
+     "detalle": {
+      "3": "Dados d6",
+      "5": "Dados d8",
+      "11": "Dados d10",
+      "17": "Dados d12"
+     }
+    },
+    {
+     "nivel": 13,
+     "id": "sub-velo-psiquico",
+     "nombre": "Velo psíquico",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un dado psiónico"
+    },
+    {
+     "nivel": 17,
+     "id": "sub-desgarrar",
+     "nombre": "Desgarrar la mente",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta 3 dados psiónicos"
+    }
+   ]
+  },
+  {
+   "clase": "Paladín",
+   "nombre": "Juramento de gloria",
+   "resumen": "Apoyo heroico, proezas físicas y movimiento.",
+   "lema": "Alcanza las cumbres de la heroicidad.",
+   "descripcion": "Crees que tus actos quedarán en las leyendas, y quieres que valgan la pena. Inspiras a los tuyos con hazañas físicas y llevas al grupo hacia delante.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del juramento de gloria",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de paladín: 3: Saeta guía, Heroísmo · 5: Potenciar característica, Arma mágica · 9: Acelerar, Protección contra energía · 13: Compulsión, Libertad de movimiento · 17: Conocer las leyendas, Presencia regia de Yolande."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Castigo inspirador",
+     "texto": "Justo después de lanzar Castigo divino, puedes gastar un uso de Canalizar divinidad para repartir 2d8 + tu nivel de paladín PG temporales entre las criaturas que elijas a 9 m o menos (puedes incluirte)."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Atleta sin igual",
+     "texto": "Como acción adicional, gasta un uso de Canalizar divinidad: durante 1 hora tienes ventaja en las pruebas de Fuerza (Atletismo) y Destreza (Acrobacias), y tus saltos largos y altos llegan 3 m más lejos."
+    },
+    {
+     "nivel": 7,
+     "nombre": "Aura de presteza",
+     "texto": "Tu velocidad aumenta en 3 m. Además, cuando un aliado entra por primera vez en un turno en tu Aura de protección, o empieza su turno en ella, su velocidad aumenta en 3 m hasta el final de su siguiente turno."
+    },
+    {
+     "nivel": 15,
+     "nombre": "Defensa gloriosa",
+     "texto": "Cuando tú u otra criatura que veas a 3 m o menos recibís un acierto con una tirada de ataque, puedes usar tu reacción para sumar tu mod. de Carisma (mínimo +1) a la CA del objetivo contra ese ataque. Si así falla, puedes hacer un ataque con arma contra el atacante si está a tu alcance. Tantas veces como tu mod. de Carisma (mínimo 1) por descanso largo."
+    },
+    {
+     "nivel": 20,
+     "nombre": "Leyenda viviente",
+     "texto": "Como acción adicional, durante 10 minutos: tienes ventaja en las pruebas de Carisma; una vez por turno, si fallas un ataque con arma, puedes hacer que acierte; y si fallas una salvación, puedes usar tu reacción para repetirla. Una vez por descanso largo, o gastando un espacio de nivel 5."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Saeta guía",
+     "Heroísmo"
+    ],
+    "5": [
+     "Potenciar característica",
+     "Arma mágica"
+    ],
+    "9": [
+     "Acelerar",
+     "Protección contra energía"
+    ],
+    "13": [
+     "Compulsión",
+     "Libertad de movimiento"
+    ],
+    "17": [
+     "Conocer las leyendas",
+     "Presencia regia de Yolande"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 15,
+     "id": "sub-defensa-gloriosa",
+     "nombre": "Defensa gloriosa",
+     "max": "CAR",
+     "recarga": "largo",
+     "detalle": ""
+    },
+    {
+     "nivel": 20,
+     "id": "sub-leyenda",
+     "nombre": "Leyenda viviente",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un espacio de nivel 5"
+    }
+   ]
+  },
+  {
+   "clase": "Paladín",
+   "nombre": "Juramento de los ancestros",
+   "resumen": "Protección de la vida y magia de naturaleza; defensa del grupo.",
+   "lema": "Protege la luz y la vida del mundo.",
+   "descripcion": "Un juramento tan antiguo como los elfos. Defiendes la belleza, la alegría y la vida contra la oscuridad, y la naturaleza responde a tu llamada.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del juramento de los ancestros",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de paladín: 3: Golpe apresador, Hablar con los animales · 5: Paso brumoso, Rayo de luna · 9: Crecimiento vegetal, Protección contra energía · 13: Tormenta de hielo, Piel pétrea · 17: Comunión con la naturaleza, Paso arbóreo."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Ira de la naturaleza",
+     "texto": "Como acción de magia, gasta un uso de Canalizar divinidad: enredaderas espectrales surgen a tu alrededor. Cada criatura que elijas a 4,5 m o menos supera una salvación de Fuerza o queda apresada durante 1 minuto; repite la salvación al final de cada uno de sus turnos."
+    },
+    {
+     "nivel": 7,
+     "nombre": "Aura de custodia",
+     "texto": "Tú y tus aliados dentro de tu Aura de protección tenéis resistencia al daño necrótico, psíquico y radiante."
+    },
+    {
+     "nivel": 15,
+     "nombre": "Centinela imperecedero",
+     "texto": "Cuando quedas a 0 PG sin morir en el acto, puedes quedar a 1 PG y recuperar PG iguales al triple de tu nivel de paladín. Una vez por descanso largo. Además, la magia no puede envejecerte y dejas de envejecer a la vista."
+    },
+    {
+     "nivel": 20,
+     "nombre": "Campeón de los ancestros",
+     "texto": "Como acción adicional, durante 1 minuto: los enemigos dentro de tu aura tienen desventaja en las salvaciones contra tus conjuros y tu Canalizar divinidad; al principio de cada uno de tus turnos recuperas 10 PG; y los conjuros que usan una acción los puedes lanzar como acción adicional. Una vez por descanso largo, o gastando un espacio de nivel 5."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Golpe apresador",
+     "Hablar con los animales"
+    ],
+    "5": [
+     "Paso brumoso",
+     "Rayo de luna"
+    ],
+    "9": [
+     "Crecimiento vegetal",
+     "Protección contra energía"
+    ],
+    "13": [
+     "Tormenta de hielo",
+     "Piel pétrea"
+    ],
+    "17": [
+     "Comunión con la naturaleza",
+     "Paso arbóreo"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 15,
+     "id": "sub-centinela",
+     "nombre": "Centinela imperecedero",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": ""
+    },
+    {
+     "nivel": 20,
+     "id": "sub-campeon-ancestros",
+     "nombre": "Campeón de los ancestros",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un espacio de nivel 5"
+    }
+   ]
+  },
+  {
+   "clase": "Paladín",
+   "nombre": "Juramento de venganza",
+   "resumen": "Persecución, precisión y presión contra objetivos prioritarios.",
+   "lema": "Castiga a quienes cometen crímenes atroces.",
+   "descripcion": "Juraste perseguir a quien hace un mal terrible. Tu justicia es implacable: eliges a tu presa y no la sueltas.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del juramento de venganza",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de paladín: 3: Perdición, Marca del cazador · 5: Inmovilizar persona, Paso brumoso · 9: Acelerar, Protección contra energía · 13: Destierro, Puerta dimensional · 17: Inmovilizar monstruo, Escudriñar."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Voto de enemistad",
+     "texto": "Cuando haces la acción de atacar, puedes gastar un uso de Canalizar divinidad para jurar enemistad a una criatura que veas a 9 m o menos: tienes ventaja en tus ataques contra ella durante 1 minuto o hasta que vuelvas a usarlo. Si cae a 0 PG antes, puedes pasar el voto a otra criatura a 9 m o menos sin gastar acción."
+    },
+    {
+     "nivel": 7,
+     "nombre": "Vengador implacable",
+     "texto": "Cuando aciertas a una criatura con un ataque de oportunidad, puedes reducir su velocidad a 0 hasta el final del turno y moverte hasta la mitad de tu velocidad como parte de esa reacción, sin provocar ataques de oportunidad."
+    },
+    {
+     "nivel": 15,
+     "nombre": "Alma de la venganza",
+     "texto": "Justo después de que la criatura de tu Voto de enemistad haga una tirada de ataque (acierte o falle), puedes usar tu reacción para hacerle un ataque cuerpo a cuerpo si está a tu alcance."
+    },
+    {
+     "nivel": 20,
+     "nombre": "Ángel vengador",
+     "texto": "Como acción adicional, durante 10 minutos: te salen alas (velocidad volando 18 m y levitas) y cada enemigo que empiece su turno en tu Aura de protección supera una salvación de Sabiduría o queda asustado 1 minuto o hasta recibir daño; los ataques contra él tienen ventaja. Una vez por descanso largo, o gastando un espacio de nivel 5."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Perdición",
+     "Marca del cazador"
+    ],
+    "5": [
+     "Inmovilizar persona",
+     "Paso brumoso"
+    ],
+    "9": [
+     "Acelerar",
+     "Protección contra energía"
+    ],
+    "13": [
+     "Destierro",
+     "Puerta dimensional"
+    ],
+    "17": [
+     "Inmovilizar monstruo",
+     "Escudriñar"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 20,
+     "id": "sub-angel",
+     "nombre": "Ángel vengador",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un espacio de nivel 5"
+    }
+   ]
+  },
+  {
+   "clase": "Explorador",
+   "nombre": "Maestro de bestias",
+   "resumen": "Compañero primigenio que crece y combate junto al explorador.",
+   "lema": "Forja un vínculo con una bestia primigenia.",
+   "descripcion": "Un espíritu de la naturaleza toma la forma de una bestia y se une a ti. Lucháis como uno: tú le das órdenes y ella crece contigo.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Compañero primigenio",
+     "texto": "Invocas una bestia primigenia de tierra, mar o cielo, amistosa contigo y tus aliados, que obedece tus órdenes. Si muere, puedes revivirla en 1 hora: acción de magia tocándola y gastando un espacio de conjuro de nivel 1 o más; vuelve con todos sus PG. Tras un descanso largo puedes invocar otra distinta.\nEn combate actúa en tu turno; se mueve y usa su reacción sola, pero su única acción es Esquivar salvo que le des una orden: con una acción adicional puede hacer una acción de su bloque o Correr, Destrabarse, Esquivar o Ayudar. Cuando haces la acción de atacar, puedes cambiar uno de tus ataques por ordenarle Golpe de bestia. Si estás incapacitado, actúa como quiera."
+    },
+    {
+     "nivel": 7,
+     "nombre": "Entrenamiento excepcional",
+     "texto": "Cuando usas una acción adicional para darle una orden, también puede Correr, Destrabarse, Esquivar o Ayudar con su propia acción adicional. Y cuando acierta con un ataque, puede hacer daño de fuerza en vez de su tipo normal."
+    },
+    {
+     "nivel": 11,
+     "nombre": "Furia bestial",
+     "texto": "Cuando le ordenas Golpe de bestia, puede hacerlo dos veces. La primera vez en cada turno que acierta a una criatura bajo tu Marca del cazador, hace daño de fuerza adicional igual al daño extra del conjuro."
+    },
+    {
+     "nivel": 15,
+     "nombre": "Compartir conjuros",
+     "texto": "Cuando lanzas un conjuro que te tiene a ti como objetivo, puede afectar también a tu bestia si está a 9 m o menos."
+    }
+   ],
+   "elecciones": [
+    {
+     "nivel": 3,
+     "k": "bestia",
+     "titulo": "Tu compañero primigenio",
+     "ayuda": "Elige su forma. La app crea la mascota con estos números y la hace crecer contigo; puedes cambiarla tras un descanso largo (díselo a tu DM).",
+     "n": 1,
+     "tipo": "rasgo",
+     "prefijo": "Compañero",
+     "ops": {
+      "Bestia de tierra": "Bestia Mediana. CA 13 + tu mod. de Sabiduría. PG 5 + 5 × tu nivel de explorador (el dado de golpe es d8). Velocidad 12 m, trepando 12 m. FUE 14, DES 14, CON 15, INT 8, SAB 14, CAR 11. Visión en la oscuridad 18 m. Carga: si se mueve al menos 6 m en línea recta hacia un objetivo y lo acierta con Golpe de bestia, hace 1d6 de daño adicional y, si es Grande o menor, queda tumbado si falla una salvación de Fuerza contra tu CD de conjuros. Golpe de bestia: ataque cuerpo a cuerpo con tu bono de ataque de conjuros, alcance 1,5 m, 1d8 + 2 + tu mod. de Sabiduría de daño contundente, cortante o perforante (eliges al invocarla).",
+      "Bestia de mar": "Bestia Mediana. CA 13 + tu mod. de Sabiduría. PG 5 + 5 × tu nivel de explorador (el dado de golpe es d8). Velocidad 1,5 m, nadando 18 m. FUE 14, DES 14, CON 15, INT 8, SAB 14, CAR 11. Anfibia, visión en la oscuridad 27 m. Golpe de bestia: ataque cuerpo a cuerpo con tu bono de ataque de conjuros, alcance 1,5 m, 1d6 + 2 + tu mod. de Sabiduría de daño contundente o perforante; el objetivo queda agarrado (CD para escapar: tu CD de conjuros).",
+      "Bestia de cielo": "Bestia Pequeña. CA 13 + tu mod. de Sabiduría. PG 4 + 4 × tu nivel de explorador (el dado de golpe es d6). Velocidad 3 m, volando 18 m. FUE 6, DES 16, CON 13, INT 8, SAB 14, CAR 11. Visión en la oscuridad 18 m. Vuelo rasante: no provoca ataques de oportunidad al salir del alcance de un enemigo. Golpe de bestia: ataque cuerpo a cuerpo con tu bono de ataque de conjuros, alcance 1,5 m, 1d4 + 3 + tu mod. de Sabiduría de daño cortante."
+     }
+    }
+   ],
+   "companero": true
+  },
+  {
+   "clase": "Explorador",
+   "nombre": "Vagabundo feérico",
+   "resumen": "Magia feérica, habilidades sociales y efectos mentales.",
+   "lema": "Lleva la alegría y la furia del Feywild.",
+   "descripcion": "Un toque del Feywild te acompaña: hay algo extraño y encantador en ti. Tus golpes hieren la mente y tu presencia desarma en una conversación.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Golpes temibles",
+     "texto": "Cuando aciertas a una criatura con un arma, puedes hacer 1d4 de daño psíquico adicional (1d6 desde nivel 11). Solo una vez por turno contra cada criatura."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del vagabundo feérico",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de explorador: 3: Hechizar persona · 5: Paso brumoso · 9: Invocar feérico · 13: Puerta dimensional · 17: Engañar. Además ganas un don feérico (algo curioso en tu aspecto: mariposas que te siguen, flores en el pelo…); decídelo con tu DM."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Glamour de otro mundo",
+     "texto": "Cuando haces una prueba de Carisma, sumas tu mod. de Sabiduría (mínimo +1). Además, ganas competencia en Engaño, Interpretación o Persuasión."
+    },
+    {
+     "nivel": 7,
+     "nombre": "Giro cautivador",
+     "texto": "Tienes ventaja en las salvaciones para evitar o terminar los estados de hechizado y asustado. Cuando tú u otra criatura que veas a 36 m o menos supera una salvación contra esos estados, puedes usar tu reacción para que otra criatura que veas a 36 m o menos supere una salvación de Sabiduría contra tu CD de conjuros o quede hechizada o asustada (eliges) durante 1 minuto; repite la salvación al final de cada uno de sus turnos."
+    },
+    {
+     "nivel": 11,
+     "nombre": "Refuerzos feéricos",
+     "texto": "Puedes lanzar Invocar feérico sin componente material, y una vez por descanso largo sin gastar espacio. Al lanzarlo puedes hacer que no necesite concentración; entonces dura 1 minuto."
+    },
+    {
+     "nivel": 15,
+     "nombre": "Vagabundo brumoso",
+     "texto": "Puedes lanzar Paso brumoso sin gastar espacio tantas veces como tu mod. de Sabiduría (mínimo 1) por descanso largo. Al lanzarlo puedes llevar contigo a una criatura voluntaria a 1,5 m o menos, que aparece a 1,5 m o menos de tu destino."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Hechizar persona"
+    ],
+    "5": [
+     "Paso brumoso"
+    ],
+    "9": [
+     "Invocar feérico"
+    ],
+    "13": [
+     "Puerta dimensional"
+    ],
+    "17": [
+     "Engañar"
+    ]
+   },
+   "elecciones": [
+    {
+     "nivel": 3,
+     "k": "sub-hab",
+     "titulo": "Habilidad de Glamour de otro mundo",
+     "ayuda": "Una de estas tres.",
+     "n": 1,
+     "tipo": "habilidad",
+     "ops": [
+      "Engaño",
+      "Interpretación",
+      "Persuasión"
+     ]
+    }
+   ],
+   "recursos": [
+    {
+     "nivel": 11,
+     "id": "sub-refuerzos",
+     "nombre": "Invocar feérico sin espacio",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": ""
+    },
+    {
+     "nivel": 15,
+     "id": "sub-paso-errante",
+     "nombre": "Paso brumoso sin espacio",
+     "max": "SAB",
+     "recarga": "largo",
+     "detalle": ""
+    }
+   ]
+  },
+  {
+   "clase": "Explorador",
+   "nombre": "Acechador sombrío",
+   "resumen": "Especialización en oscuridad, emboscadas y miedo.",
+   "lema": "Haz de las sombras tu arma.",
+   "descripcion": "Cazas en los lugares oscuros: cuevas, bosques sin luna, el Underdark. Atacas antes de que te vean y tu golpe llena de pavor a tus presas.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Emboscador temible",
+     "texto": "• Salto del emboscador: al principio de tu primer turno de cada combate, tu velocidad aumenta 3 m hasta el final de ese turno.\n• Golpe pavoroso: cuando aciertas a una criatura con un arma, puedes hacer 2d6 de daño psíquico adicional. Una vez por turno, y tantas veces como tu mod. de Sabiduría (mínimo 1) por descanso largo.\n• Bonificador de iniciativa: sumas tu mod. de Sabiduría a la iniciativa."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del acechador sombrío",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de explorador: 3: Disfrazarse · 5: Truco de la cuerda · 9: Terror · 13: Invisibilidad mejorada · 17: Apariencia."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Vista umbría",
+     "texto": "Ganas visión en la oscuridad de 18 m (o 18 m más si ya la tenías). Mientras estés por completo en oscuridad, eres invisible para cualquier criatura que dependa de la visión en la oscuridad para verte."
+    },
+    {
+     "nivel": 7,
+     "nombre": "Mente de hierro",
+     "texto": "Ganas competencia en las salvaciones de Sabiduría. Si ya la tenías, eliges Inteligencia o Carisma."
+    },
+    {
+     "nivel": 11,
+     "nombre": "Ráfaga del acechador",
+     "texto": "El daño psíquico de Golpe pavoroso pasa a 2d8. Cuando lo usas, puedes además elegir: Golpe repentino (un ataque más con la misma arma contra otra criatura a 1,5 m del objetivo) o Miedo en masa (el objetivo y cada criatura a 3 m de él superan una salvación de Sabiduría contra tu CD de conjuros o quedan asustados hasta el principio de tu siguiente turno)."
+    },
+    {
+     "nivel": 15,
+     "nombre": "Esquiva sombría",
+     "texto": "Cuando una criatura hace una tirada de ataque contra ti, puedes usar tu reacción para imponerle desventaja. Acierte o falle, después puedes teletransportarte hasta 9 m a un espacio libre que veas."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Disfrazarse"
+    ],
+    "5": [
+     "Truco de la cuerda"
+    ],
+    "9": [
+     "Terror"
+    ],
+    "13": [
+     "Invisibilidad mejorada"
+    ],
+    "17": [
+     "Apariencia"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-golpe-pavoroso",
+     "nombre": "Golpe pavoroso",
+     "max": "SAB",
+     "recarga": "largo",
+     "detalle": {
+      "3": "+2d6 psíquico, una vez por turno",
+      "11": "+2d8 psíquico, una vez por turno"
+     }
+    }
+   ],
+   "efectos": {
+    "iniciativa": "SAB"
+   }
+  },
+  {
+   "clase": "Bardo",
+   "nombre": "Colegio de la danza",
+   "resumen": "Danza, defensa sin armadura y movimiento coordinado.",
+   "lema": "Muévete en armonía con el cosmos.",
+   "descripcion": "Para ti la magia es un baile. Peleas sin armadura, golpeas al ritmo de tu Inspiración bárdica y haces que todo el grupo se mueva contigo.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Juego de pies deslumbrante",
+     "texto": "Mientras no lleves armadura ni escudo:\n• Virtuoso de la danza: ventaja en las pruebas de Carisma (Interpretación) en las que bailes.\n• Defensa sin armadura: tu CA base es 10 + tu mod. de Destreza + tu mod. de Carisma.\n• Golpes ágiles: cuando gastas un uso de Inspiración bárdica como parte de una acción, acción adicional o reacción, puedes hacer un ataque sin armas como parte de ella.\n• Daño bárdico: tus ataques sin armas pueden usar la Destreza para atacar, y hacen daño contundente igual a una tirada de tu dado de Inspiración bárdica + tu mod. de Destreza (esa tirada no gasta el dado)."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Movimiento inspirador",
+     "texto": "Cuando un enemigo que veas termina su turno a 1,5 m o menos de ti, puedes usar tu reacción y un uso de Inspiración bárdica para moverte hasta la mitad de tu velocidad; después, un aliado a 9 m o menos puede usar su reacción para moverse hasta la mitad de la suya. Nadie provoca ataques de oportunidad."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Pasos en tándem",
+     "texto": "Cuando tiras iniciativa, puedes gastar un uso de Inspiración bárdica (si no estás incapacitado): tira el dado y suma el resultado a tu iniciativa y a la de cada aliado a 9 m o menos que te vea o te oiga."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Evasión guiada",
+     "texto": "Cuando un efecto te permite una salvación de Destreza para recibir la mitad del daño, no recibes daño si la superas y la mitad si la fallas. Las criaturas a 1,5 m de ti que hagan la misma salvación también reciben este beneficio. No funciona si estás incapacitado."
+    }
+   ],
+   "efectos": {
+    "caSinArmadura": "CAR"
+   }
+  },
+  {
+   "clase": "Bardo",
+   "nombre": "Colegio del glamour",
+   "resumen": "Encanto feérico, PG temporales y reposicionamiento de aliados.",
+   "lema": "Teje magia hechizante y cautivadora.",
+   "descripcion": "Aprendiste tu arte en el Feywild o de alguien que vino de allí. Tu presencia deslumbra: protege a tus aliados y doblega a tus enemigos.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Magia cautivadora",
+     "texto": "Siempre tienes preparados Hechizar persona e Imagen múltiple. Justo después de lanzar un conjuro de encantamiento o de ilusión con un espacio, puedes obligar a una criatura que veas a 18 m o menos a una salvación de Sabiduría contra tu CD de conjuros: si falla, queda hechizada o asustada (eliges) durante 1 minuto y repite la salvación al final de cada uno de sus turnos. Una vez por descanso largo, o gastando un uso de Inspiración bárdica."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Manto de inspiración",
+     "texto": "Como acción adicional, gasta un uso de Inspiración bárdica y tira el dado. Eliges hasta tantas criaturas como tu mod. de Carisma (mínimo 1) a 18 m o menos: cada una gana PG temporales iguales al doble del resultado y puede usar su reacción para moverse hasta su velocidad sin provocar ataques de oportunidad."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Manto de majestad",
+     "texto": "Siempre tienes preparado Orden imperiosa. Como acción adicional, lo lanzas sin gastar espacio y adoptas un aspecto sobrenatural durante 1 minuto (o hasta perder la concentración): en ese tiempo puedes lanzar Orden imperiosa como acción adicional sin gastar espacio. Las criaturas hechizadas por ti fallan automáticamente la salvación. Una vez por descanso largo, o gastando un espacio de nivel 3 o más."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Majestad inquebrantable",
+     "texto": "Como acción adicional, adoptas una presencia majestuosa durante 1 minuto o hasta quedar incapacitado. Mientras dure, la primera vez en cada turno que una criatura te acierte con un ataque, debe superar una salvación de Carisma contra tu CD de conjuros o el ataque falla. Una vez por descanso corto o largo."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Hechizar persona",
+     "Imagen múltiple"
+    ],
+    "6": [
+     "Orden imperiosa"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-magia-cautivadora",
+     "nombre": "Magia cautivadora",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta una Inspiración bárdica"
+    },
+    {
+     "nivel": 6,
+     "id": "sub-manto-majestad",
+     "nombre": "Manto de majestad",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un espacio de nivel 3+"
+    },
+    {
+     "nivel": 14,
+     "id": "sub-majestad",
+     "nombre": "Majestad inquebrantable",
+     "max": 1,
+     "recarga": "corto",
+     "detalle": ""
+    }
+   ]
+  },
+  {
+   "clase": "Bardo",
+   "nombre": "Colegio del valor",
+   "resumen": "Inspiración en combate, entrenamiento marcial y conjuros.",
+   "lema": "Canta las hazañas de los héroes antiguos.",
+   "descripcion": "Eres el escaldo que recuerda a los grandes héroes y se pone a su altura en primera línea. Tu inspiración protege y hiere en el mismo instante.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Inspiración en combate",
+     "texto": "Una criatura que tenga un dado de tu Inspiración bárdica puede usarlo así:\n• Defensa: cuando le aciertan con un ataque, usa su reacción, tira el dado y lo suma a su CA contra ese ataque (puede hacerlo fallar).\n• Ataque: justo después de acertar con un ataque, tira el dado y lo suma al daño."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Entrenamiento marcial",
+     "texto": "Ganas competencia con armas marciales y entrenamiento con armaduras medias y escudos. Puedes usar un arma sencilla o marcial como canalizador mágico de tus conjuros de bardo."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Ataque adicional",
+     "texto": "Cuando haces la acción de atacar en tu turno, puedes atacar dos veces. Puedes cambiar uno de esos ataques por lanzar uno de tus trucos que use una acción."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Magia de batalla",
+     "texto": "Después de lanzar un conjuro que use una acción, puedes hacer un ataque con arma como acción adicional."
+    }
+   ]
+  },
+  {
+   "clase": "Clérigo",
+   "nombre": "Dominio de la luz",
+   "resumen": "Destellos defensivos y conjuros de fuego y luz.",
+   "lema": "Trae la luz para desterrar la oscuridad.",
+   "descripcion": "Sirves a dioses del sol, el fuego y la verdad. Tu fe arde: ciega a quien te ataca y quema a quien vive en las sombras.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del dominio de la luz",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de clérigo: 3: Manos ardientes, Fuego feérico, Rayo abrasador, Ver invisibilidad · 5: Luz del día, Bola de fuego · 7: Ojo arcano, Muro de fuego · 9: Golpe flamígero, Escudriñar."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Resplandor del alba",
+     "texto": "Como acción de magia, muestras tu símbolo sagrado y gastas un uso de Canalizar divinidad: disipas la oscuridad mágica en una emanación de 9 m, y cada criatura que elijas dentro hace una salvación de Constitución; recibe 2d10 + tu nivel de clérigo de daño radiante si falla, o la mitad si la supera."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Destello protector",
+     "texto": "Cuando una criatura que veas a 9 m o menos hace una tirada de ataque, puedes usar tu reacción para imponerle desventaja. Tantas veces como tu mod. de Sabiduría (mínimo 1) por descanso largo."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Destello protector mejorado",
+     "texto": "Recuperas los usos de Destello protector con un descanso corto o largo. Además, cuando lo usas, el objetivo del ataque gana 2d6 + tu mod. de Sabiduría PG temporales."
+    },
+    {
+     "nivel": 17,
+     "nombre": "Corona de luz",
+     "texto": "Como acción de magia, irradias luz solar durante 1 minuto: luz brillante en 18 m y tenue 9 m más allá. Los enemigos en la luz brillante tienen desventaja en las salvaciones contra tu Resplandor del alba y contra conjuros que hagan daño de fuego o radiante. Tantas veces como tu mod. de Sabiduría (mínimo 1) por descanso largo."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Manos ardientes",
+     "Fuego feérico",
+     "Rayo abrasador",
+     "Ver invisibilidad"
+    ],
+    "5": [
+     "Luz del día",
+     "Bola de fuego"
+    ],
+    "7": [
+     "Ojo arcano",
+     "Muro de fuego"
+    ],
+    "9": [
+     "Golpe flamígero",
+     "Escudriñar"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-destello",
+     "nombre": "Destello protector",
+     "max": "SAB",
+     "recarga": "largo",
+     "detalle": "Reacción: desventaja a un ataque"
+    },
+    {
+     "nivel": 6,
+     "id": "sub-destello",
+     "nombre": "Destello protector",
+     "max": "SAB",
+     "recarga": "corto",
+     "detalle": "Reacción: desventaja y 2d6 + SAB PG temporales"
+    },
+    {
+     "nivel": 17,
+     "id": "sub-corona",
+     "nombre": "Corona de luz",
+     "max": "SAB",
+     "recarga": "largo",
+     "detalle": ""
+    }
+   ]
+  },
+  {
+   "clase": "Clérigo",
+   "nombre": "Dominio del engaño",
+   "resumen": "Bendiciones de sigilo, ilusiones y duplicado para confundir.",
+   "lema": "Haz travesuras y desafía a la autoridad.",
+   "descripcion": "Tu dios es un embaucador: le gustan las bromas, los disfraces y derribar a los poderosos. Te regala un doble ilusorio y el don de pasar desapercibido.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del dominio del engaño",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de clérigo: 3: Hechizar persona, Disfrazarse, Invisibilidad, Pasar sin rastro · 5: Patrón hipnótico, Indetectable · 7: Confusión, Puerta dimensional · 9: Dominar persona, Alterar los recuerdos."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Bendición del embaucador",
+     "texto": "Como acción de magia, tú o una criatura voluntaria a 9 m o menos tenéis ventaja en las pruebas de Destreza (Sigilo) hasta que termines un descanso largo o vuelvas a usarlo."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Invocar duplicidad",
+     "texto": "Como acción adicional, gasta un uso de Canalizar divinidad para crear una ilusión perfecta de ti en un espacio libre a 9 m o menos. Dura 1 minuto, hasta que vuelvas a usarlo o quedes incapacitado. Mientras exista:\n• Distraer: si tú y la ilusión estáis a 1,5 m de una criatura que pueda verla, tienes ventaja en tus ataques contra ella.\n• Lanzar desde la ilusión: puedes lanzar conjuros como si estuvieras en su espacio.\n• Mover: como acción adicional, la mueves hasta 9 m a un espacio a 36 m o menos de ti."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Transposición del embaucador",
+     "texto": "Cuando creas o mueves la ilusión, puedes intercambiarte con ella teletransportándote."
+    },
+    {
+     "nivel": 17,
+     "nombre": "Duplicidad mejorada",
+     "texto": "Tú y tus aliados tenéis ventaja al atacar a criaturas a 1,5 m de la ilusión. Cuando la ilusión desaparece, tú o una criatura que elijas a 1,5 m de ella recupera PG iguales a tu nivel de clérigo."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Hechizar persona",
+     "Disfrazarse",
+     "Invisibilidad",
+     "Pasar sin rastro"
+    ],
+    "5": [
+     "Patrón hipnótico",
+     "Indetectable"
+    ],
+    "7": [
+     "Confusión",
+     "Puerta dimensional"
+    ],
+    "9": [
+     "Dominar persona",
+     "Alterar los recuerdos"
+    ]
+   }
+  },
+  {
+   "clase": "Clérigo",
+   "nombre": "Dominio de la guerra",
+   "resumen": "Armas y poder divino para reforzar ataques y precisión.",
+   "lema": "Inspira el valor y castiga a los enemigos.",
+   "descripcion": "Tu dios gobierna la batalla. Peleas en primera línea, golpeas de más gracias a tu fe y guías las armas de tus aliados.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del dominio de la guerra",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de clérigo: 3: Saeta guía, Arma mágica, Escudo de fe, Arma espiritual · 5: Manto del cruzado, Espíritus guardianes · 7: Escudo de fuego, Libertad de movimiento · 9: Inmovilizar monstruo, Golpe del viento de acero."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Golpe guiado",
+     "texto": "Cuando tú o una criatura a 9 m o menos fallas una tirada de ataque, puedes gastar un uso de Canalizar divinidad para sumarle +10, lo que puede convertirla en acierto. Si es otra criatura, usas tu reacción."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Sacerdote de guerra",
+     "texto": "Como acción adicional, puedes hacer un ataque con un arma o un ataque sin armas. Tantas veces como tu mod. de Sabiduría (mínimo 1) por descanso corto o largo."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Bendición del dios de la guerra",
+     "texto": "Puedes gastar un uso de Canalizar divinidad para lanzar Escudo de fe o Arma espiritual sin espacio. Así lanzados no necesitan concentración: duran 1 minuto, y terminan antes si vuelves a lanzar ese conjuro."
+    },
+    {
+     "nivel": 17,
+     "nombre": "Avatar de la batalla",
+     "texto": "Tienes resistencia al daño contundente, cortante y perforante."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Saeta guía",
+     "Arma mágica",
+     "Escudo de fe",
+     "Arma espiritual"
+    ],
+    "5": [
+     "Manto del cruzado",
+     "Espíritus guardianes"
+    ],
+    "7": [
+     "Escudo de fuego",
+     "Libertad de movimiento"
+    ],
+    "9": [
+     "Inmovilizar monstruo",
+     "Golpe del viento de acero"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-sacerdote-guerra",
+     "nombre": "Sacerdote de guerra",
+     "max": "SAB",
+     "recarga": "corto",
+     "detalle": "Ataque como acción adicional"
+    }
+   ]
+  },
+  {
+   "clase": "Druida",
+   "nombre": "Círculo de la luna",
+   "resumen": "Forma salvaje especializada para combatir transformado.",
+   "lema": "Adopta formas animales para proteger lo salvaje.",
+   "descripcion": "Velas por la naturaleza bajo la luz de la luna, y te transformas en bestias más fuertes que las de cualquier otro druida. En tu forma animal aún puedes lanzar la magia de la luna.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Formas del círculo",
+     "texto": "Puedes transformarte con Forma salvaje en bestias de valor de desafío de hasta tu nivel de druida entre 3 (redondeando hacia abajo); sigues respetando el tipo de movimiento de la tabla de Forma salvaje. Mientras estés transformado:\n• Clase de armadura: tu CA es 13 + tu mod. de Sabiduría si es mayor que la de la bestia.\n• PG temporales: al transformarte ganas PG temporales iguales al triple de tu nivel de druida."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del círculo de la luna",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de druida: 3: Curar heridas, Rayo de luna, Voluta estelar · 5: Conjurar animales · 7: Fuente de luz de luna · 9: Curar heridas en masa. Puedes lanzarlos aunque estés en Forma salvaje."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Formas del círculo mejoradas",
+     "texto": "Mientras estés en Forma salvaje, tus ataques pueden hacer daño radiante en vez de su tipo normal, y sumas tu mod. de Sabiduría a tus salvaciones de Constitución."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Paso de luz de luna",
+     "texto": "Como acción adicional, te teletransportas hasta 9 m a un espacio libre que veas y tienes ventaja en el siguiente ataque que hagas antes del final del turno. Tantas veces como tu mod. de Sabiduría (mínimo 1) por descanso largo; también recuperas un uso gastando un espacio de nivel 2 o más."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Forma lunar",
+     "texto": "Una vez por turno, mientras estés en Forma salvaje, puedes hacer 2d10 de daño radiante adicional a una criatura que aciertes. Además, cuando usas Paso de luz de luna puedes llevarte a una criatura voluntaria a 3 m o menos, que aparece a 3 m o menos de tu destino."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Curar heridas",
+     "Rayo de luna",
+     "Voluta estelar"
+    ],
+    "5": [
+     "Conjurar animales"
+    ],
+    "7": [
+     "Fuente de luz de luna"
+    ],
+    "9": [
+     "Curar heridas en masa"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 10,
+     "id": "sub-paso-luna",
+     "nombre": "Paso de luz de luna",
+     "max": "SAB",
+     "recarga": "largo",
+     "detalle": "O gasta un espacio de nivel 2+"
+    }
+   ]
+  },
+  {
+   "clase": "Druida",
+   "nombre": "Círculo del mar",
+   "resumen": "Oleaje y tormenta para dañar, mover y controlar enemigos.",
+   "lema": "Hazte uno con las mareas y las tormentas.",
+   "descripcion": "Tu magia viene del océano y de sus tempestades. Te rodeas de espuma helada que empuja a tus enemigos, y con el tiempo vuelas sobre el viento de la tormenta.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del círculo del mar",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de druida: 3: Nube de oscurecimiento, Ráfaga de viento, Rayo de escarcha, Hacer añicos, Ola atronadora · 5: Relámpago, Respirar bajo el agua · 7: Controlar agua, Tormenta de hielo · 9: Conjurar elemental, Inmovilizar monstruo."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Ira del mar",
+     "texto": "Como acción adicional, gasta un uso de Forma salvaje: te rodea una emanación de espuma de 1,5 m durante 10 minutos (termina antes si quedas incapacitado o la vuelves a crear). Al crearla, y como acción adicional en tus turnos siguientes, eliges una criatura que veas dentro: hace una salvación de Constitución contra tu CD de conjuros. Si falla, recibe tantos d6 de daño de frío como tu mod. de Sabiduría (mínimo 1) y, si es Grande o menor, la empujas hasta 4,5 m."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Afinidad acuática",
+     "texto": "La emanación de Ira del mar crece a 3 m. Además, tienes velocidad nadando igual a tu velocidad."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Hijo de la tormenta",
+     "texto": "Mientras tengas activa Ira del mar, tienes velocidad volando igual a tu velocidad y resistencia al daño de frío, relámpago y trueno."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Don oceánico",
+     "texto": "Puedes crear la emanación de Ira del mar alrededor de una criatura voluntaria que veas a 18 m o menos en vez de alrededor de ti; recibe los beneficios y usa tu CD y tu Sabiduría. Gastando dos usos de Forma salvaje, puedes crearla alrededor de ella y de ti a la vez."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Nube de oscurecimiento",
+     "Ráfaga de viento",
+     "Rayo de escarcha",
+     "Hacer añicos",
+     "Ola atronadora"
+    ],
+    "5": [
+     "Relámpago",
+     "Respirar bajo el agua"
+    ],
+    "7": [
+     "Controlar agua",
+     "Tormenta de hielo"
+    ],
+    "9": [
+     "Conjurar elemental",
+     "Inmovilizar monstruo"
+    ]
+   }
+  },
+  {
+   "clase": "Druida",
+   "nombre": "Círculo de las estrellas",
+   "resumen": "Constelaciones para daño, curación o concentración.",
+   "lema": "Aprovecha los secretos ocultos en las constelaciones.",
+   "descripcion": "Lees el cielo nocturno como un libro. Llevas un mapa estelar y, al usar Forma salvaje, te conviertes en una figura de luz con la forma de una constelación.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Mapa estelar",
+     "texto": "Tienes un mapa de las estrellas (un pergamino, una piedra grabada, unas cuentas…) que sirve como canalizador mágico. Mientras lo tengas, conoces el truco Guía, tienes siempre preparado Saeta guía y puedes lanzar Saeta guía sin gastar espacio tantas veces como tu mod. de Sabiduría (mínimo 1) por descanso largo. Si lo pierdes, haces otro en 1 hora de ritual."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Forma estelar",
+     "texto": "Como acción adicional, gasta un uso de Forma salvaje para tomar una forma estelar en vez de transformarte en bestia, durante 10 minutos (termina antes si quedas incapacitado). Brillas con luz brillante en 3 m y tenue 3 m más allá. Eliges una constelación:\n• Arquero: al activarla, y como acción adicional en tus turnos siguientes, haces un ataque de conjuro a distancia (36 m) que hace 1d8 + tu mod. de Sabiduría de daño radiante.\n• Cáliz: cuando lanzas con un espacio un conjuro que cura, tú u otra criatura a 9 m o menos recuperáis 1d8 + tu mod. de Sabiduría PG.\n• Dragón: en las pruebas de Inteligencia o Sabiduría y en las salvaciones de Constitución para mantener la concentración, un 9 o menos en el d20 cuenta como 10."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Presagio cósmico",
+     "texto": "Al terminar un descanso largo tiras un dado: si sale par tienes Bienestar; si sale impar, Infortunio. Cuando una criatura que veas a 9 m o menos va a hacer una prueba con d20, puedes usar tu reacción para sumarle 1d6 (Bienestar) o restarle 1d6 (Infortunio). Tantas veces como tu mod. de Sabiduría (mínimo 1) por descanso largo."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Constelaciones titilantes",
+     "texto": "El 1d8 del Arquero y del Cáliz pasa a 2d8. El Dragón te da además velocidad volando de 6 m y puedes levitar. Y al principio de cada uno de tus turnos en forma estelar puedes cambiar de constelación."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Lleno de estrellas",
+     "texto": "Mientras estés en forma estelar, tienes resistencia al daño contundente, cortante y perforante."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Guía",
+     "Saeta guía"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-saeta-estrellas",
+     "nombre": "Saeta guía sin espacio",
+     "max": "SAB",
+     "recarga": "largo",
+     "detalle": "Mapa estelar"
+    },
+    {
+     "nivel": 6,
+     "id": "sub-presagio",
+     "nombre": "Presagio cósmico",
+     "max": "SAB",
+     "recarga": "largo",
+     "detalle": "Reacción: +1d6 o −1d6"
+    }
+   ]
+  },
+  {
+   "clase": "Hechicero",
+   "nombre": "Hechicería aberrante",
+   "resumen": "Telepatía, magia psiónica y alteración del cuerpo.",
+   "lema": "Ejerce un poder alienígena que retuerce la mente.",
+   "descripcion": "Algo de más allá de las estrellas te tocó: una aberración, una semilla del Reino Lejano o un experimento. Tu poder es psíquico y tu cuerpo puede deformarse a voluntad.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros psiónicos",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de hechicero: 3: Brazos de Hadar, Calmar emociones, Detectar pensamientos, Susurros discordantes, Astilla mental · 5: Hambre de Hadar, Recado · 7: Tentáculos negros, Invocar aberración · 9: Enlace telepático, Telequinesis."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Habla telepática",
+     "texto": "Como acción adicional, eliges una criatura que veas a 9 m o menos y creas un vínculo telepático con ella durante tantos minutos como tu nivel de hechicero: podéis hablaros con la mente si estáis a tantos kilómetros como tu mod. de Carisma (mínimo 1). Tiene que entender un idioma para entenderte."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Hechicería psiónica",
+     "texto": "Cuando lanzas un conjuro de nivel 1 o más de tus Conjuros psiónicos, puedes pagarlo con puntos de hechicería iguales a su nivel en vez de un espacio. Así lanzado no necesita componentes verbales ni somáticos, ni materiales salvo que se consuman o tengan coste."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Defensas psíquicas",
+     "texto": "Tienes resistencia al daño psíquico y ventaja en las salvaciones para evitar o terminar los estados de hechizado y asustado."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Revelación en la carne",
+     "texto": "Como acción adicional, gasta 1 o más puntos de hechicería y elige un beneficio por punto, durante 10 minutos:\n• Adaptación acuática: velocidad nadando igual al doble de tu velocidad y respiras bajo el agua.\n• Vuelo resplandeciente: velocidad volando igual a tu velocidad y puedes levitar.\n• Ver lo invisible: ves lo invisible a 18 m o menos.\n• Movimiento vermiforme: te cuelas por espacios de 2,5 cm y escapar de un agarre o atadura te cuesta 1,5 m de movimiento."
+    },
+    {
+     "nivel": 18,
+     "nombre": "Implosión distorsionante",
+     "texto": "Como acción de magia, te teletransportas a un espacio libre que veas a 36 m o menos. Cada criatura a 9 m o menos del lugar que dejaste hace una salvación de Fuerza: si falla, recibe 3d10 de daño de fuerza y es arrastrada hacia ese lugar; si la supera, la mitad del daño. Una vez por descanso largo, o gastando 5 puntos de hechicería."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Brazos de Hadar",
+     "Calmar emociones",
+     "Detectar pensamientos",
+     "Susurros discordantes",
+     "Astilla mental"
+    ],
+    "5": [
+     "Hambre de Hadar",
+     "Recado"
+    ],
+    "7": [
+     "Tentáculos negros",
+     "Invocar aberración"
+    ],
+    "9": [
+     "Enlace telepático",
+     "Telequinesis"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 18,
+     "id": "sub-implosion",
+     "nombre": "Implosión distorsionante",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta 5 puntos de hechicería"
+    }
+   ]
+  },
+  {
+   "clase": "Hechicero",
+   "nombre": "Hechicería del mecanismo",
+   "resumen": "Orden mágico: neutraliza resultados desfavorables y protege.",
+   "lema": "Canaliza el orden cósmico de Mechanus.",
+   "descripcion": "Tu poder viene del plano del orden absoluto. Pones las cosas en su sitio: anulas la suerte y la mala suerte, y levantas escudos de energía ordenada.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del mecanismo",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de hechicero: 3: Auxilio, Alarma, Restablecimiento menor, Protección contra el bien y el mal · 5: Disipar magia, Protección contra energía · 7: Libertad de movimiento, Invocar constructo · 9: Restablecimiento mayor, Muro de fuerza. Además, tu magia se nota de forma ordenada (engranajes espectrales, un tictac, ojos que brillan); decídelo con tu DM."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Restaurar el equilibrio",
+     "texto": "Cuando una criatura que veas a 18 m o menos va a tirar un d20 con ventaja o desventaja, puedes usar tu reacción para que tire sin ninguna de las dos. Tantas veces como tu mod. de Carisma (mínimo 1) por descanso largo."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Bastión de la ley",
+     "texto": "Como acción de magia, gasta de 1 a 5 puntos de hechicería para proteger a una criatura que veas a 9 m o menos (puedes ser tú). La protección tiene tantos d8 como puntos gastaste. Cuando esa criatura recibe daño, puede gastar dados, tirarlos y reducir el daño en el total. Dura hasta que termines un descanso largo o vuelvas a usarlo."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Trance del orden",
+     "texto": "Como acción adicional, durante 1 minuto: los ataques contra ti no pueden tener ventaja, y en tus pruebas con d20 un 9 o menos cuenta como 10. Una vez por descanso largo, o gastando 5 puntos de hechicería."
+    },
+    {
+     "nivel": 18,
+     "nombre": "Cabalgata mecánica",
+     "texto": "Como acción de magia, llamas a espíritus del orden en un cubo de 9 m a 36 m o menos de ti. Eliges: reparten hasta 100 PG de curación entre las criaturas del cubo; reparan los objetos dañados del cubo; y terminan los conjuros de nivel 6 o menos que elijas sobre criaturas y objetos del cubo. Una vez por descanso largo, o gastando 7 puntos de hechicería."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Auxilio",
+     "Alarma",
+     "Restablecimiento menor",
+     "Protección contra el bien y el mal"
+    ],
+    "5": [
+     "Disipar magia",
+     "Protección contra energía"
+    ],
+    "7": [
+     "Libertad de movimiento",
+     "Invocar constructo"
+    ],
+    "9": [
+     "Restablecimiento mayor",
+     "Muro de fuerza"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-equilibrio",
+     "nombre": "Restaurar el equilibrio",
+     "max": "CAR",
+     "recarga": "largo",
+     "detalle": "Reacción"
+    },
+    {
+     "nivel": 14,
+     "id": "sub-trance-orden",
+     "nombre": "Trance del orden",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta 5 puntos de hechicería"
+    },
+    {
+     "nivel": 18,
+     "id": "sub-cabalgata",
+     "nombre": "Cabalgata mecánica",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta 7 puntos de hechicería"
+    }
+   ]
+  },
+  {
+   "clase": "Hechicero",
+   "nombre": "Hechicería de magia salvaje",
+   "resumen": "Oleadas de magia impredecible y manipulación del azar.",
+   "lema": "Desata una magia caótica e impredecible.",
+   "descripcion": "Tu poder viene del caos puro. A veces se te escapa en oleadas imprevisibles, y aprendes a doblar la suerte a tu favor o en contra de otros.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Oleada de magia salvaje",
+     "texto": "Una vez por turno, justo después de lanzar un conjuro de hechicero con un espacio, tiras un d20. Si sale 20, tiras en la tabla de oleadas de magia salvaje (la tiene tu DM). Si el efecto es un conjuro, no se puede modificar con Metamagia."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Mareas del caos",
+     "texto": "Antes de tirar un d20 en una prueba, puedes darte ventaja. Después no puedes volver a usarlo hasta un descanso largo; pero si antes de ese descanso lanzas un conjuro de hechicero con un espacio, tiras automáticamente en la tabla de oleadas y recuperas el uso."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Torcer la suerte",
+     "texto": "Cuando otra criatura que veas hace una prueba con d20, puedes usar tu reacción y 1 punto de hechicería para tirar 1d4 y sumarlo o restarlo a su resultado (después de la tirada, antes de saber si tuvo éxito)."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Caos controlado",
+     "texto": "Cuando tiras en la tabla de oleadas, puedes tirar dos veces y elegir cuál usar."
+    },
+    {
+     "nivel": 18,
+     "nombre": "Oleada domada",
+     "texto": "Justo después de lanzar un conjuro de hechicero con un espacio, puedes elegir un efecto de la tabla de oleadas en vez de tirar (salvo el último de la tabla). Una vez por descanso largo."
+    }
+   ],
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-mareas",
+     "nombre": "Mareas del caos",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "Ventaja en una prueba"
+    },
+    {
+     "nivel": 18,
+     "id": "sub-oleada-domada",
+     "nombre": "Oleada domada",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": ""
+    }
+   ]
+  },
+  {
+   "clase": "Brujo",
+   "nombre": "Patrón archifeérico",
+   "resumen": "Teletransporte, encanto y magia feérica para evadir.",
+   "lema": "Haz un trato con un señor feérico.",
+   "descripcion": "Tu patrón es un archifeérico: un señor o una dama del Feywild, caprichoso y poderoso. Te enseña a desaparecer en un parpadeo y a cautivar a quien te mire.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del archifeérico",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de brujo: 3: Calmar emociones, Fuego feérico, Paso brumoso, Fuerza fantasmal, Dormir · 5: Desplazamiento, Crecimiento vegetal · 7: Dominar bestia, Invisibilidad mejorada · 9: Dominar persona, Apariencia."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Pasos feéricos",
+     "texto": "Puedes lanzar Paso brumoso sin gastar espacio tantas veces como tu mod. de Carisma (mínimo 1) por descanso largo. Cada vez que lanzas Paso brumoso (de cualquier forma), puedes añadir un efecto:\n• Paso refrescante: tú o una criatura que veas a 3 m o menos ganáis 1d10 PG temporales.\n• Paso burlón: las criaturas a 1,5 m del lugar que dejas superan una salvación de Sabiduría contra tu CD de conjuros o tienen desventaja al atacar a cualquiera que no seas tú hasta el principio de tu siguiente turno."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Huida brumosa",
+     "texto": "Puedes lanzar Paso brumoso como reacción cuando recibes daño. Además ganas dos efectos nuevos para Pasos feéricos:\n• Paso que desaparece: eres invisible hasta el principio de tu siguiente turno o hasta que ataques, hagas daño o lances un conjuro.\n• Paso temible: las criaturas a 1,5 m del lugar que dejas o al que llegas superan una salvación de Sabiduría o reciben 2d10 de daño psíquico."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Defensas seductoras",
+     "texto": "Eres inmune al estado de hechizado. Cuando una criatura que veas te acierte con una tirada de ataque, puedes usar tu reacción para reducir el daño a la mitad y obligarla a una salvación de Sabiduría contra tu CD de conjuros: si falla, recibe daño psíquico igual al que recibiste tú. Una vez por descanso largo, o gastando un espacio de Magia del pacto."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Magia hechizante",
+     "texto": "Justo después de lanzar un conjuro de encantamiento o ilusión con una acción y un espacio, puedes lanzar Paso brumoso como parte de esa misma acción y sin gastar espacio."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Calmar emociones",
+     "Fuego feérico",
+     "Paso brumoso",
+     "Fuerza fantasmal",
+     "Dormir"
+    ],
+    "5": [
+     "Desplazamiento",
+     "Crecimiento vegetal"
+    ],
+    "7": [
+     "Dominar bestia",
+     "Invisibilidad mejorada"
+    ],
+    "9": [
+     "Dominar persona",
+     "Apariencia"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-pasos-feericos",
+     "nombre": "Pasos feéricos",
+     "max": "CAR",
+     "recarga": "largo",
+     "detalle": "Paso brumoso sin espacio"
+    },
+    {
+     "nivel": 10,
+     "id": "sub-defensas-seductoras",
+     "nombre": "Defensas seductoras",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": "O gasta un espacio de pacto"
+    }
+   ]
+  },
+  {
+   "clase": "Brujo",
+   "nombre": "Patrón celestial",
+   "resumen": "Magia luminosa y recurso separado de curación.",
+   "lema": "Invoca el poder de los cielos.",
+   "descripcion": "Tu patrón es un ser de los Planos Superiores: un ángel, un unicornio, una estrella viva. Te da luz para curar a los tuyos y fuego sagrado para tus enemigos.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del celestial",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de brujo: 3: Auxilio, Curar heridas, Saeta guía, Restablecimiento menor, Luz, Llama sagrada · 5: Luz del día, Revivir · 7: Guardián de la fe, Muro de fuego · 9: Restablecimiento mayor, Invocar celestial."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Luz sanadora",
+     "texto": "Tienes una reserva de d6 igual a 1 + tu nivel de brujo. Como acción adicional, curas a una criatura que veas a 18 m o menos (puedes ser tú) gastando hasta tantos dados como tu mod. de Carisma (mínimo 1): recupera PG iguales a la suma. Recuperas los dados con un descanso largo."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Alma radiante",
+     "texto": "Tienes resistencia al daño radiante. Una vez por turno, cuando un conjuro tuyo hace daño radiante o de fuego, sumas tu mod. de Carisma al daño contra uno de los objetivos."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Resiliencia celestial",
+     "texto": "Cuando usas Astucia mágica o terminas un descanso corto o largo, ganas PG temporales iguales a tu nivel de brujo + tu mod. de Carisma, y hasta cinco criaturas que elijas y veas ganan la mitad de tu nivel de brujo + tu mod. de Carisma."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Venganza abrasadora",
+     "texto": "Cuando tú o un aliado a 18 m o menos vais a hacer una salvación contra la muerte, puedes liberar energía radiante: esa criatura recupera la mitad de sus PG máximos y puede levantarse si estaba tumbada; cada criatura que elijas a 9 m o menos de ella recibe 2d8 + tu mod. de Carisma de daño radiante y queda cegada hasta el final del turno. Una vez por descanso largo."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Auxilio",
+     "Curar heridas",
+     "Saeta guía",
+     "Restablecimiento menor",
+     "Luz",
+     "Llama sagrada"
+    ],
+    "5": [
+     "Luz del día",
+     "Revivir"
+    ],
+    "7": [
+     "Guardián de la fe",
+     "Muro de fuego"
+    ],
+    "9": [
+     "Restablecimiento mayor",
+     "Invocar celestial"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-luz-sanadora",
+     "nombre": "Luz sanadora",
+     "max": "N+1",
+     "recarga": "largo",
+     "detalle": "Dados d6 · gasta hasta tu mod. de CAR por uso"
+    },
+    {
+     "nivel": 14,
+     "id": "sub-venganza-abrasadora",
+     "nombre": "Venganza abrasadora",
+     "max": 1,
+     "recarga": "largo",
+     "detalle": ""
+    }
+   ]
+  },
+  {
+   "clase": "Brujo",
+   "nombre": "Patrón del Gran Antiguo",
+   "resumen": "Telepatía, manipulación mental y magia cósmica.",
+   "lema": "Desvela conocimientos prohibidos de seres insondables.",
+   "descripcion": "Tu patrón es una entidad incomprensible: un dios muerto, un ser del Reino Lejano o algo que sueña bajo el mar. Te habla en susurros y te deja leer y torcer mentes.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Conjuros del Gran Antiguo",
+     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de brujo: 3: Detectar pensamientos, Susurros discordantes, Fuerza fantasmal, Risa horrible · 5: Clarividencia, Hambre de Hadar · 7: Confusión, Invocar aberración · 9: Alterar los recuerdos, Telequinesis."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Mente despierta",
+     "texto": "Como acción adicional, creas un vínculo telepático con una criatura que veas a 9 m o menos, durante tantos minutos como tu nivel de brujo: podéis hablaros con la mente a tantos kilómetros como tu mod. de Carisma (mínimo 1). Tiene que entender un idioma para entenderte."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Conjuros psíquicos",
+     "texto": "Cuando lanzas un conjuro de brujo que hace daño, puedes cambiar el tipo de daño a psíquico. Cuando lanzas un conjuro de brujo de encantamiento o ilusión, puedes hacerlo sin componentes verbales ni somáticos."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Combatiente clarividente",
+     "texto": "Cuando creas un vínculo con Mente despierta, puedes obligar a la criatura a una salvación de Sabiduría contra tu CD de conjuros. Si falla, mientras dure el vínculo tiene desventaja al atacarte y tú ventaja al atacarla. Una vez por descanso corto o largo, o gastando un espacio de Magia del pacto."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Maleficio sobrenatural",
+     "texto": "Siempre tienes preparado Maleficio. Cuando lo lanzas y eliges una característica, el objetivo tiene además desventaja en las salvaciones de esa característica mientras dure."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Escudo mental",
+     "texto": "Nadie puede leer tus pensamientos si no se lo permites. Tienes resistencia al daño psíquico, y cuando una criatura te hace daño psíquico, ella recibe la misma cantidad."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Crear siervo",
+     "texto": "Cuando lanzas Invocar aberración, puedes hacer que no necesite concentración; entonces dura 1 minuto y la aberración gana PG temporales iguales a tu nivel de brujo + tu mod. de Carisma. Además, la primera vez en cada turno que acierta a una criatura bajo tu Maleficio, le hace daño psíquico adicional igual al daño extra del Maleficio."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Detectar pensamientos",
+     "Susurros discordantes",
+     "Fuerza fantasmal",
+     "Risa horrible"
+    ],
+    "5": [
+     "Clarividencia",
+     "Hambre de Hadar"
+    ],
+    "7": [
+     "Confusión",
+     "Invocar aberración"
+    ],
+    "9": [
+     "Alterar los recuerdos",
+     "Telequinesis"
+    ],
+    "10": [
+     "Maleficio"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 6,
+     "id": "sub-clarividente",
+     "nombre": "Combatiente clarividente",
+     "max": 1,
+     "recarga": "corto",
+     "detalle": "O gasta un espacio de pacto"
+    }
+   ]
+  },
+  {
+   "clase": "Mago",
+   "nombre": "Abjurador",
+   "resumen": "Protección arcana para absorber daño y contramagia.",
+   "lema": "Protege a tus compañeros y destierra las amenazas.",
+   "descripcion": "Estudias la magia que bloquea, rechaza y deshace. Siempre llevas puesta una guarda arcana que se come los golpes por ti, y sabes cortar la magia de otros.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Experto en abjuración",
+     "texto": "Eliges dos conjuros de abjuración de la lista del mago, de nivel 2 o menos, y los añades gratis a tu libro. Cada vez que ganas espacios de un nivel nuevo de conjuro, añades gratis un conjuro de abjuración de ese nivel. Díselo a tu DM para que los añada a tu libro."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Guarda arcana",
+     "texto": "Cuando lanzas un conjuro de abjuración con un espacio, puedes crear sobre ti una guarda mágica que dura hasta tu siguiente descanso largo. Tiene PG máximos iguales al doble de tu nivel de mago + tu mod. de Inteligencia. Cuando recibes daño, la guarda lo recibe primero; si llega a 0, tú recibes el resto. Cada vez que lanzas un conjuro de abjuración con un espacio, recupera PG iguales al doble del nivel del espacio; también puedes gastar un espacio como acción adicional para lo mismo. Solo puedes crearla una vez por descanso largo."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Guarda proyectada",
+     "texto": "Cuando una criatura que veas a 9 m o menos recibe daño, puedes usar tu reacción para que tu Guarda arcana absorba ese daño."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Rompeconjuros",
+     "texto": "Siempre tienes preparados Contrahechizo y Disipar magia. Puedes lanzar Disipar magia como acción adicional y sumar tu competencia a su prueba. Si lanzas cualquiera de los dos con un espacio y no logra detener un conjuro, no gastas el espacio."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Resistencia a los conjuros",
+     "texto": "Tienes ventaja en las salvaciones contra conjuros y resistencia al daño de los conjuros."
+    }
+   ],
+   "conjuros": {
+    "10": [
+     "Contrahechizo",
+     "Disipar magia"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-guarda-arcana",
+     "nombre": "Guarda arcana (PG)",
+     "max": "2*N+INT",
+     "recarga": "largo",
+     "detalle": "Se crea al lanzar una abjuración con espacio"
+    }
+   ]
+  },
+  {
+   "clase": "Mago",
+   "nombre": "Adivinador",
+   "resumen": "Dados de augurio que sustituyen tiradas y visión mágica.",
+   "lema": "Descubre los secretos del multiverso.",
+   "descripcion": "Ves fragmentos de lo que va a pasar. Cada mañana sabes dos tiradas del día antes de que ocurran, y las colocas donde más importan.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Experto en adivinación",
+     "texto": "Eliges dos conjuros de adivinación de la lista del mago, de nivel 2 o menos, y los añades gratis a tu libro. Cada vez que ganas espacios de un nivel nuevo de conjuro, añades gratis un conjuro de adivinación de ese nivel. Díselo a tu DM para que los añada a tu libro."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Augurio",
+     "texto": "Al terminar un descanso largo, tira dos d20 y anota los resultados. Puedes cambiar cualquier prueba con d20 tuya o de una criatura que veas por uno de esos resultados; debes decidirlo antes de la tirada. Cada resultado se usa una vez y los que no uses se pierden en el siguiente descanso largo."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Adivinación experta",
+     "texto": "Cuando lanzas un conjuro de adivinación con un espacio de nivel 2 o más, recuperas un espacio gastado de nivel inferior al usado (máximo nivel 5)."
+    },
+    {
+     "nivel": 10,
+     "nombre": "El tercer ojo",
+     "texto": "Como acción adicional, eliges uno de estos beneficios hasta que empieces un descanso corto o largo: visión en la oscuridad de 36 m; leer cualquier idioma; o lanzar Ver invisibilidad sin gastar espacio. Una vez por descanso corto o largo."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Augurio mayor",
+     "texto": "Con Augurio tiras tres d20 en vez de dos."
+    }
+   ],
+   "recursos": [
+    {
+     "nivel": 3,
+     "id": "sub-augurio",
+     "nombre": "Augurio",
+     "max": {
+      "3": 2,
+      "14": 3
+     },
+     "recarga": "largo",
+     "detalle": "Anota tus d20 tras el descanso largo"
+    },
+    {
+     "nivel": 10,
+     "id": "sub-tercer-ojo",
+     "nombre": "El tercer ojo",
+     "max": 1,
+     "recarga": "corto",
+     "detalle": ""
+    }
+   ]
+  },
+  {
+   "clase": "Mago",
+   "nombre": "Ilusionista",
+   "resumen": "Ilusiones flexibles y posibilidad de materializarlas a nivel alto.",
+   "lema": "Teje una magia sutil de engaño.",
+   "descripcion": "Engañas a los sentidos de los demás. Tus ilusiones son más grandes, llegan más lejos y, con práctica, se vuelven tan reales que pueden tocarse.",
+   "rasgos": [
+    {
+     "nivel": 3,
+     "nombre": "Experto en ilusión",
+     "texto": "Eliges dos conjuros de ilusión de la lista del mago, de nivel 2 o menos, y los añades gratis a tu libro. Cada vez que ganas espacios de un nivel nuevo de conjuro, añades gratis un conjuro de ilusión de ese nivel. Díselo a tu DM para que los añada a tu libro."
+    },
+    {
+     "nivel": 3,
+     "nombre": "Ilusiones mejoradas",
+     "texto": "Puedes lanzar conjuros de ilusión sin componentes verbales, y los que tengan un alcance de 3 m o más ganan 18 m de alcance. Conoces el truco Ilusión menor (no cuenta entre tus trucos), con un solo lanzamiento creas a la vez sonido e imagen, y puedes lanzarlo como acción adicional."
+    },
+    {
+     "nivel": 6,
+     "nombre": "Criaturas fantasmales",
+     "texto": "Siempre tienes preparados Invocar bestia e Invocar feérico. Al lanzarlos puedes cambiar su escuela a ilusión, y la criatura aparece espectral. Una vez por descanso largo cada uno, puedes lanzar esa versión de ilusión sin gastar espacio, pero la criatura tiene la mitad de PG."
+    },
+    {
+     "nivel": 10,
+     "nombre": "Yo ilusorio",
+     "texto": "Cuando una criatura te acierta con un ataque, puedes usar tu reacción para poner en medio una copia ilusoria de ti: el ataque falla y la ilusión desaparece. Una vez por descanso corto o largo, o gastando un espacio de nivel 2 o más."
+    },
+    {
+     "nivel": 14,
+     "nombre": "Realidad ilusoria",
+     "texto": "Cuando lanzas un conjuro de ilusión con un espacio, como acción adicional puedes hacer real un objeto inanimado y no mágico que forme parte de la ilusión, durante 1 minuto. No puede hacer daño ni dar estados."
+    }
+   ],
+   "conjuros": {
+    "3": [
+     "Ilusión menor"
+    ],
+    "6": [
+     "Invocar bestia",
+     "Invocar feérico"
+    ]
+   },
+   "recursos": [
+    {
+     "nivel": 10,
+     "id": "sub-yo-ilusorio",
+     "nombre": "Yo ilusorio",
+     "max": 1,
+     "recarga": "corto",
+     "detalle": "O gasta un espacio de nivel 2+"
+    }
+   ]
+  }
+ ],
+ "conjurosExtra": {
+  "Astilla mental": {
+   "nivel": 0,
+   "escuela": "Encantamiento",
+   "tiempo": "Acción",
+   "alcance": "18 m",
+   "texto": "Una astilla psíquica en la mente de una criatura: salvación de Inteligencia o recibe daño psíquico y resta 1d4 a su siguiente salvación. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Brazos de Hadar": {
+   "nivel": 1,
+   "escuela": "Conjuración",
+   "tiempo": "Acción",
+   "alcance": "Personal",
+   "texto": "Tentáculos oscuros salen de ti: las criaturas cercanas hacen una salvación de Fuerza o reciben daño necrótico y no pueden usar reacciones. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Sentidos de bestia": {
+   "nivel": 2,
+   "escuela": "Adivinación",
+   "tiempo": "Acción (ritual)",
+   "alcance": "Toque",
+   "texto": "Ves y oyes a través de los sentidos de una bestia voluntaria. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Invocar bestia": {
+   "nivel": 2,
+   "escuela": "Conjuración",
+   "tiempo": "Acción",
+   "alcance": "27 m",
+   "conc": true,
+   "texto": "Invocas el espíritu de una bestia (tierra, aire o agua) que lucha a tu lado. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Hambre de Hadar": {
+   "nivel": 3,
+   "escuela": "Conjuración",
+   "tiempo": "Acción",
+   "alcance": "45 m",
+   "conc": true,
+   "texto": "Abres una esfera de vacío helado: ciega, hace daño de frío y ácido y dificulta el movimiento. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Invocar feérico": {
+   "nivel": 3,
+   "escuela": "Conjuración",
+   "tiempo": "Acción",
+   "alcance": "27 m",
+   "conc": true,
+   "texto": "Invocas un espíritu feérico que lucha a tu lado y puede teletransportarse. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Manto del cruzado": {
+   "nivel": 3,
+   "escuela": "Evocación",
+   "tiempo": "Acción adicional",
+   "alcance": "Personal",
+   "conc": true,
+   "texto": "Un aura de poder sagrado: tus aliados cercanos hacen daño radiante adicional con sus armas. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Fuente de luz de luna": {
+   "nivel": 4,
+   "escuela": "Evocación",
+   "tiempo": "Acción",
+   "alcance": "Personal",
+   "conc": true,
+   "texto": "Te envuelve la luz de la luna: tus ataques cuerpo a cuerpo hacen daño radiante adicional y puedes cegar a quien te dañe. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Invocar aberración": {
+   "nivel": 4,
+   "escuela": "Conjuración",
+   "tiempo": "Acción",
+   "alcance": "27 m",
+   "conc": true,
+   "texto": "Invocas un espíritu aberrante que lucha a tu lado. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Invocar constructo": {
+   "nivel": 4,
+   "escuela": "Conjuración",
+   "tiempo": "Acción",
+   "alcance": "27 m",
+   "conc": true,
+   "texto": "Invocas el espíritu de un constructo que lucha a tu lado. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Golpe del viento de acero": {
+   "nivel": 5,
+   "escuela": "Conjuración",
+   "tiempo": "Acción",
+   "alcance": "9 m",
+   "texto": "Desapareces y atacas a varias criaturas con un arma espectral, y luego reapareces junto a una de ellas. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Invocar celestial": {
+   "nivel": 5,
+   "escuela": "Conjuración",
+   "tiempo": "Acción",
+   "alcance": "27 m",
+   "conc": true,
+   "texto": "Invocas un espíritu celestial que lucha o cura a tu lado. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  },
+  "Presencia regia de Yolande": {
+   "nivel": 5,
+   "escuela": "Encantamiento",
+   "tiempo": "Acción",
+   "alcance": "Personal",
+   "conc": true,
+   "texto": "Un aura de majestad: las criaturas cercanas hacen una salvación de Sabiduría o reciben daño psíquico y quedan tumbadas o empujadas. (Manual del Jugador 2024, no está en el SRD; tu DM tiene el texto completo.)"
+  }
+ }
+}
