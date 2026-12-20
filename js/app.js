@@ -1,12 +1,12 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261220a';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261220a';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261220a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261220a';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261220a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261220a';
-import { animarTirada } from './animar-dados.js?v=20261220a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261220a';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261220a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261220b';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261220b';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261220b';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261220b';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261220b';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261220b';
+import { animarTirada } from './animar-dados.js?v=20261220b';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261220b';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261220b';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1049,7 +1049,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261220a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261220b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1152,7 +1152,7 @@ function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  Promise.all([pedirJson('reglas/creador.json?v=20261220a'), pedirJson('reglas/subclases.json?v=20261220a').catch(() => ({}))])
+  Promise.all([pedirJson('reglas/creador.json?v=20261220b'), pedirJson('reglas/subclases.json?v=20261220b').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
@@ -1865,7 +1865,7 @@ function filasMagia(f, c, n, p) {
 // Lo que da una subclase entre dos niveles (ambos incluidos)
 function rasgosSub(sc, desde, hasta) { return (sc.rasgos || []).filter((r) => r.nivel >= desde && r.nivel <= hasta).map((r) => ({ nombre: r.nombre, texto: r.texto, sub: sc.nombre, nivel: r.nivel })); }
 const OPCION_CONJ = (sc) => sc.conjurosOpcion ? { nivel: (sc.rasgos[0] || {}).nivel || 3, k: 'sub-' + sc.conjurosOpcion.k, titulo: sc.conjurosOpcion.titulo, ayuda: 'Decide qué conjuros tienes siempre preparados. Tras un descanso largo puedes cambiarlo: díselo a tu DM.', n: 1, tipo: 'rasgo', prefijo: sc.conjurosOpcion.titulo,
-  ops: Object.fromEntries(Object.entries(sc.conjurosOpcion.ops).map(([k, v]) => [k, 'Siempre preparados: ' + Object.entries(v).map(([nv, cs]) => `nivel ${nv}: ${cs.join(', ')}`).join(' · ') + '.'])) } : null;
+  ops: Object.fromEntries(Object.entries(sc.conjurosOpcion.ops).map(([k, v]) => [k, 'Siempre preparados:\n' + Object.entries(v).map(([nv, cs]) => `• Desde el nivel ${nv} de ${sc.clase.toLowerCase()}: ${cs.join(', ')}.`).join('\n')])) } : null;
 // Opción elegida antes (terreno, bestia…): está en la ficha como rasgo «Prefijo: opción»
 const opcionEnFicha = (rasgos, prefijo) => { const r = (rasgos || []).find((x) => x && x.nombre && x.nombre.startsWith(prefijo + ': ')); return r ? r.nombre.slice(prefijo.length + 2) : ''; };
 function conjurosSub(sc, desde, hasta, opcion) {
@@ -1991,13 +1991,18 @@ function darSubclase(id, nombre, elec) {
 
 // Tarjetas para elegir subclase (subida de nivel y panel del DM)
 const ilusSub = (sc, clase = 'cr-ilu') => { const img = ((E.creador || {}).img || {})['s:' + sc.nombre]; return img && srcDe(img) ? `<img class="${clase}" src="${srcDe(img)}" alt="">` : ilustracion('c:' + sc.clase, sc.clase, clase); };
+// Rasgos agrupados por nivel de clase: «Nivel 3 de explorador» y debajo los de ese nivel
+function htmlRasgosPorNivel(rasgos, clase, pinta) {
+  const niveles = [...new Set(rasgos.map((r) => r.nivel))].sort((a, b) => a - b);
+  return niveles.map((n) => `<div class="sub-nivel"><p class="sub-nivel-t">Nivel ${n} de ${esc(String(clase || '').toLowerCase())}</p>${rasgos.filter((r) => r.nivel === n).map(pinta).join('')}</div>`).join('');
+}
 const nivelesSub = (sc) => [...new Set((sc.rasgos || []).map((r) => r.nivel))].join(' · ');
 function htmlEligeSubclase(c, elegida, accion, extra = '') {
   const l = subclasesDe(c.nombre); const sc = l.find((x) => x.nombre === elegida);
   return `<div class="cr-cartas">${l.map((x) => `<button type="button" class="cr-carta${elegida === x.nombre ? ' elegida' : ''}" data-accion="${accion}" data-n="${esc(x.nombre)}" aria-pressed="${elegida === x.nombre}">${ilusSub(x)}<span class="cr-carta-txt"><b>${esc(x.nombre)}</b><small>${esc(x.resumen || x.lema || '')}</small><small class="tenue">Rasgos en nivel ${esc(nivelesSub(x))}</small></span></button>`).join('')}${extra}</div>
   ${sc ? `<section class="cr-detalle sub-detalle">${ilusSub(sc, 'cr-ilu grande')}<div><h3>${esc(sc.nombre)}</h3>${sc.lema ? `<p class="sub-lema">${esc(sc.lema)}</p>` : ''}${sc.descripcion ? textoMas(sc.descripcion, 240, 'scd:' + sc.nombre) : ''}
     ${sc.lanzador ? `<p class="tenue" style="font-size:14px">Te da magia de la lista del ${esc(sc.lanzador.lista.toLowerCase())}, con ${NOMBRE_ATRIBUTO[sc.lanzador.aptitud]}.</p>` : ''}
-    <p class="sub">Lo que te da</p>${(sc.rasgos || []).map((r) => `<details class="pl-perfil"><summary><span class="chip">Nivel ${r.nivel}</span> ${esc(r.nombre)}</summary><p class="conj-texto">${esc(r.texto)}</p></details>`).join('')}
+    <p class="sub">Lo que te da</p>${htmlRasgosPorNivel(sc.rasgos || [], sc.clase, (r) => `<details class="pl-perfil"><summary>${esc(r.nombre)}</summary><p class="conj-texto">${esc(r.texto)}</p></details>`)}
     ${sc.srd ? '' : '<p class="tenue" style="font-size:13px;margin:8px 0 0">Resumen de la Mesa del DM del Manual del Jugador 2024 (no está en el SRD).</p>'}</div></section>` : ''}`;
 }
 // Panel del DM: dar, cambiar o quitar la subclase de un personaje
@@ -2074,9 +2079,13 @@ function vistaSubida() {
     if (subclaseDeNombre(c, sn.subclase) && !catalogoConj) cargarCatalogoConj();
   } else if (k === 'rasgos') {
     const scR = subclaseDeSubida(f, c, sn.a, sn);
-    const rs = c ? [...rasgosDeNivel(c, sn.a, !!scR), ...(scR ? rasgosSub(scR, desdeSub(f, c, sn.a), sn.a).map((r) => ({ ...r, subclase: true, nombre: r.nivel < sn.a ? `${r.nombre} (nivel ${r.nivel})` : r.nombre })) : [])] : [];
+    const rSub = scR ? rasgosSub(scR, desdeSub(f, c, sn.a), sn.a) : [];
+    const varios = new Set(rSub.map((r) => r.nivel)).size > 1;
+    const rs = c ? rasgosDeNivel(c, sn.a, !!scR) : [];
+    const pintaSub = (r) => `<div class="sn-rasgo de-sub"><b>${esc(r.nombre)}</b>${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`;
     cuerpo = `<p class="cr-guia">Esto ganas al llegar a nivel ${sn.a}${fila && modDe(fila['Bonificador por competencia']) !== compDe(sn.id) ? `. ¡Tu bono de competencia sube a ${fila['Bonificador por competencia']}!` : '.'}</p>
-      ${rs.length ? rs.map((r) => `<div class="sn-rasgo${r.subclase ? ' sub' : ''}"><b>${esc(r.nombre)}</b>${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`).join('') : `<p class="tenue">${c ? 'En este nivel tu clase no gana rasgos nuevos; solo PV y lo que cambie en la tabla.' : 'No reconozco tu clase en el SRD: tu DM añadirá lo que ganas.'}</p>`}
+      ${rs.length ? rs.map((r) => `<div class="sn-rasgo${r.subclase ? ' de-sub' : ''}"><b>${esc(r.nombre)}</b>${r.texto ? `<p>${esc(r.texto)}</p>` : ''}</div>`).join('') : rSub.length ? '' : `<p class="tenue">${c ? 'En este nivel tu clase no gana rasgos nuevos; solo PV y lo que cambie en la tabla.' : 'No reconozco tu clase en el SRD: tu DM añadirá lo que ganas.'}</p>`}
+      ${rSub.length ? `<p class="sub">De tu subclase: ${esc(scR.nombre)}</p>${varios ? `<p class="tenue" style="margin:0 0 8px;font-size:14px">Como la eliges ahora, entra todo lo de tus niveles anteriores.</p>${htmlRasgosPorNivel(rSub, c.nombre, pintaSub)}` : rSub.map(pintaSub).join('')}` : ''}
       ${c && fila ? `<p class="sub">Tu tabla de ${esc(c.nombre)} en nivel ${sn.a}</p><ul class="lista">${Object.entries(fila).filter(([kk, v]) => !['Nivel', 'Rasgos de clase'].includes(kk) && v && v !== '—').map(([kk, v]) => `<li><span>${/^\d$/.test(kk) ? `Espacios de nivel ${kk}` : esc(kk)}</span><span class="val">${esc(ant && ant[kk] && ant[kk] !== v ? `${ant[kk]} → ${v}` : v)}</span></li>`).join('')}</ul>` : ''}`;
   } else if (k === 'mejora') {
     const m = sn.mejora; const at = f.atributos || {};

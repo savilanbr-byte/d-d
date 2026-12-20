@@ -20,13 +20,30 @@ def conjuros_de_filas(filas):
     return r
 
 def texto_nodos(ns):
-    partes = []
-    for n in ns:
+    """Texto de un rasgo. Las tablas «Nivel de X → conjuros» pasan a líneas «• Desde el nivel 3 de X: …» (un «3:» suelto
+    se confunde con el nivel del conjuro); las tablas partidas en dos con la misma cabecera se juntan."""
+    partes = []; tablas = []
+    for n in ns:  # junta tablas consecutivas con la misma cabecera («Protección de la natural» + «eza»)
+        if n[0] == 't' and tablas and tablas[-1] is not None and tablas[-1][0] == 't' and tablas[-1][2][0] == n[2][0] and n[1][:1].islower():
+            tablas[-1] = ['t', tablas[-1][1] + n[1], tablas[-1][2] + n[2][1:]]
+        else: tablas.append(n)
+    de_clase = ''
+    for n in tablas:
         if n[0] in ('p', 'li'):
-            t = plano(n[1])
-            partes.append(('• ' if n[0] == 'li' else '') + t)
+            cab = re.match(r'<b>Nivel de (\S+) Conjuros', n[1])
+            if cab: de_clase = cab.group(1); continue
+            mt = len(n) > 2 and n[2] == 'meta' and re.match(r'\s*(\d+)\s', plano(n[1]))
+            if mt and de_clase:
+                partes.append(f"• Desde el nivel {mt.group(1)} de {de_clase}: {', '.join(cap(plano(x)) for x in re.findall(r'<i>(.*?)</i>', n[1]))}."); continue
+            partes.append(('• ' if n[0] == 'li' else '') + plano(n[1]))
         elif n[0] == 't':
-            partes.append(n[1] + ': ' + ' / '.join(' · '.join(plano(c) for c in f[1:]) for f in n[2] if f[0] == 0))
+            cab = [plano(c) for c in n[2][0][1:]] if n[2] and n[2][0][0] == 1 else []
+            m = cab and re.match(r'Nivel de (\S+)', cab[0])
+            partes.append(n[1] + ':')
+            for f in n[2]:
+                if f[0] != 0: continue
+                if m: partes.append(f"• Desde el nivel {plano(f[1])} de {m.group(1)}: {', '.join(cap(plano(x)) for x in re.findall(r'<i>(.*?)</i>', f[2]))}.")
+                else: partes.append('• ' + ': '.join(plano(c) for c in f[1:]) + '.')
         elif n[0] == 'k':
             partes.append(n[1] + ':')
     return '\n'.join(p for p in partes if p)

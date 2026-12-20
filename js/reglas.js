@@ -62,12 +62,26 @@ function sumarExtra(d, extra) {
   }
 }
 
+// En las subclases, los rasgos van agrupados por nivel: «Nivel 3 de bárbaro» y debajo cada rasgo de ese nivel
+// (el SRD los trae como «Nivel 3: Frenesí», «Nivel 6: …»). El id de cada rasgo no cambia.
+function agruparSubclases(d) {
+  const cap = d.capitulos.find((c) => c.id === 'clases'); if (!cap) return;
+  const out = []; let sub = null; let clase = ''; let nivel = null;
+  for (const n of cap.nodos) {
+    if (n[0] === 'h' && n[1] <= 3) { const m = n[1] === 3 && n[2].match(/^Subclase de (\S+):/); sub = m ? n[3] : null; clase = m ? m[1] : ''; nivel = null; out.push(n); continue; }
+    const m = sub && n[0] === 'h' && n[1] === 4 && n[2].match(/^Nivel (\d+): (.+)$/);
+    if (m) { if (m[1] !== nivel) { nivel = m[1]; out.push(['h', 4, `Nivel ${m[1]} de ${clase}`, `${sub}-nivel-${m[1]}`]); } out.push(['h', 5, m[2], n[3]]); continue; }
+    out.push(n);
+  }
+  cap.nodos = out;
+}
+
 export function cargar(grupo, alListo) {
   if (datos[grupo]) return;
   if (cargando[grupo]) { cargando[grupo].push(alListo); return; }
   cargando[grupo] = [alListo];
-  Promise.all([pedir(`reglas/reglas-${grupo}.json`), grupo === 'jugador' ? pedir('reglas/reglas-extra.json?v=20261220a').catch(() => ({})) : {}])
-    .then(([d, extra]) => { sumarExtra(d, extra); indexar(grupo, d); datos[grupo] = d; errores[grupo] = false; })
+  Promise.all([pedir(`reglas/reglas-${grupo}.json`), grupo === 'jugador' ? pedir('reglas/reglas-extra.json?v=20261220b').catch(() => ({})) : {}])
+    .then(([d, extra]) => { sumarExtra(d, extra); if (grupo === 'jugador') agruparSubclases(d); indexar(grupo, d); datos[grupo] = d; errores[grupo] = false; })
     .catch(() => { errores[grupo] = true; })
     .finally(() => { const l = cargando[grupo]; delete cargando[grupo]; new Set(l).forEach((f) => f()); });
 }
@@ -278,7 +292,8 @@ function prepararNombres() {
 // Rasgo de clase o de especie. La clase y la raza de la ficha ayudan a no confundir rasgos con el mismo nombre.
 function rasgo(n, clase, raza) {
   const cn = norm(clase); const rn = norm(raza).split(/[^a-z]+/).filter(Boolean); // por palabras: «Semielfo» no es «Elfo»
-  const deClase = [...entradas.values()].filter((e) => e.grupo === 'jugador' && e.cap.id === CAP.clases && /^Nivel \d+:/.test(e.titulo) && norm(tituloLimpio(e.titulo)) === n);
+  const enNivel = (e) => /^Nivel \d+:/.test(e.titulo) || (e.nivel === 5 && /^Nivel \d+ de /.test((padres(e).slice(-1)[0] || {}).titulo || '')); // rasgo de clase o de subclase
+  const deClase = [...entradas.values()].filter((e) => e.grupo === 'jugador' && e.cap.id === CAP.clases && enNivel(e) && norm(tituloLimpio(e.titulo)) === n);
   const claseDe = (e) => (padres(e).find((p) => p.nivel === 2) || {}).titulo || '';
   const mia = cn && deClase.find((e) => cn.startsWith(norm(claseDe(e)).slice(0, -1)));
   if (mia) return mia;
