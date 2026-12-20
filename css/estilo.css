@@ -131,7 +131,8 @@ body.tv .regla-etq { font-size: 24px; }
 .ficha-mapa { position: absolute; transform: translate(-50%, -50%); width: clamp(30px, 4.6%, 58px); aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--c, var(--oro)); background: #111 center / cover no-repeat; box-shadow: 0 0 0 2px rgba(0, 0, 0, .7), 0 0 14px var(--c, transparent); display: grid; place-items: center; font-family: var(--f-titulo); font-weight: 700; font-size: clamp(11px, 1.3vw, 17px); color: #fff; text-shadow: 0 1px 2px #000; transition: left .5s ease, top .5s ease; }
 .mapa.editable .ficha-mapa { cursor: grab; transition: none; }
 .ficha-mapa.arrastrando { cursor: grabbing; z-index: 5; }
-.ficha-mapa.presencia { border-radius: 8px; background-color: #2a2533; }
+/* .presencia lleva también la clase del tipo (enemigo…), que el Combate usa con otro estilo: aquí se fija el de la ficha */
+.ficha-mapa.presencia { border: 3px solid var(--c, var(--oro)); border-radius: 8px; background-color: #2a2533; background-position: center; background-size: cover; background-repeat: no-repeat; }
 .ficha-mapa.enemigo { --c: #e0564b; background-color: #3a1210; }
 .ficha-mapa.neutral { --c: #d8dbe8; background-color: #3a3c48; }
 .ficha-mapa.aliado { --c: #79c27a; background-color: #1e3a22; }
