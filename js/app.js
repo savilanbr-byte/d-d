@@ -1,12 +1,12 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261220b';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261220b';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261220b';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261220b';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261220b';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261220b';
-import { animarTirada } from './animar-dados.js?v=20261220b';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261220b';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261220b';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261220c';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261220c';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261220c';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261220c';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261220c';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261220c';
+import { animarTirada } from './animar-dados.js?v=20261220c';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261220c';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261220c';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -759,7 +759,7 @@ function ataquesDeArma(id, o) {
   // Lo que depende de la situación no se suma solo: se recuerda en el panel
   const n = nivelDe(f); const notas = [];
   if (esClase(f, /^barbar/) && cual === 'FUE') notas.push(`Si estás en Furia, suma además ${n >= 16 ? '+4' : n >= 9 ? '+3' : '+2'} al daño.`);
-  if (esClase(f, /^picar/) && (o.sutil || o.dist)) notas.push(`Ataque furtivo: una vez por turno, con ventaja o con un aliado junto al enemigo, suma ${Math.ceil(n / 2)}d6.`);
+  if (esClase(f, /^picar/) && (o.sutil || o.dist)) notas.push(`Ataque furtivo: una vez por turno, si no tienes desventaja y tienes ventaja o un aliado junto al enemigo, suma ${Math.ceil(n / 2)}d6.`);
   if (o.ligera && !o.natural) notas.push(tieneRasgo(f.rasgos, 'Dote: Combate con dos armas') ? 'Si haces el ataque extra con otra arma ligera, también le sumas el modificador al daño.' : 'Si haces el ataque extra con otra arma ligera, a ese daño no le sumes el modificador de característica (salvo que sea negativo).');
   if (tieneRasgo(f.rasgos, 'Dote: Combate con armas a dos manos') && !o.dist && (o.versatil || /dos manos/i.test(o.props || ''))) notas.push('Si la empuñas con las dos manos, cada 1 o 2 en los dados de daño cuenta como un 3.');
   if (esClase(f, /^clerig/) && n >= 7 && !o.natural) notas.push(`Si elegiste Golpe divino, una vez por turno suma ${n >= 14 ? '2d8' : '1d8'}.`);
@@ -813,14 +813,18 @@ function recargaDe(f, r) {
 }
 const ARMAS_NATURALES = { 'Cuernos de minotauro': { nombre: 'Cuernos', dado: '1d6', tipo: 'perforante' }, 'Garras de tortle': { nombre: 'Garras', dado: '1d6', tipo: 'cortante' }, 'Garras de gato': { nombre: 'Garras', dado: '1d6', tipo: 'cortante' } };
 // Se calculan al momento, así suben solos con la Fuerza, la competencia y el dado del monje.
-// Monjes y quienes tienen la dote Camorrista llevan además su ataque sin armas (si no tienen cuernos o garras).
-function ataquesNaturales(id) {
+// Todos pueden dar un ataque sin armas con competencia (1 + FUE); el monje usa su dado y la dote Camorrista 1d4.
+// Si tiene cuernos o garras, esos reemplazan al ataque sin armas normal.
+// comun = true: solo el ataque sin armas de cualquiera (1 + FUE), que va al final de la lista para no ser el elegido por defecto
+function ataquesNaturales(id, comun = false) {
   const f = F(id); const puestos = (f.ataques || []).map((a) => norm((a || {}).nombre || ''));
-  const l = Object.entries(ARMAS_NATURALES).filter(([r]) => tieneRasgo(f.rasgos, r)).map(([, w]) => w);
-  if (!l.length && (esClase(f, /^monj/) || tieneRasgo(f.rasgos, 'Dote: Camorrista'))) l.push({ nombre: 'Ataque sin armas', dado: tieneRasgo(f.rasgos, 'Dote: Camorrista') ? '1d4' : '1', tipo: 'contundente' });
+  const garras = Object.entries(ARMAS_NATURALES).filter(([r]) => tieneRasgo(f.rasgos, r)).map(([, w]) => w);
+  const propio = esClase(f, /^monj/) || tieneRasgo(f.rasgos, 'Dote: Camorrista'); // monje o Camorrista: va arriba, con su dado
+  const sinArmas = { nombre: 'Ataque sin armas', dado: tieneRasgo(f.rasgos, 'Dote: Camorrista') ? '1d4' : '1', tipo: 'contundente' };
+  const l = garras.length ? (comun ? [] : garras) : propio !== comun ? [sinArmas] : [];
   return l.filter((w) => !puestos.includes(norm(w.nombre))).flatMap((w) => ataquesDeArma(id, { ...w, natural: true, competente: true, props: w.nombre === 'Ataque sin armas' ? '' : 'Ataque sin armas' }));
 }
-const ataquesPj = (id, conConjuros = false) => [...objetosDe(id).filter(([, o]) => o.equipado && o.clase === 'arma').flatMap(([, o]) => ataquesDeArma(id, o)), ...ataquesNaturales(id), ...(F(id).ataques || []).filter((a) => a && a.nombre), ...(conConjuros ? [...conjurosDeCombate(id), ...ataquesMascota(id)] : [])];
+const ataquesPj = (id, conConjuros = false) => [...objetosDe(id).filter(([, o]) => o.equipado && o.clase === 'arma').flatMap(([, o]) => ataquesDeArma(id, o)), ...ataquesNaturales(id), ...(F(id).ataques || []).filter((a) => a && a.nombre), ...(conConjuros ? [...conjurosDeCombate(id), ...ataquesMascota(id)] : []), ...ataquesNaturales(id, true)];
 
 // CA: si hay armadura, escudo u objetos de CA equipados se calcula; si no, la que se escribió en la ficha
 function caDe(id) {
@@ -832,7 +836,8 @@ function caDe(id) {
   const des = modAtr(id, 'DES'); const partes = []; let v;
   // Sin nada puesto vale la CA de la ficha; si ahí quedó 10 + DES y su clase tiene Defensa sin armadura, vale la de la clase
   if (!arm && !esc0 && !extras.length) return +f.caBase && f.ca !== '' && +f.ca === 10 + des ? { valor: +f.caBase, nota: f.caNota || 'sin armadura' } : { valor: f.ca, nota: f.caNota || '' };
-  const conEscudo = esc0 && esClase(f, /^monj/) && !caparazon; // la Defensa sin armadura del monje no vale con escudo
+  // La Defensa sin armadura del monje y el Juego de pies deslumbrante del bardo de la Danza no valen con escudo
+  const conEscudo = esc0 && !caparazon && (esClase(f, /^monj/) || (esClase(f, /^bard/) && /danza/.test(norm(f.subclase || ''))));
   if (arm) {
     const d = arm.des === 'total' ? des : arm.des === 'max2' ? Math.min(2, des) : 0;
     v = (+arm.base || 10) + d + (+arm.magia || 0);
@@ -1049,7 +1054,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261220b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261220c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1152,7 +1157,7 @@ function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  Promise.all([pedirJson('reglas/creador.json?v=20261220b'), pedirJson('reglas/subclases.json?v=20261220b').catch(() => ({}))])
+  Promise.all([pedirJson('reglas/creador.json?v=20261220c'), pedirJson('reglas/subclases.json?v=20261220c').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
@@ -1800,6 +1805,8 @@ function calcularSubida(id, p) {
   if (c && c.nombre === 'Paladín') upsert('imponer-manos', 'Imponer las manos', 5 * n, 'largo', 'Reserva de PV para curar');
   if (c && c.nombre === 'Bardo') upsert('inspiracion', 'Inspiración bárdica', Math.max(1, md(nuevos, 'CAR')), 'largo', `Dado ${(fila || {})['Dado bárdico'] || 'd6'}`);
   for (const x of recursos) if (x.id === 'manos-sanadoras' && x.detalle) x.detalle = x.detalle.replace(/\d+d4/, `${compNueva}d4`);
+  // Aasimar: Revelación celestial llega en el nivel 3 de personaje (una vez por descanso largo)
+  if (n >= 3 && tieneRasgo(f.rasgos, 'Revelación celestial')) upsert('revelacion-celestial', 'Revelación celestial', 1, 'largo', 'Acción adicional, 1 minuto: alas celestiales, resplandor interior o mortaja necrótica');
   ficha.recursos = recursos;
   const nuevosRasgos = (p.rasgos || []).filter((r) => !/^mejora de caracter/i.test(r.nombre)).map((r) => ({ nombre: r.nombre, texto: r.texto }));
   if (m.modo === 'dote' && m.dote) nuevosRasgos.push({ nombre: `Dote: ${m.dote}`, texto: m.doteTexto || '' });
@@ -5467,7 +5474,7 @@ if (!esDM()) return;
     sync.escribir(u);
     x.aplicado = `${F(pj).nombre} (−${n})`;
     const conc = S(pj).concentra;
-    aviso(`${F(pj).nombre}: −${n} PV → ${v}/${F(pj).pvMax}${conc && n > 0 ? ` · salvación de CON CD ${Math.max(10, Math.floor(n / 2))} para mantener ${conc}` : ''}`);
+    aviso(`${F(pj).nombre}: −${n} PV → ${v}/${F(pj).pvMax}${conc && n > 0 ? ` · salvación de CON CD ${Math.min(30, Math.max(10, Math.floor(n / 2)))} para mantener ${conc}` : ''}`);
   },
   /* creador de personajes */
   'cr-abrir'() { abrirCreador(false); window.scrollTo(0, 0); },
@@ -5650,7 +5657,7 @@ if (!esDM()) return;
     registrar(`${p.nombre} · ${a.nombre} → ${F(pj).nombre}: ${n} de daño`, `${Number.isFinite(golpe) ? `${golpe} para golpear · ` : ''}daño ${total}${+d.f < 1 ? ' · mitad' : ''}`);
     delete ui.borradores[pre + '-golpe']; delete ui.borradores[pre + '-dano'];
     const conc = S(pj).concentra;
-    aviso(`${F(pj).nombre}: −${n} PV → ${v}/${F(pj).pvMax}${conc && n > 0 ? ` · salvación de CON CD ${Math.max(10, Math.floor(n / 2))} para mantener ${conc}` : ''}`);
+    aviso(`${F(pj).nombre}: −${n} PV → ${v}/${F(pj).pvMax}${conc && n > 0 ? ` · salvación de CON CD ${Math.min(30, Math.max(10, Math.floor(n / 2)))} para mantener ${conc}` : ''}`);
   },
   'na-falla'(d) {
     const p = presencia(d.k); const a = p && (p.ataques || [])[+d.i]; if (!a) return;
