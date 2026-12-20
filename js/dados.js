@@ -28,6 +28,7 @@ export function tirarExpr(texto, critico = false) {
   const t = String(texto ?? '').replace(/[−–]/g, '-');
   const re = /([+-])?\s*(\d*)\s*[dD](\d+)|([+-])\s*(\d+)(?!\s*[dD\d])/g;
   let total = 0; const partes = []; let hay = false; let m;
+  const grupos = []; let mod = 0; // para la animación: cada grupo de dados con sus tiradas, y la suma de los números sueltos
   while ((m = re.exec(t))) {
     if (m[3]) {
       const signo = m[1] === '-' ? -1 : 1;
@@ -35,20 +36,20 @@ export function tirarExpr(texto, critico = false) {
       if (!caras) continue;
       const tiradas = Array.from({ length: n }, () => d(caras));
       const suma = tiradas.reduce((a, b) => a + b, 0);
-      total += signo * suma; hay = true;
+      total += signo * suma; hay = true; grupos.push({ caras, tiradas, signo });
       partes.push(`${signo < 0 ? '− ' : partes.length ? '+ ' : ''}${n}d${caras} [${tiradas.join(', ')}]`);
     } else if (m[5]) {
       const v = (m[4] === '-' ? -1 : 1) * +m[5];
-      total += v; hay = true;
+      total += v; hay = true; mod += v;
       partes.push(`${v < 0 ? '−' : '+'} ${Math.abs(v)}`);
     }
   }
   if (!hay) {
     const solo = t.match(/^\s*(\d+)/);
     if (!solo) return null;
-    return { total: +solo[1], detalle: solo[1] };
+    return { total: +solo[1], detalle: solo[1], grupos: [], mod: +solo[1] };
   }
-  return { total: Math.max(0, total), detalle: partes.join(' ') };
+  return { total: Math.max(0, total), detalle: partes.join(' '), grupos, mod };
 }
 
 // Promedio de una expresión de dados ("2d8+2" → 11), para los PV de una plantilla

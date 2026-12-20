@@ -1170,3 +1170,46 @@ body.rp-abierto { overflow: hidden; }
 .pl-vd { margin: 0 0 10px; }
 .pl-encuentro { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: var(--losa-3); border: 1px solid var(--linea-suave); }
 .pl-encuentro > summary { cursor: pointer; font-size: 15px; color: var(--oro-claro); }
+
+/* ---------- Tiradas animadas (js/animar-dados.js): dados del color de la ficha ---------- */
+.tirada-anim { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(8, 6, 12, .55); cursor: pointer; animation: tirada-entra .18s ease-out; -webkit-tap-highlight-color: transparent; }
+.tirada-anim.saliendo { opacity: 0; transition: opacity .18s; }
+@keyframes tirada-entra { from { opacity: 0; } }
+.tirada-caja { width: min(420px, 100%); background: linear-gradient(180deg, var(--losa-2), var(--losa-3)); border: 1px solid var(--linea); border-top: 3px solid var(--dado); border-radius: 14px; padding: 16px 16px 10px; text-align: center; box-shadow: 0 18px 48px rgba(0, 0, 0, .55), 0 0 30px color-mix(in srgb, var(--dado) 25%, transparent); }
+.tirada-titulo { font-family: var(--f-titulo); color: var(--oro-claro); font-size: 17px; margin-bottom: 8px; overflow-wrap: anywhere; }
+.tirada-dados { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 84px; align-items: center; }
+.tirada-dado { width: 84px; height: 84px; transition: opacity .3s, transform .3s; }
+.tirada-dados.muchos .tirada-dado { width: 54px; height: 54px; }
+.tirada-dado svg { width: 100%; height: 100%; overflow: visible; }
+.tirada-dado .dado-cuerpo > * { fill: var(--dado); stroke: color-mix(in srgb, var(--dado) 55%, #000); stroke-width: 3; stroke-linejoin: round; }
+.tirada-dado .dado-caras > * { fill: none; stroke: color-mix(in srgb, var(--dado) 60%, #fff); stroke-width: 1.6; stroke-linejoin: round; opacity: .55; }
+.tirada-dado .dado-num { fill: var(--tinta); font-family: var(--f-titulo); font-weight: 700; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: color-mix(in srgb, var(--dado) 70%, #000); stroke-width: 1.2px; }
+.tirada-anim:not(.cayo):not(.quieta) .tirada-dado { animation: dado-gira .95s cubic-bezier(.2, .7, .3, 1) calc(var(--i) * 40ms) both; }
+@keyframes dado-gira {
+  0% { transform: translate(-40px, -60px) rotate(-260deg) scale(.6); opacity: 0; }
+  20% { opacity: 1; }
+  60% { transform: translate(6px, 6px) rotate(40deg) scale(1.05); }
+  80% { transform: translate(-2px, -6px) rotate(-12deg) scale(1); }
+  100% { transform: translate(0, 0) rotate(0) scale(1); }
+}
+.tirada-anim.cayo .tirada-dado:not(.descartado) { animation: dado-cae .35s ease-out; }
+@keyframes dado-cae { 40% { transform: scale(1.12); } }
+.tirada-dado.descartado { opacity: .35; filter: grayscale(.6); }
+.tirada-anim.cayo .tirada-dado.descartado { transform: scale(.82); }
+.tirada-dado.resta { opacity: .8; }
+.tirada-mas { font-family: var(--f-titulo); color: var(--tenue); font-size: 18px; }
+.tirada-leyenda { margin-top: 6px; font-size: 14px; color: var(--tenue); letter-spacing: .02em; }
+.tirada-resultado { margin-top: 8px; min-height: 64px; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+.tirada-anim.cayo .tirada-resultado, .tirada-anim.quieta .tirada-resultado { opacity: 1; transform: none; }
+.tirada-cuenta { font-size: 20px; color: var(--texto); }
+.tirada-total { font-family: var(--f-titulo); font-size: 40px; color: var(--oro-claro); margin-left: 2px; vertical-align: -4px; }
+.tirada-marca { font-family: var(--f-titulo); font-size: 16px; margin-top: 2px; }
+.tirada-anim.critico .tirada-marca { color: var(--oro-claro); }
+.tirada-anim.critico .tirada-dado:not(.descartado) svg { filter: drop-shadow(0 0 10px #f3d27a); }
+.tirada-anim.pifia .tirada-marca { color: #ff8a80; }
+.tirada-mod { margin-top: 8px; display: grid; gap: 2px; font-size: 15px; }
+.tirada-mod-etq { color: var(--oro-claro); font-family: var(--f-etiqueta); letter-spacing: .03em; }
+.tirada-partes { color: var(--texto); }
+.tirada-nota { margin-top: 6px; font-size: 13px; color: var(--tenue); }
+.tirada-cerrar { margin-top: 10px; font-size: 12px; color: var(--tenue); opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .tirada-anim, .tirada-anim * { animation: none !important; transition: none !important; } }
