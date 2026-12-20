@@ -1,13 +1,14 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261222b';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261222b';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261222b';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261222b';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261222b';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261222b';
-import { animarTirada } from './animar-dados.js?v=20261222b';
-import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20261222b';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261222b';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261222b';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261222c';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261222c';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261222c';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261222c';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261222c';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261222c';
+import { animarTirada } from './animar-dados.js?v=20261222c';
+import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20261222c';
+import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20261222c';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261222c';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261222c';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1114,7 +1115,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261222b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261222c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1217,7 +1218,7 @@ function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  Promise.all([pedirJson('reglas/creador.json?v=20261222b'), pedirJson('reglas/subclases.json?v=20261222b').catch(() => ({}))])
+  Promise.all([pedirJson('reglas/creador.json?v=20261222c'), pedirJson('reglas/subclases.json?v=20261222c').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
@@ -3200,7 +3201,7 @@ function htmlMiCombate() {
       ${est.length ? `<div class="pj-chips">${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}</div></div>
     ${mascotaDe(id) ? htmlMascotaTarjeta(id, false) : ''}
   </section>
-  ${htmlCombateJugador(id)}`;
+  ${miTurno ? `${htmlTurno(id)}${htmlCombateJugador(id)}` : `${htmlCombateJugador(id)}${htmlTurno(id)}`}`;
 }
 
 function vistaCombate() {
@@ -3216,6 +3217,7 @@ function vistaCombate() {
     const fuera = [...listaPj().map(([id]) => [`pj:${id}`, F(id).nombre]), ...conMascota().map(([id]) => [`ms:${id}`, `${mascotaDe(id).nombre} (de ${F(id).nombre})`]), ...porOrden(E.presencias).map(([k, p]) => [`pr:${k}`, p.nombre])].filter(([v]) => !dentro.has(v));
     return `<div class="combate">${cab}
       <div class="columna">
+        ${t && t.tipo === 'pj' ? htmlTurno(t.ref, true) : ''}
         ${htmlAccionesDM() ? `<section class="panel cola-dm"><h2 class="panel-titulo">Ataques de los jugadores</h2>${htmlAccionesDM()}</section>` : ''}
         <section class="panel"><h2 class="panel-titulo">Criaturas <span class="extra">tú tiras sus dados</span></h2>
           <p class="tenue" style="margin:0 0 8px;font-size:14px">Escribe los totales, con los modificadores ya sumados (cada casilla te recuerda cuáles). La app compara con la CA y, al confirmar, resta la vida. Los jugadores solo ven si golpea o falla.</p>
@@ -3524,6 +3526,88 @@ function htmlCombateJugador(id) {
         <label class="sr" for="ja-cura-cant">Cuántos PV</label><input class="campo num campo-cant" id="ja-cura-cant" type="number" min="1" inputmode="numeric" placeholder="PV" data-borrador data-enter="ja-curar" data-id="${esc(id)}" value="${val('ja-cura-cant')}">
         <button type="button" class="btn btn-peq btn-bien" data-accion="ja-curar" data-id="${esc(id)}">Curar</button></div></details>` : ''}
   </section>`;
+}
+
+/* ---------- Checklist de turno ----------
+   Qué puede hacer cada personaje en su turno, leído de su ficha (js/turno.js). Se marca lo que va usando.
+   combate/turnos/<id> = { t: '<ronda>:<pid>', u: { clave: 1 }, rea: { k, hasta: [ronda, posición] }, fin }: se borra con el combate.
+   Marcar un rasgo con usos gasta uno (desmarcarlo lo devuelve). Las reservas de puntos y los espacios se ajustan a mano. */
+const pidDePj = (id) => (participantes().find(([, p]) => p.tipo === 'pj' && p.ref === id) || [])[0] || '';
+const posDePid = (pid) => participantes().findIndex(([q]) => q === pid);
+const stTurno = (id) => (C().turnos || {})[id] || {};
+function usosTurno(id) {
+  const c = C(); const st = stTurno(id);
+  return esTurnoDe('pj', id) && st.t === marcaTurno(c.ronda, c.turno) ? st.u || {} : {};
+}
+const reaDe = (id) => reaccionUsada(stTurno(id), C().ronda || 1, posDePid(C().turno));
+function ctxTurno(id) {
+  const f = F(id); const eq = objetosDe(id).map(([, o]) => o).filter((o) => o.equipado && o.clase === 'arma');
+  const base = (o) => ARMAS.find((a) => a.nombre === (o.ref || o.nombre)) || {};
+  const ms = maestriasDe(f);
+  return {
+    nivel: nivelDe(f), rasgos: f.rasgos || [], nAtaques: ataquesPorAccion(f),
+    recursos: (f.recursos || []).map((r) => ({ ...r, quedan: recDe(id, r) })),
+    conjuros: libroDe(id).map(([k, c]) => ({ k, nombre: c.nombre, nivel: c.nivel, tiempo: c.tiempo })),
+    armas: [...new Set([...eq.map((o) => o.nombre), ...ataquesNaturales(id).map((a) => a.nombre)])],
+    ligeras: eq.filter((o) => base(o).ligera).reduce((s, o) => s + Math.min(2, +o.cantidad || 1), 0),
+    mellar: ms.some((a) => norm((ARMAS.find((x) => x.nombre === a) || {}).maestria || '') === 'mellar'),
+    pocion: objetosDe(id).some(([, o]) => /poci[oó]n de curaci/i.test(o.nombre) && (+o.cantidad || 1) > 0),
+  };
+}
+const opsTurno = (id) => opcionesTurno(ctxTurno(id));
+// Cuántas acciones da el turno: 1, o 2 con Acción súbita marcada
+const cupoAcc = (u) => (Object.keys(u).some((k) => /^r:accion-subita:/.test(k)) ? 2 : 1);
+const usadasDe = (u, ops, t) => Object.keys(u).filter((k) => (t === 'acc' && k.startsWith('x:')) || (ops.find((o) => o.k === k) || {}).t === t);
+
+function htmlTurno(id, dm) {
+  if (!pidDePj(id)) return '';
+  const f = F(id); const ops = opsTurno(id); const u = usosTurno(id); const st = stTurno(id);
+  const suyo = esTurnoDe('pj', id); const yo = dm ? '' : 'Tu'; const rea = reaDe(id);
+  const cupo = cupoAcc(u); const nAcc = usadasDe(u, ops, 'acc').length; const adi = usadasDe(u, ops, 'adi').length;
+  const recs = ctxTurno(id).recursos;
+  const fila = (o) => {
+    const on = o.t === 'rea' ? rea === o.k : !!u[o.k]; const rec = o.rec && recs.find((r) => r.id === o.rec);
+    const agotado = o.gasta && rec && !on && rec.quedan <= 0; const activo = suyo || o.t === 'rea';
+    const nombre = o.de === 'rasgo' ? enlaceRegla('rasgo', o.n, 'pj:' + id) : o.de === 'conj' ? enlaceRegla('conj', o.n, 'pj:' + id) : esc(o.n);
+    return `<li class="tc-op${on ? ' hecho' : ''}${agotado ? ' agotado' : ''}"><button type="button" class="tc-caja" data-accion="tc" data-id="${esc(id)}" data-k="${esc(o.k)}" aria-pressed="${on}" aria-label="${on ? 'Desmarcar' : 'Marcar'} ${esc(o.n)}"${activo && !agotado ? '' : ' disabled'}></button>
+      <span class="tc-txt"><b>${nombre}</b>${o.d ? `<small>${esc(o.d)}</small>` : ''}</span>${rec ? `<span class="tc-usos num${rec.quedan <= 0 ? ' malo' : ''}">${rec.quedan}/${rec.max}</span>` : ''}</li>`;
+  };
+  const sec = (t, extra = '') => {
+    const l = ops.filter((o) => o.t === t); if (!l.length && !extra) return '';
+    const [titulo, nota] = TIPOS_TURNO[t];
+    return `<div class="tc-sec" id="tc-${t}-${esc(id)}"><p class="sub">${titulo} <span class="tenue">${t === 'acc' && cupo > 1 ? 'dos en este turno (Acción súbita)' : nota}</span></p><ul class="tc-lista">${l.map(fila).join('')}</ul>${extra}</div>`;
+  };
+  const comunes = `<div class="tc-comunes" role="group" aria-label="Otras acciones">${ACCIONES_COMUNES.map(([k, n]) => `<button type="button" class="chip-btn" data-accion="tc" data-id="${esc(id)}" data-k="x:${k}" aria-pressed="${!!u['x:' + k]}"${suyo ? '' : ' disabled'}>${n}</button>`).join('')}</div>`;
+  const caja = (n, usado, txt, cls = '') => `<div class="tc-eco${usado ? ' usado' : ''}${cls ? ' ' + cls : ''}"><b>${n}</b><small>${txt}</small></div>`;
+  const reservas = recs.filter((r) => !gastaUso(r) || !ops.some((o) => o.rec === r.id));
+  const libres = (t) => ops.filter((o) => o.t === t && !(o.gasta && (recs.find((r) => r.id === o.rec) || {}).quedan <= 0)).map((o) => o.n);
+  let cuerpo = `<div class="tc-ecos">${caja('Moverse', u.mov, u.mov ? 'hecho' : 'libre')}${caja('Acción', nAcc >= cupo, cupo > 1 ? `${Math.max(0, cupo - nAcc)} de 2` : nAcc ? 'usada' : 'libre')}${caja('Adicional', adi, adi ? 'usada' : 'libre')}${caja('Reacción', rea, rea ? 'usada' : 'lista', 'rea')}</div>
+    ${suyo ? `<ul class="tc-lista tc-mov"><li class="tc-op${u.mov ? ' hecho' : ''}"><button type="button" class="tc-caja" data-accion="tc" data-id="${esc(id)}" data-k="mov" aria-pressed="${!!u.mov}" aria-label="${u.mov ? 'Desmarcar' : 'Marcar'} moverse"></button><span class="tc-txt"><b>Moverse</b><small>Hasta ${f.velocidad ? esc(f.velocidad) : 'la velocidad'}: antes, después o entre ataques.</small></span></li></ul>` : ''}
+    <div class="tc-cols">${sec('acc', comunes)}<div>${sec('adi')}${sec('lib')}${sec('rea')}</div></div>
+    ${reservas.length ? `<p class="sub">Lo que ${yo ? 'te' : 'le'} queda</p><div class="tc-reservas">${reservas.map((r) => `<span class="tc-res"><span>${esc(r.nombre)}</span><button type="button" class="btn btn-peq" data-accion="rec-delta" data-id="${esc(id)}" data-k="${esc(r.id)}" data-d="-1" aria-label="Gastar uno de ${esc(r.nombre)}">−</button><b class="num">${r.quedan}/${r.max}</b><button type="button" class="btn btn-peq" data-accion="rec-delta" data-id="${esc(id)}" data-k="${esc(r.id)}" data-d="1" aria-label="Recuperar uno de ${esc(r.nombre)}">+</button></span>`).join('')}</div>` : ''}
+    ${Object.keys(f.espacios || {}).some((k) => +f.espacios[k] > 0) ? `<p class="ayuda" style="margin:10px 0 0">Solo un espacio de conjuro por turno, aunque lances dos conjuros. Los espacios se gastan al lanzar desde Atacar o desde el libro.</p>` : ''}`;
+  // Antes de terminar: lo que queda sin usar
+  if (suyo && ui.tcFin === id && !st.fin) {
+    const q = [];
+    if (!u.mov) q.push(['Moverse', 'antes o después de lo demás']);
+    if (nAcc < cupo) q.push([cupo - nAcc > 1 ? 'Dos acciones' : 'Acción', libres('acc').slice(0, 4).join(', ') + ', o correr, esquivar, ayudar…']);
+    if (!adi && libres('adi').length) q.push(['Acción adicional', libres('adi').slice(0, 5).join(', ')]);
+    const pend = ops.filter((o) => o.t === 'lib' && !u[o.k] && (!o.rec || (recs.find((r) => r.id === o.rec) || { quedan: 1 }).quedan > 0));
+    cuerpo = `<div class="tc-fin"><h3>${q.length ? (yo ? 'Te queda' : `A ${esc(f.nombre)} le queda`) : yo ? 'Ya usaste todo' : `${esc(f.nombre)} ya usó todo`}</h3>
+      ${q.length ? `<ul class="vinetas">${q.map(([a, b]) => `<li><b>${a}:</b> ${esc(b)}</li>`).join('')}</ul>` : ''}
+      ${pend.length ? `<p class="sub">¿Lo usaste?</p><ul class="vinetas">${pend.map((o) => `<li>${esc(o.n)}</li>`).join('')}</ul>` : ''}
+      <p class="ayuda">¿Algún efecto termina o pide una salvación al final del turno?</p>
+      <div class="fila"><button type="button" class="btn" data-accion="tc-seguir">Seguir el turno</button><button type="button" class="btn btn-oro" data-accion="tc-listo" data-id="${esc(id)}">Terminar</button></div></div>`;
+  }
+  const estado = suyo && st.fin && st.t === marcaTurno(C().ronda, C().turno) ? `<span class="chip bueno">${yo ? 'Terminaste' : 'Terminó'} el turno</span>` : '';
+  const pie = suyo && !(ui.tcFin === id) && !estado ? `<div class="fila" style="margin-top:12px"><button type="button" class="btn btn-oro tc-terminar" data-accion="tc-fin" data-id="${esc(id)}">¿Terminar el turno${dm ? ` de ${esc(f.nombre)}` : ''}?</button></div>` : '';
+  const titulo = dm ? `Turno de ${esc(f.nombre)}` : suyo ? 'Tu turno' : 'En tu turno puedes';
+  const panel = `<section class="panel tc${suyo ? ' tc-activo' : ''}" style="--c:${f.color}"><h2 class="panel-titulo">${icono('espadas')} ${titulo} ${estado}</h2>${cuerpo}${pie}</section>`;
+  if (suyo || dm) return panel;
+  // Fuera de su turno: la reacción a la vista y el resto plegado
+  const reas = ops.filter((o) => o.t === 'rea');
+  return `<section class="panel tc" style="--c:${f.color}"><h2 class="panel-titulo">Reacción <span class="extra">${rea ? 'usada hasta tu turno' : 'lista'}</span></h2><ul class="tc-lista">${reas.map(fila).join('')}</ul>
+    <details class="pl-perfil" data-abrir="tc-todo"${ui.abiertos.has('tc-todo') ? ' open' : ''}><summary>Qué puedes hacer en tu turno</summary>${cuerpo}</details></section>`;
 }
 
 /* ---------- Banco de PNJ ---------- */
@@ -4767,6 +4851,43 @@ const ACCIONES = {
   'pvtemp-quitar'(d) { delete ui.borradores['pvtemp-cant']; escribirEstado(d.id, 'pvTemp', null); aviso('Sin PG temporales'); },
   esp(d) { const i = +d.i; const actual = espDe(d.id, d.n); escribirEstado(d.id, `espacios/n${d.n}`, i < actual ? i : i + 1); },
   rec(d) { const r = (F(d.id).recursos || []).find((x) => x.id === d.k); if (!r) return; const i = +d.i; const actual = recDe(d.id, r); escribirEstado(d.id, `recursos/${d.k}`, i < actual ? i : i + 1); },
+  tc(d) {
+    const id = d.id; if (!puedeVer(id) || !pidDePj(id)) return;
+    const c = C(); const ops = opsTurno(id); const suyo = esTurnoDe('pj', id); const base = `combate/turnos/${id}`;
+    const o = d.k === 'mov' ? { k: 'mov', t: 'mov' } : d.k.startsWith('x:') ? { k: d.k, t: 'acc' } : ops.find((x) => x.k === d.k); if (!o) return;
+    const recs = F(id).recursos || []; const upd = {}; const vals = {};
+    const quedan = (x) => { const r = recs.find((y) => y.id === x.rec); return r ? (vals[r.id] ?? recDe(id, r)) : 1; };
+    const mover = (x, n) => { if (!x || !x.gasta) return; const r = recs.find((y) => y.id === x.rec); if (!r) return; vals[r.id] = Math.max(0, Math.min(r.max, quedan(x) + n)); upd[`personajes/${id}/estado/recursos/${r.id}`] = vals[r.id]; };
+    if (o.t === 'rea') {
+      const ya = reaDe(id);
+      if (ya === o.k) { upd[`${base}/rea`] = null; mover(o, 1); }
+      else {
+        if (o.gasta && quedan(o) <= 0) { aviso(`No quedan usos de ${o.n}`); return; }
+        if (ya) mover(ops.find((x) => x.k === ya), 1);
+        mover(o, -1); upd[`${base}/rea`] = { k: o.k, hasta: hastaReaccion(c.ronda || 1, posDePid(c.turno), posDePid(pidDePj(id))) };
+      }
+      sync.escribir(upd); return;
+    }
+    if (!suyo) return;
+    const u = { ...usosTurno(id) };
+    if (u[o.k]) {
+      delete u[o.k]; mover(o, 1);
+      const acc = usadasDe(u, ops, 'acc'); while (acc.length > cupoAcc(u)) { const k = acc.pop(); delete u[k]; mover(ops.find((x) => x.k === k), 1); }
+    } else {
+      if (o.gasta && quedan(o) <= 0) { aviso(`No quedan usos de ${o.n}`); return; }
+      if (o.t === 'acc' || o.t === 'adi') { const usadas = usadasDe(u, ops, o.t); const cupo = o.t === 'acc' ? cupoAcc(u) : 1; while (usadas.length >= cupo) { const k = usadas.pop(); delete u[k]; mover(ops.find((x) => x.k === k), 1); } }
+      u[o.k] = 1; mover(o, -1);
+    }
+    upd[`${base}/t`] = marcaTurno(c.ronda, c.turno); upd[`${base}/u`] = Object.keys(u).length ? u : null; upd[`${base}/fin`] = null;
+    sync.escribir(upd);
+  },
+  'tc-fin'(d) { ui.tcFin = d.id; },
+  'tc-seguir'() { ui.tcFin = null; },
+  'tc-listo'(d) {
+    if (!puedeVer(d.id) || !esTurnoDe('pj', d.id)) return; const c = C(); ui.tcFin = null;
+    sync.escribir({ [`combate/turnos/${d.id}/t`]: marcaTurno(c.ronda, c.turno), [`combate/turnos/${d.id}/u`]: usosTurno(d.id), [`combate/turnos/${d.id}/fin`]: true });
+    aviso(esDM() && ui.yo !== d.id ? `${F(d.id).nombre} terminó su turno` : 'Turno terminado: el DM sigue');
+  },
   'rec-delta'(d) { const r = (F(d.id).recursos || []).find((x) => x.id === d.k); if (!r) return; escribirEstado(d.id, `recursos/${d.k}`, Math.max(0, Math.min(r.max, recDe(d.id, r) + +d.d))); },
   'conc-fin'(d) { escribirEstado(d.id, 'concentra', ''); },
   'conc-poner'(d) { const t = ($('#conc-in').value || '').trim(); if (!t) { aviso('Escribe el nombre del conjuro'); return; } delete ui.borradores['conc-in']; escribirEstado(d.id, 'concentra', t); },
