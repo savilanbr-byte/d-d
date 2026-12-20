@@ -258,7 +258,7 @@
     {
      "nivel": 3,
      "nombre": "Guerrero de los dioses",
-     "texto": "Tienes una reserva de d12 para curarte: 4 dados en nivel 3, 5 en nivel 6, 6 en nivel 12 y 7 en nivel 17. Como acción adicional, gasta los dados que quieras, tíralos y recupera esa cantidad de PG. Recuperas todos los dados con un descanso largo."
+     "texto": "Tienes una reserva de d12 para curarte: 4 dados con nivel 3 de bárbaro, 5 desde el nivel 6, 6 desde el 12 y 7 desde el 17. Como acción adicional, gasta los dados que quieras, tíralos y recupera esa cantidad de PG. Recuperas todos los dados con un descanso largo."
     },
     {
      "nivel": 6,
@@ -318,7 +318,7 @@
     {
      "nivel": 3,
      "nombre": "Superioridad en combate",
-     "texto": "Aprendes maniobras (3 en nivel 3, y 2 más en los niveles 7, 10 y 15) y tienes dados de superioridad: 4 d8 en nivel 3, 5 en nivel 7 y 6 en nivel 15. Cada maniobra gasta un dado; solo una maniobra por ataque. Recuperas los dados con un descanso corto o largo. Cuando ganas maniobras nuevas también puedes cambiar una que ya sepas.\nGastas un dado de superioridad para usarla. Si pide salvación, la CD es 8 + tu competencia + tu mod. de Fuerza o Destreza."
+     "texto": "Aprendes 3 maniobras con nivel 3 de guerrero, y 2 más en los niveles 7, 10 y 15. Tienes dados de superioridad (d8): 4 con nivel 3 de guerrero, 5 desde el nivel 7 y 6 desde el 15. Cada maniobra gasta un dado; solo una maniobra por ataque. Recuperas los dados con un descanso corto o largo. Cuando ganas maniobras nuevas también puedes cambiar una que ya sepas.\nGastas un dado de superioridad para usarla. Si pide salvación, la CD es 8 + tu competencia + tu mod. de Fuerza o Destreza."
     },
     {
      "nivel": 3,
@@ -528,7 +528,7 @@
     {
      "nivel": 3,
      "nombre": "Lanzamiento de conjuros",
-     "texto": "Aprendes a lanzar conjuros de la lista del mago con Inteligencia. Tienes 2 trucos (3 desde nivel 10) y conjuros preparados según tu nivel: 3 en nivel 3, 4 en 4, 5 en 7, 6 en 8, 7 en 10, 8 en 11, 9 en 13, 10 en 14 y más en niveles altos. Espacios: 2 de nivel 1 en nivel 3, y crecen como un tercio de lanzador hasta nivel 4 de conjuro en nivel 19. Al subir de nivel puedes cambiar un conjuro preparado por otro de mago."
+     "texto": "Aprendes a lanzar conjuros de la lista del mago con Inteligencia.\n• Trucos: 2 (3 desde el nivel 10 de guerrero).\n• Conjuros preparados: 3 con nivel 3 de guerrero, y suben hasta 13 en el nivel 20 (la app te dice cuántos en cada subida).\n• Espacios de conjuro: 2 espacios de nivel 1 con nivel 3 de guerrero; al subir ganas más, y de nivel más alto: el primero de nivel 4 llega con el nivel 19 de guerrero.\nAl subir de nivel puedes cambiar un conjuro preparado por otro de mago."
     },
     {
      "nivel": 3,
@@ -576,7 +576,7 @@
     {
      "nivel": 3,
      "nombre": "Poder psiónico",
-     "texto": "Tienes dados de energía psiónica (4 d6 en nivel 3; 6 d8 en nivel 5; 8 en nivel 9; d10 desde nivel 11; 10 en nivel 13; 12 d12 en nivel 17). Recuperas uno con un descanso corto y todos con uno largo. Los usas así:\n• Campo protector: cuando tú u otra criatura a 9 m o menos recibís daño, usa tu reacción y un dado para reducirlo en el resultado + tu mod. de Inteligencia (mínimo 1).\n• Golpe psiónico: una vez por turno, justo después de acertar y dañar a un objetivo a 9 m o menos, gasta un dado para hacerle daño de fuerza igual al resultado + tu mod. de Inteligencia.\n• Movimiento telequinético: como acción de magia, mueve un objeto Grande o menor que nadie lleve, o a una criatura voluntaria que no seas tú, hasta 9 m. Una vez por descanso corto o largo, o gastando un dado."
+     "texto": "Tienes dados de energía psiónica, que crecen con tu nivel de clase: 4 dados (d6) con nivel 3; 6 dados (d8) desde el nivel 5; 8 desde el 9; pasan a d10 en el 11; 10 desde el 13; y 12 dados (d12) desde el 17. Recuperas uno con un descanso corto y todos con uno largo. Los usas así:\n• Campo protector: cuando tú u otra criatura a 9 m o menos recibís daño, usa tu reacción y un dado para reducirlo en el resultado + tu mod. de Inteligencia (mínimo 1).\n• Golpe psiónico: una vez por turno, justo después de acertar y dañar a un objetivo a 9 m o menos, gasta un dado para hacerle daño de fuerza igual al resultado + tu mod. de Inteligencia.\n• Movimiento telequinético: como acción de magia, mueve un objeto Grande o menor que nadie lleve, o a una criatura voluntaria que no seas tú, hasta 9 m. Una vez por descanso corto o largo, o gastando un dado."
     },
     {
      "nivel": 7,
@@ -837,7 +837,7 @@
     {
      "nivel": 3,
      "nombre": "Lanzamiento de conjuros",
-     "texto": "Aprendes a lanzar conjuros de la lista del mago con Inteligencia. Conoces Mano de mago y 2 trucos más (3 más desde nivel 10). Conjuros preparados según tu nivel: 3 en nivel 3, 4 en 4, 5 en 7, 6 en 8, 7 en 10, 8 en 11 y más en niveles altos. Espacios: 2 de nivel 1 en nivel 3, y crecen como un tercio de lanzador hasta nivel 4 de conjuro en nivel 19."
+     "texto": "Aprendes a lanzar conjuros de la lista del mago con Inteligencia.\n• Trucos: Mano de mago y 2 más (3 más desde el nivel 10 de pícaro).\n• Conjuros preparados: 3 con nivel 3 de pícaro, y suben hasta 13 en el nivel 20 (la app te dice cuántos en cada subida).\n• Espacios de conjuro: 2 espacios de nivel 1 con nivel 3 de pícaro; al subir ganas más, y de nivel más alto: el primero de nivel 4 llega con el nivel 19 de pícaro."
     },
     {
      "nivel": 3,
@@ -893,7 +893,7 @@
     {
      "nivel": 3,
      "nombre": "Poder psiónico",
-     "texto": "Tienes dados de energía psiónica (4 d6 en nivel 3; 6 d8 en nivel 5; 8 en nivel 9; d10 desde nivel 11; 10 en nivel 13; 12 d12 en nivel 17). Recuperas uno con un descanso corto y todos con uno largo.\n• Habilidad reforzada: cuando fallas una prueba de característica con una habilidad o herramienta en la que eres competente, tira un dado y súmalo; solo se gasta si así superas la prueba.\n• Susurros psíquicos: como acción de magia, eliges hasta tantas criaturas como tu competencia: podéis hablaros telepáticamente durante tantas horas como el resultado de un dado. La primera vez tras cada descanso largo es gratis; después, gasta un dado."
+     "texto": "Tienes dados de energía psiónica, que crecen con tu nivel de clase: 4 dados (d6) con nivel 3; 6 dados (d8) desde el nivel 5; 8 desde el 9; pasan a d10 en el 11; 10 desde el 13; y 12 dados (d12) desde el 17. Recuperas uno con un descanso corto y todos con uno largo.\n• Habilidad reforzada: cuando fallas una prueba de característica con una habilidad o herramienta en la que eres competente, tira un dado y súmalo; solo se gasta si así superas la prueba.\n• Susurros psíquicos: como acción de magia, eliges hasta tantas criaturas como tu competencia: podéis hablaros telepáticamente durante tantas horas como el resultado de un dado. La primera vez tras cada descanso largo es gratis; después, gasta un dado."
     },
     {
      "nivel": 3,
@@ -964,7 +964,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del juramento de gloria",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de paladín: 3: Saeta guía, Heroísmo · 5: Potenciar característica, Arma mágica · 9: Acelerar, Protección contra energía · 13: Compulsión, Libertad de movimiento · 17: Conocer las leyendas, Presencia regia de Yolande."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de paladín: Saeta guía, Heroísmo.\n• Desde el nivel 5 de paladín: Potenciar característica, Arma mágica.\n• Desde el nivel 9 de paladín: Acelerar, Protección contra energía.\n• Desde el nivel 13 de paladín: Compulsión, Libertad de movimiento.\n• Desde el nivel 17 de paladín: Conocer las leyendas, Presencia regia de Yolande.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -1043,7 +1044,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del juramento de los ancestros",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de paladín: 3: Golpe apresador, Hablar con los animales · 5: Paso brumoso, Rayo de luna · 9: Crecimiento vegetal, Protección contra energía · 13: Tormenta de hielo, Piel pétrea · 17: Comunión con la naturaleza, Paso arbóreo."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de paladín: Golpe apresador, Hablar con los animales.\n• Desde el nivel 5 de paladín: Paso brumoso, Rayo de luna.\n• Desde el nivel 9 de paladín: Crecimiento vegetal, Protección contra energía.\n• Desde el nivel 13 de paladín: Tormenta de hielo, Piel pétrea.\n• Desde el nivel 17 de paladín: Comunión con la naturaleza, Paso arbóreo.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -1117,7 +1119,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del juramento de venganza",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de paladín: 3: Perdición, Marca del cazador · 5: Inmovilizar persona, Paso brumoso · 9: Acelerar, Protección contra energía · 13: Destierro, Puerta dimensional · 17: Inmovilizar monstruo, Escudriñar."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de paladín: Perdición, Marca del cazador.\n• Desde el nivel 5 de paladín: Inmovilizar persona, Paso brumoso.\n• Desde el nivel 9 de paladín: Acelerar, Protección contra energía.\n• Desde el nivel 13 de paladín: Destierro, Puerta dimensional.\n• Desde el nivel 17 de paladín: Inmovilizar monstruo, Escudriñar.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -1229,12 +1232,13 @@
     {
      "nivel": 3,
      "nombre": "Golpes temibles",
-     "texto": "Cuando aciertas a una criatura con un arma, puedes hacer 1d4 de daño psíquico adicional (1d6 desde nivel 11). Solo una vez por turno contra cada criatura."
+     "texto": "Cuando aciertas a una criatura con un arma, puedes hacer 1d4 de daño psíquico adicional (1d6 desde el nivel 11 de explorador). Solo una vez por turno contra cada criatura."
     },
     {
      "nivel": 3,
      "nombre": "Conjuros del vagabundo feérico",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de explorador: 3: Hechizar persona · 5: Paso brumoso · 9: Invocar feérico · 13: Puerta dimensional · 17: Engañar. Además ganas un don feérico (algo curioso en tu aspecto: mariposas que te siguen, flores en el pelo…); decídelo con tu DM."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de explorador: Hechizar persona.\n• Desde el nivel 5 de explorador: Paso brumoso.\n• Desde el nivel 9 de explorador: Invocar feérico.\n• Desde el nivel 13 de explorador: Puerta dimensional.\n• Desde el nivel 17 de explorador: Engañar.\nAdemás ganas un don feérico (algo curioso en tu aspecto: mariposas que te siguen, flores en el pelo…); decídelo con tu DM.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -1323,7 +1327,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del acechador sombrío",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de explorador: 3: Disfrazarse · 5: Truco de la cuerda · 9: Terror · 13: Invisibilidad mejorada · 17: Apariencia."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de explorador: Disfrazarse.\n• Desde el nivel 5 de explorador: Truco de la cuerda.\n• Desde el nivel 9 de explorador: Terror.\n• Desde el nivel 13 de explorador: Invisibilidad mejorada.\n• Desde el nivel 17 de explorador: Apariencia.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -1515,7 +1520,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del dominio de la luz",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de clérigo: 3: Manos ardientes, Fuego feérico, Rayo abrasador, Ver invisibilidad · 5: Luz del día, Bola de fuego · 7: Ojo arcano, Muro de fuego · 9: Golpe flamígero, Escudriñar."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de clérigo: Manos ardientes, Fuego feérico, Rayo abrasador, Ver invisibilidad.\n• Desde el nivel 5 de clérigo: Luz del día, Bola de fuego.\n• Desde el nivel 7 de clérigo: Ojo arcano, Muro de fuego.\n• Desde el nivel 9 de clérigo: Golpe flamígero, Escudriñar.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -1595,7 +1601,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del dominio del engaño",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de clérigo: 3: Hechizar persona, Disfrazarse, Invisibilidad, Pasar sin rastro · 5: Patrón hipnótico, Indetectable · 7: Confusión, Puerta dimensional · 9: Dominar persona, Alterar los recuerdos."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de clérigo: Hechizar persona, Disfrazarse, Invisibilidad, Pasar sin rastro.\n• Desde el nivel 5 de clérigo: Patrón hipnótico, Indetectable.\n• Desde el nivel 7 de clérigo: Confusión, Puerta dimensional.\n• Desde el nivel 9 de clérigo: Dominar persona, Alterar los recuerdos.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -1649,7 +1656,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del dominio de la guerra",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de clérigo: 3: Saeta guía, Arma mágica, Escudo de fe, Arma espiritual · 5: Manto del cruzado, Espíritus guardianes · 7: Escudo de fuego, Libertad de movimiento · 9: Inmovilizar monstruo, Golpe del viento de acero."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de clérigo: Saeta guía, Arma mágica, Escudo de fe, Arma espiritual.\n• Desde el nivel 5 de clérigo: Manto del cruzado, Espíritus guardianes.\n• Desde el nivel 7 de clérigo: Escudo de fuego, Libertad de movimiento.\n• Desde el nivel 9 de clérigo: Inmovilizar monstruo, Golpe del viento de acero.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -1718,7 +1726,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del círculo de la luna",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de druida: 3: Curar heridas, Rayo de luna, Voluta estelar · 5: Conjurar animales · 7: Fuente de luz de luna · 9: Curar heridas en masa. Puedes lanzarlos aunque estés en Forma salvaje."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de druida: Curar heridas, Rayo de luna, Voluta estelar.\n• Desde el nivel 5 de druida: Conjurar animales.\n• Desde el nivel 7 de druida: Fuente de luz de luna.\n• Desde el nivel 9 de druida: Curar heridas en masa.\nPuedes lanzarlos aunque estés en Forma salvaje.",
+     "tablaConjuros": true
     },
     {
      "nivel": 6,
@@ -1773,7 +1782,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del círculo del mar",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de druida: 3: Nube de oscurecimiento, Ráfaga de viento, Rayo de escarcha, Hacer añicos, Ola atronadora · 5: Relámpago, Respirar bajo el agua · 7: Controlar agua, Tormenta de hielo · 9: Conjurar elemental, Inmovilizar monstruo."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de druida: Nube de oscurecimiento, Ráfaga de viento, Rayo de escarcha, Hacer añicos, Ola atronadora.\n• Desde el nivel 5 de druida: Relámpago, Respirar bajo el agua.\n• Desde el nivel 7 de druida: Controlar agua, Tormenta de hielo.\n• Desde el nivel 9 de druida: Conjurar elemental, Inmovilizar monstruo.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -1886,7 +1896,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros psiónicos",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de hechicero: 3: Brazos de Hadar, Calmar emociones, Detectar pensamientos, Susurros discordantes, Astilla mental · 5: Hambre de Hadar, Recado · 7: Tentáculos negros, Invocar aberración · 9: Enlace telepático, Telequinesis."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de hechicero: Brazos de Hadar, Calmar emociones, Detectar pensamientos, Susurros discordantes, Astilla mental.\n• Desde el nivel 5 de hechicero: Hambre de Hadar, Recado.\n• Desde el nivel 7 de hechicero: Tentáculos negros, Invocar aberración.\n• Desde el nivel 9 de hechicero: Enlace telepático, Telequinesis.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -1956,7 +1967,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del mecanismo",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de hechicero: 3: Auxilio, Alarma, Restablecimiento menor, Protección contra el bien y el mal · 5: Disipar magia, Protección contra energía · 7: Libertad de movimiento, Invocar constructo · 9: Restablecimiento mayor, Muro de fuerza. Además, tu magia se nota de forma ordenada (engranajes espectrales, un tictac, ojos que brillan); decídelo con tu DM."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de hechicero: Auxilio, Alarma, Restablecimiento menor, Protección contra el bien y el mal.\n• Desde el nivel 5 de hechicero: Disipar magia, Protección contra energía.\n• Desde el nivel 7 de hechicero: Libertad de movimiento, Invocar constructo.\n• Desde el nivel 9 de hechicero: Restablecimiento mayor, Muro de fuerza.\nAdemás, tu magia se nota de forma ordenada (engranajes espectrales, un tictac, ojos que brillan); decídelo con tu DM.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -2088,7 +2100,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del archifeérico",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de brujo: 3: Calmar emociones, Fuego feérico, Paso brumoso, Fuerza fantasmal, Dormir · 5: Desplazamiento, Crecimiento vegetal · 7: Dominar bestia, Invisibilidad mejorada · 9: Dominar persona, Apariencia."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de brujo: Calmar emociones, Fuego feérico, Paso brumoso, Fuerza fantasmal, Dormir.\n• Desde el nivel 5 de brujo: Desplazamiento, Crecimiento vegetal.\n• Desde el nivel 7 de brujo: Dominar bestia, Invisibilidad mejorada.\n• Desde el nivel 9 de brujo: Dominar persona, Apariencia.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -2161,7 +2174,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del celestial",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de brujo: 3: Auxilio, Curar heridas, Saeta guía, Restablecimiento menor, Luz, Llama sagrada · 5: Luz del día, Revivir · 7: Guardián de la fe, Muro de fuego · 9: Restablecimiento mayor, Invocar celestial."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de brujo: Auxilio, Curar heridas, Saeta guía, Restablecimiento menor, Luz, Llama sagrada.\n• Desde el nivel 5 de brujo: Luz del día, Revivir.\n• Desde el nivel 7 de brujo: Guardián de la fe, Muro de fuego.\n• Desde el nivel 9 de brujo: Restablecimiento mayor, Invocar celestial.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,
@@ -2235,7 +2249,8 @@
     {
      "nivel": 3,
      "nombre": "Conjuros del Gran Antiguo",
-     "texto": "Siempre tienes preparados estos conjuros cuando llegas a su nivel de brujo: 3: Detectar pensamientos, Susurros discordantes, Fuerza fantasmal, Risa horrible · 5: Clarividencia, Hambre de Hadar · 7: Confusión, Invocar aberración · 9: Alterar los recuerdos, Telequinesis."
+     "texto": "Siempre tienes preparados estos conjuros, que no cuentan en tu número de conjuros preparados:\n• Desde el nivel 3 de brujo: Detectar pensamientos, Susurros discordantes, Fuerza fantasmal, Risa horrible.\n• Desde el nivel 5 de brujo: Clarividencia, Hambre de Hadar.\n• Desde el nivel 7 de brujo: Confusión, Invocar aberración.\n• Desde el nivel 9 de brujo: Alterar los recuerdos, Telequinesis.",
+     "tablaConjuros": true
     },
     {
      "nivel": 3,

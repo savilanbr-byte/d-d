@@ -851,16 +851,20 @@ body.tv .registro li { font-size: 19px; }
 .sn-rasgo { padding: 10px 12px; border-radius: 10px; background: var(--losa-2); border: 1px solid var(--linea-suave); margin-bottom: 8px; }
 .sn-rasgo b { color: var(--oro-claro); font-family: var(--f-titulo); }
 .sn-rasgo p { margin: 4px 0 0; font-size: 15px; }
-.sn-rasgo.sub { border-style: dashed; }
+.sn-rasgo.de-sub { border-style: dashed; }
 /* subclases */
-.sn-rasgo.sub { border-color: color-mix(in srgb, var(--oro) 45%, transparent); }
-.sn-rasgo.sub p, .rasgo.de-sub p, .sub-detalle .conj-texto { white-space: pre-line; }
+.sn-rasgo.de-sub { border-color: color-mix(in srgb, var(--oro) 45%, transparent); }
+.sn-rasgo.de-sub p, .rasgo.de-sub p, .sub-detalle .conj-texto { white-space: pre-line; }
 .sub-chip { font-size: 12px; padding: 0 8px; color: var(--oro-claro); border-color: color-mix(in srgb, var(--oro) 40%, transparent); vertical-align: 2px; }
 .rasgo.de-sub b { color: var(--oro-claro); }
 .sub-lema { margin: 0 0 8px; font-style: italic; color: var(--tenue); }
 .sub-detalle .pl-perfil summary .chip { font-size: 12px; padding: 0 8px; margin-right: 4px; }
 .sub-avance li > span { display: flex; flex-direction: column; gap: 2px; }
 .sub-avance small { font-size: 13px; }
+.sub-nivel { margin: 0 0 10px; }
+.sub-nivel-t { margin: 10px 0 6px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--oro); }
+.sub-nivel .pl-perfil { margin-left: 2px; }
+.sub-detalle .pl-perfil p.conj-texto, .sub-nivel .sn-rasgo p { white-space: pre-line; }
 .sub-dm { margin: 12px 0; padding: 12px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--oro) 45%, transparent); background: rgba(0, 0, 0, .15); }
 
 .sn-cambios li { align-items: center; }

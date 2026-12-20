@@ -46,7 +46,13 @@ for sc in leer('subclases-extra.json')['subclases']:
     titulo = f"Subclase de {sc['clase'].lower()}: {sc['nombre']}"; base = 'subclase-' + slug(f"{sc['clase']} {sc['nombre']}")
     nodos = [['p', f"<i>{e(sc['lema'])}</i>"], ['p', e(sc['descripcion'])]]
     for r in sc['rasgos']:
-        nodos += [['h', 4, f"Nivel {r['nivel']}: {r['nombre']}", f"{base}-nivel-{r['nivel']}-{slug(r['nombre'])}"]] + parrafos(r['texto'])
+        nodos.append(['h', 4, f"Nivel {r['nivel']}: {r['nombre']}", f"{base}-nivel-{r['nivel']}-{slug(r['nombre'])}"])
+        if r.get('tablaConjuros'):  # como en el SRD: una tabla «Nivel de X | Conjuros»
+            lineas = r['texto'].split('\n'); filas = [l for l in lineas if l.startswith('• Desde el nivel')]
+            clase = re.match(r'• Desde el nivel \d+ de (.+?):', filas[0]).group(1)
+            nodos += [['p', e(lineas[0])], ['t', r['nombre'], [[1, f'<b>Nivel de {clase}</b>', '<b>Conjuros</b>']] + [[0, re.match(r'• Desde el nivel (\d+)', l).group(1), ', '.join(f'<i>{e(x)}</i>' for x in l.split(': ', 1)[1].rstrip('.').split(', '))] for l in filas]]]
+            nodos += parrafos('\n'.join(l for l in lineas[1:] if l not in filas))
+        else: nodos += parrafos(r['texto'])
     out.append({'cap': 'clases', 'padre': slug(sc['clase']), 'nivel': 3, 'id': base, 'titulo': titulo, 'nodos': nodos + [['p', 'Resumen propio de la Mesa del DM del Manual del Jugador 2024: no viene del SRD.', 'propio']]})
 json.dump({'formato': 'mesa-del-dm/reglas-extra', 'entradas': out}, open(os.path.join(D, 'reglas-extra.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), 'entradas', file=sys.stderr)
