@@ -1263,3 +1263,8 @@ body.en-combate .barra-mi { display: none; }
 .gl-ins svg, .ins-previa svg { display: block; width: 100%; height: auto; }
 .ins-previa svg { border-radius: 8px; }
 .tv-mapa .gl-ins { width: min(100cqw, calc(100cqh * var(--ar, 1.7778))); }
+.gl-losa b { white-space: nowrap; }
+.gl-losa small { font-size: 15px; font-weight: 500; }
+.gl-sonidos p { margin: 10px 0 8px; }
+.gl-sonidos ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 4px 16px; }
+.gl-sonidos li b { display: inline-block; min-width: 2em; color: var(--oro-claro); }

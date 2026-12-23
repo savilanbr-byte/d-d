@@ -141,9 +141,24 @@ export function alfabetoDeRaza(raza){
   const t=String(raza||'').split('·')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   return RAZAS.map(([a,re])=>[t.search(re),a]).filter(([i])=>i>=0).sort((x,y)=>x[0]-y[0]).map((x)=>x[1])[0]||'';
 }
+// Fonogramas: cómo suena cada letra en boca de cada pueblo, escrito para leerlo en español.
+// Vocal por vocal y consonante por consonante (la Y suena como vocal doble), sin repetir sonido dentro de un alfabeto.
+const FONO_TXT={
+ enano:'A:e B:n C:k D:b E:o F:v G:rr H:h I:u J:kh K:kk L:r M:d N:m Ñ:nd O:i P:t Q:kr R:g S:z T:p U:a V:br W:gw X:ks Y:oi Z:tz',
+ elfico:'A:o B:m C:sh D:s E:i F:f G:y H:h I:a J:lh K:ch L:n M:v N:r Ñ:ny O:u P:w Q:th R:l S:z T:d U:e V:b W:hw X:dh Y:ei Z:ll',
+ draconico:'A:u B:v C:kh D:r E:o F:ff G:gh H:h I:e J:sk K:kr L:s M:z N:th Ñ:zh O:a P:k Q:dr R:sh S:rr T:g U:i V:vr W:hr X:ks Y:ie Z:ts',
+ infernal:'A:e B:v C:k D:g E:a F:zh G:gh H:h I:u J:rr K:kk L:z M:r N:m Ñ:mm O:i P:b Q:x R:kh S:th T:d U:o V:f W:gw X:ks Y:ui Z:tz',
+ celestial:'A:ao B:v C:s D:n E:a F:hl G:ng H:h I:e J:sh K:ks L:m M:l N:r Ñ:ll O:ou P:d Q:z R:y S:th T:b U:i V:w W:hw X:dh Y:iu Z:zh',
+ primal:'A:au B:d C:k D:t E:a F:f G:ng H:j I:u J:kh K:tk L:rr M:n N:m Ñ:ny O:e P:b Q:kr R:h S:sh T:g U:o V:w W:gw X:ts Y:ai Z:z'
+};
+const FONO=Object.fromEntries(Object.entries(FONO_TXT).map(([a,t])=>[a,Object.fromEntries(t.split(' ').map((x)=>x.split(':')))]));
+// Solo los sonidos que en español no se leen solos
+const GUIA_FONO={kh:'j muy raspada',gh:'g suave, de garganta',h:'aire, como una j suave',sh:'como al pedir silencio',zh:'sh con vibración',th:'z de España',dh:'d suave, entre los dientes',z:'s con zumbido',lh:'l y y juntas',ny:'ñ',ng:'n en la garganta',hl:'l con aire',hr:'r con aire',hw:'u con aire',w:'u corta',v:'f con vibración',tk:'chasquido',kk:'k con pausa',mm:'m larga',ff:'f larga',x:'ks'};
+export const fonoDe=(alf,l)=>FONO[alf][l]||'';
+export const guiaFono=(alf)=>Object.entries(GUIA_FONO).filter(([k])=>Object.values(FONO[alf]).includes(k)).map(([k,t])=>[k,t]);
 const memo={};
 export const glifo=(alf,l)=>`<svg viewBox="-6 -2 72 104" aria-hidden="true">${dibujo(alf,l)}</svg>`;
-export const llaveHtml=(alf)=>memo[alf]||(memo[alf]=`<ul class="gl-losa gl-${alf}" aria-label="Llave del alfabeto ${ALFABETOS[alf].nombre}">${[...ABC].map((l)=>`<li>${glifo(alf,l)}<b>${l}</b></li>`).join('')}</ul>`);
+export const llaveHtml=(alf)=>memo[alf]||(memo[alf]=`<ul class="gl-losa gl-${alf}" aria-label="Llave del alfabeto ${ALFABETOS[alf].nombre}">${[...ABC].map((l)=>`<li>${glifo(alf,l)}<b>${l} <small>(${FONO[alf][l]})</small></b></li>`).join('')}</ul>`);
 
 /* ---------- inscripciones: un texto en español dibujado en glifos sobre su material ---------- */
 const FONDO={'infernal': '#0d0a0d', 'enano': '#8d8f90', 'elfico': '#f6f0d9', 'draconico': '#c1903c', 'celestial': '#1c3f8c', 'primal': '#1d2314'};

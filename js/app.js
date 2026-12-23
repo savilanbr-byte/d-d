@@ -1,13 +1,13 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261222a';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261222a';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261222a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261222a';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261222a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261222a';
-import { animarTirada } from './animar-dados.js?v=20261222a';
-import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, limpiar as aGlifos, inscripcionAjustada } from './glifos.js?v=20261222a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261222a';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261222a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261222b';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261222b';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261222b';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261222b';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261222b';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261222b';
+import { animarTirada } from './animar-dados.js?v=20261222b';
+import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada } from './glifos.js?v=20261222b';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261222b';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261222b';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1113,7 +1113,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261222a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261222b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1216,7 +1216,7 @@ function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  Promise.all([pedirJson('reglas/creador.json?v=20261222a'), pedirJson('reglas/subclases.json?v=20261222a').catch(() => ({}))])
+  Promise.all([pedirJson('reglas/creador.json?v=20261222b'), pedirJson('reglas/subclases.json?v=20261222b').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
@@ -2559,6 +2559,8 @@ const alfElegido = (id) => { const a = ((E.personajes || {})[id] || {}).alfabeto
 const alfDe = (id) => { const a = alfElegido(id) || alfabetoDeRaza(F(id).raza); return ALFABETOS[a] ? a : ''; };
 const muestraAlf = (a) => `<span class="gl-muestra gl-${a}" aria-hidden="true">${[...'MESA'].map((l) => glifo(a, l)).join('')}</span>`;
 
+const htmlGuiaFono = (a) => `<details class="panel gl-sonidos" data-abrir="gl-sonidos"${ui.abiertos.has('gl-sonidos') ? ' open' : ''}><summary><b>Cómo se leen los sonidos</b></summary><p class="tenue">Cada letra suena por separado, también la H y la U. Los que no se leen como en español:</p><ul>${guiaFono(a).map(([k, t]) => `<li><b>${k}</b> ${t}</li>`).join('')}</ul></details>`;
+
 function vistaGlifos() {
   if (esDM()) return vistaGlifosDM();
   if (!ui.ver || !F(ui.ver).nombre) return vistaElegir();
@@ -2566,8 +2568,8 @@ function vistaGlifos() {
   const id = ui.ver, f = F(id), a = alfDe(id);
   const cab = (t) => `<div class="fila-sep"><h1 class="gl-titulo">${t}</h1><button type="button" class="btn btn-peq" data-accion="cambiar">Cambiar de personaje</button></div>${inscripcionActual() ? `<section class="panel"><h2 class="panel-titulo">En la mesa ahora</h2>${htmlInscripcion()}</section>` : ''}`;
   if (a) return `<section class="columna">${cab(`Alfabeto ${ALFABETOS[a].nombre}`)}
-    <p class="tenue gl-guia">La llave de ${esc(f.nombre)}. Busca cada glifo y escribe la letra que tiene debajo. Las tildes no se marcan y el rombo pequeño es un punto o una coma.</p>
-    ${llaveHtml(a)}</section>`;
+    <p class="tenue gl-guia">La llave de ${esc(f.nombre)}. Busca cada glifo y escribe la letra que tiene debajo; entre paréntesis está cómo suena. Las tildes no se marcan y el rombo pequeño es un punto o una coma.</p>
+    ${llaveHtml(a)}${htmlGuiaFono(a)}</section>`;
   if (alfabetoDeRaza(f.raza) !== 'comun') return `<section class="columna">${cab('Tu alfabeto')}<div class="vacio">${esc(f.nombre)} todavía no tiene un alfabeto. Pídele al DM que te dé uno.</div></section>`;
   return `<section class="columna">${cab('Elige tu alfabeto')}
     <p class="tenue gl-guia">Tu pueblo escribe con letras normales, pero ${esc(f.nombre)} aprendió otro alfabeto. Piensa en su historia: con quién creció, quién le enseñó. Después solo el DM puede cambiarlo.</p>
@@ -2584,7 +2586,7 @@ function vistaGlifosDM() {
     <section class="panel"><h2 class="panel-titulo">Llaves</h2>
       <div class="fila" role="group" aria-label="Alfabeto">${Object.entries(ALFABETOS).map(([k, x]) => `<button type="button" class="btn btn-peq${k === v ? ' btn-oro' : ''}" data-accion="alf-ver" data-a="${k}" aria-pressed="${k === v}">${x.nombre}</button>`).join('')}</div>
       <p class="tenue gl-guia" style="margin:10px 0">Pista escondida, solo la ves tú: ${ALFABETOS[v].pista}.</p>
-      ${llaveHtml(v)}</section></section>`;
+      ${llaveHtml(v)}</section>${htmlGuiaFono(v)}</section>`;
 }
 
 /* ================= HISTORIA ================= */
