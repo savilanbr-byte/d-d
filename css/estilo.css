@@ -1270,3 +1270,8 @@ body.en-combate .barra-mi { display: none; }
 .gl-sonidos p { margin: 10px 0 8px; }
 .gl-sonidos ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 4px 16px; }
 .gl-sonidos li b { display: inline-block; min-width: 2em; color: var(--oro-claro); }
+.ins-colores { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ins-color { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 2px solid var(--linea); background: var(--c); }
+.ins-color.activo { border-color: var(--oro-claro); box-shadow: 0 0 0 2px var(--noche), 0 0 0 4px var(--oro-claro); }
+.ins-otro { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
+.ins-otro input { width: 44px; height: 38px; padding: 2px; border: 1px solid var(--linea); border-radius: 8px; background: var(--losa-2); }

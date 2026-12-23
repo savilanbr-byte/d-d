@@ -111,7 +111,7 @@ El DM ve qué alfabeto conoce cada personaje, puede cambiarlo (se guarda en `per
 
 Debajo de cada glifo va la letra y, entre paréntesis, su sonido en ese alfabeto, en el Alfabeto Fonético Internacional (`FONO_TXT` en `js/glifos.js`), para leer textos en voz alta.
 
-**Inscripciones.** En **DM → Mesa → Inscripción en glifos** el DM escribe en español, elige el alfabeto (y si va sin espacios o de derecha a izquierda), ve cómo queda y la muestra en la Mesa y la TV en lugar del mapa. Los jugadores también la ven en **Glifos**, encima de su llave. Se guarda en `escena/inscripcion`; el texto en español solo se muestra en el panel del DM. Al poner un mapa o una ilustración, sale de la Mesa.
+**Inscripciones.** En **DM → Mesa → Inscripción en glifos** el DM escribe en español, elige el alfabeto (y si va sin espacios o de derecha a izquierda), puede cambiar el fondo (nueve materiales), el color de los glifos y el efecto (plano, tallado o con brillo), ve cómo queda y la muestra en la Mesa y la TV en lugar del mapa. Los jugadores también la ven en **Glifos**, encima de su llave. Se guarda en `escena/inscripcion`; el texto en español solo se muestra en el panel del DM. Al poner un mapa o una ilustración, sale de la Mesa.
 
 ## Creador de personajes
 
