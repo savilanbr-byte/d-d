@@ -1257,3 +1257,9 @@ body.en-combate .barra-mi { display: none; }
 @media (min-width: 900px) and (max-width: 1000px) { .nav-sup { gap: 0; } .nav-sup a { padding: 8px 9px; letter-spacing: .03em; } }
 .barra-per { display: inline-block; }
 .barra-per::first-letter { text-transform: uppercase; }
+
+/* ---------- Inscripciones en glifos ---------- */
+.gl-ins { margin: 0; border-radius: var(--r); overflow: hidden; line-height: 0; }
+.gl-ins svg, .ins-previa svg { display: block; width: 100%; height: auto; }
+.ins-previa svg { border-radius: 8px; }
+.tv-mapa .gl-ins { width: min(100cqw, calc(100cqh * var(--ar, 1.7778))); }

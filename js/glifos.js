@@ -144,3 +144,52 @@ export function alfabetoDeRaza(raza){
 const memo={};
 export const glifo=(alf,l)=>`<svg viewBox="-6 -2 72 104" aria-hidden="true">${dibujo(alf,l)}</svg>`;
 export const llaveHtml=(alf)=>memo[alf]||(memo[alf]=`<ul class="gl-losa gl-${alf}" aria-label="Llave del alfabeto ${ALFABETOS[alf].nombre}">${[...ABC].map((l)=>`<li>${glifo(alf,l)}<b>${l}</b></li>`).join('')}</ul>`);
+
+/* ---------- inscripciones: un texto en español dibujado en glifos sobre su material ---------- */
+const FONDO={'infernal': '#0d0a0d', 'enano': '#8d8f90', 'elfico': '#f6f0d9', 'draconico': '#c1903c', 'celestial': '#1c3f8c', 'primal': '#1d2314'};
+export function limpiar(t){return[...t.normalize('NFC').toUpperCase()].map(c=>c==='Ñ'?c:c.normalize('NFD')[0]).map(c=>ABC.includes(c)?c:/[.,;:]/.test(c)?'·':/\s/.test(c)?' ':'').join('').replace(/ +/g,' ').trim()}
+function renglones(t,n){const out=[];let l='';for(let p of t.split(' ')){while(p.length>n){if(l){out.push(l);l=''}out.push(p.slice(0,n));p=p.slice(n)}if((l+' '+p).trim().length>n){out.push(l);l=p}else l=(l+' '+p).trim()}if(l)out.push(l);return out}
+let semilla=1;const az=()=>(semilla=(semilla*16807)%2147483647)/2147483647;
+function material(a,W,H){semilla=77;let s=`<rect width="${W}" height="${H}" fill="${FONDO[a]}"/>`;const r=v=>Math.round(v);
+ if(a==='infernal'){for(let i=0;i<26;i++){const x=az()*W,y=az()*H,d=60+az()*220;s+=`<path d="M${r(x)} ${r(y)}l${r(d)} ${r(-d*az())}l${r(-d*az())} ${r(d)}Z" fill="${i%2?'#fff':'#a13a5a'}" opacity="${(.02+az()*.05).toFixed(3)}"/>`}
+  for(let i=0;i<5;i++){let x=az()*W,y=i%2?H:0,p=`M${r(x)} ${y}`;for(let k=0;k<5;k++){x+=az()*70-35;y+=(i%2?-1:1)*(2+az()*7);p+=`L${r(x)} ${r(y)}`}s+=`<path d="${p}" fill="none" stroke="#9a2c14" stroke-width="2.5" opacity=".8"/>`}}
+ if(a==='enano'){for(let i=0;i<W*H/1800;i++)s+=`<circle cx="${r(az()*W)}" cy="${r(az()*H)}" r="${(.6+az()*1.8).toFixed(1)}" fill="${i%3?'#4e5154':'#d5d6d3'}" opacity=".35"/>`;
+  s+=`<path d="M0 0H${W}V${H}H0ZM14 14V${H-14}H${W-14}V14Z" fill="#76797b"/><path d="M14 ${H-14}V14H${W-14}" fill="none" stroke="#4f5255" stroke-width="3"/><path d="M14 ${H-14}H${W-14}V14" fill="none" stroke="#c3c5c4" stroke-width="3"/>`}
+ if(a==='draconico'){for(let f=0,y=-20;y<H+40;y+=34,f++)for(let x=f%2?-34:0;x<W+34;x+=68)s+=`<path d="M${x-34} ${y}Q${x-30} ${y+38} ${x} ${y+52}Q${x+30} ${y+38} ${x+34} ${y}" fill="none" stroke="#8f6420" stroke-width="2" opacity=".45"/>`;
+  s+=`<rect x="7" y="7" width="${W-14}" height="${H-14}" fill="none" stroke="#6e4712" stroke-width="5"/><rect x="13" y="13" width="${W-26}" height="${H-26}" fill="none" stroke="#e9c777" stroke-width="2"/>`}
+ if(a==='celestial'){for(let i=9;i>0;i--)s+=`<circle cx="${W/2}" cy="${H*1.15}" r="${r(i*W/13)}" fill="#7fb4f5" opacity=".045"/>`;
+  s+=`<rect x="12" y="12" width="${W-24}" height="${H-24}" rx="${r(Math.min(70,H/4))}" fill="none" stroke="#f3d98b" stroke-width="2"/>`}
+ if(a==='elfico'){s+=`<rect x="12" y="12" width="${W-24}" height="${H-24}" rx="26" fill="none" stroke="#b28a35" stroke-width="2"/>`;
+  for(const[x,y,sx,sy]of[[12,12,1,1],[W-12,12,-1,1],[12,H-12,1,-1],[W-12,H-12,-1,-1]])s+=`<g transform="translate(${x} ${y}) scale(${sx} ${sy})" fill="#4f8a62"><rect width="34" height="34" x="-4" y="-4" fill="#f6f0d9"/><path d="M4 4Q34 2 48 24Q18 30 4 4ZM4 4Q2 34 24 48Q30 18 4 4Z"/><circle cx="32" cy="32" r="4" fill="#b28a35"/></g>`}
+ return s}
+function tinta(a,g){ // g: grupo de glifos ya colocado
+ if(a==='infernal')return`<g color="#ff4a12" fill="#ff4a12" stroke="#ff4a12" stroke-width="13" stroke-linejoin="round" opacity=".16">${g}</g><g color="#ff5a1a" fill="#ff5a1a" stroke="#ff5a1a" stroke-width="5" stroke-linejoin="round" opacity=".4">${g}</g><g color="#ffc46b" fill="#ffc46b">${g}</g>`;
+ if(a==='enano')return`<g color="#d2d4d2" fill="#d2d4d2" transform="translate(2 2.4)">${g}</g><g color="#26292c" fill="#26292c">${g}</g>`;
+ if(a==='draconico')return`<g color="#f0d189" fill="#f0d189" transform="translate(1.6 2)">${g}</g><g color="#321a06" fill="#321a06">${g}</g>`;
+ if(a==='primal')return`<g color="#f8e8c0" fill="#f8e8c0">${g}</g>`;
+ if(a==='celestial')return`<g color="#fff3cf" fill="#fff3cf">${g}</g>`;
+ return`<g color="#163f4a" fill="#163f4a">${g}</g>`}
+// Primal: las letras ocupan placas contiguas y los espacios quedan como placas vacías.
+function caparazon(t,W,h,reves){
+ const k=h*1.12/100,av=68*k,paso=80*k,n=Math.max(3,Math.floor((W-av*1.2)/av)),L=renglones(t,n),f=Math.max(1,L.length),H=Math.round((f+1)*paso+100*k),y0=(H-(f-1)*paso-100*k)/2;
+ const pos=(c,i)=>`translate(${(W/2+(c-n/2+(i%2?.25:-.25))*av+4*k).toFixed(1)} ${(y0+i*paso).toFixed(1)}) scale(${k.toFixed(3)})`;
+ let b='';for(let i=-2;i<f+2;i++)for(let c=-2;c<n+2;c++)b+=`<path d="${PLACA}" transform="${pos(c,i)}" fill="${['#4a5731','#53603a','#414d2b'][((c*2+i*5)%3+3)%3]}"/>`;
+ const g=L.map((l,i)=>{const s=reves?[...l].reverse():[...l],c0=Math.floor((n-s.length)/2);return s.map((c,j)=>c===' '?'':`<g transform="${pos(c0+j,i)}">${c==='·'?'<path d="M30 40L40 50L30 60L20 50Z"/>':dibujo('primal',c)}</g>`).join('')}).join('');
+ return{W,H,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Inscripción en glifos">${material('primal',W,H)}${b}${tinta('primal',g)}</svg>`}}
+export function inscripcion(a,t,W,h,junto,reves){
+ t=limpiar(t);if(junto)t=t.replace(/ /g,'');
+ if(a==='primal')return caparazon(t,W,h,reves);
+ const k=h/100,av=70*k,m=Math.max(34,h*.62),n=Math.max(3,Math.floor((W-2*m)/av)),L=renglones(t,n),paso=h*1.4,H=Math.round(Math.max(2*m+Math.max(1,L.length)*paso-h*.4,h*2.6)),y0=(H-(L.length*paso-h*.4))/2;
+ const g=L.map((l,i)=>{const s=reves?[...l].reverse():[...l],x0=(W-s.length*av)/2;return s.map((c,j)=>c===' '?'':`<g transform="translate(${(x0+j*av+5*k).toFixed(1)} ${(y0+i*paso).toFixed(1)}) scale(${k.toFixed(3)})">${c==='·'?'<path d="M30 42L38 50L30 58L22 50Z"/>':dibujo(a,c)}</g>`).join('')}).join('');
+ return{W,H,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Inscripción en glifos">${material(a,W,H)}${tinta(a,g)}</svg>`}}
+
+// Inscripción a la medida: el glifo más grande con el que el conjunto no pasa de «alto» veces el ancho
+const hechas=new Map();
+export function inscripcionAjustada({a,t,junto,reves},W,alto,hMax,hMin){
+  const k=JSON.stringify([a,t,!!junto,!!reves,W]);
+  if(!hechas.has(k)){
+    let r;for(let h=hMax;h>=hMin;h-=4){r=inscripcion(a,t,W,h,junto,reves);if(r.H/r.W<=alto)break}
+    if(hechas.size>30)hechas.clear();hechas.set(k,{svg:r.svg,ar:(r.W/r.H).toFixed(4)});
+  }
+  return hechas.get(k);
+}
