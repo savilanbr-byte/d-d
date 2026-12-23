@@ -141,19 +141,19 @@ export function alfabetoDeRaza(raza){
   const t=String(raza||'').split('·')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   return RAZAS.map(([a,re])=>[t.search(re),a]).filter(([i])=>i>=0).sort((x,y)=>x[0]-y[0]).map((x)=>x[1])[0]||'';
 }
-// Fonogramas: cómo suena cada letra en boca de cada pueblo, escrito para leerlo en español.
-// Vocal por vocal y consonante por consonante (la Y suena como vocal doble), sin repetir sonido dentro de un alfabeto.
+// Fonética: cómo suena cada letra en boca de cada pueblo, en el Alfabeto Fonético Internacional (AFI).
+// Vocal por vocal y consonante por consonante (la Y es un diptongo), sin repetir sonido dentro de un alfabeto.
 const FONO_TXT={
- enano:'A:e B:n C:k D:b E:o F:v G:rr H:h I:u J:kh K:kk L:r M:d N:m Ñ:nd O:i P:t Q:kr R:g S:z T:p U:a V:br W:gw X:ks Y:oi Z:tz',
- elfico:'A:o B:m C:sh D:s E:i F:f G:y H:h I:a J:lh K:ch L:n M:v N:r Ñ:ny O:u P:w Q:th R:l S:z T:d U:e V:b W:hw X:dh Y:ei Z:ll',
- draconico:'A:u B:v C:kh D:r E:o F:ff G:gh H:h I:e J:sk K:kr L:s M:z N:th Ñ:zh O:a P:k Q:dr R:sh S:rr T:g U:i V:vr W:hr X:ks Y:ie Z:ts',
- infernal:'A:e B:v C:k D:g E:a F:zh G:gh H:h I:u J:rr K:kk L:z M:r N:m Ñ:mm O:i P:b Q:x R:kh S:th T:d U:o V:f W:gw X:ks Y:ui Z:tz',
- celestial:'A:ao B:v C:s D:n E:a F:hl G:ng H:h I:e J:sh K:ks L:m M:l N:r Ñ:ll O:ou P:d Q:z R:y S:th T:b U:i V:w W:hw X:dh Y:iu Z:zh',
- primal:'A:au B:d C:k D:t E:a F:f G:ng H:j I:u J:kh K:tk L:rr M:n N:m Ñ:ny O:e P:b Q:kr R:h S:sh T:g U:o V:w W:gw X:ts Y:ai Z:z'
+ enano:'A:e B:n C:k D:b E:o F:v G:r H:h I:u J:x K:kː L:ɾ M:d N:m Ñ:ⁿd O:i P:t Q:q R:ɡ S:z T:p U:a V:f W:ɡʷ X:t͡ʃ Y:oi̯ Z:t͡s',
+ elfico:'A:o B:m C:ʃ D:s E:i F:f G:j H:h I:a J:ʎ K:t͡ʃ L:n M:v N:ɾ Ñ:ɲ O:u P:w Q:θ R:l S:z T:d U:e V:b W:ʍ X:ð Y:ei̯ Z:ʒ',
+ draconico:'A:u B:v C:x D:ɾ E:o F:f G:ɣ H:h I:e J:ɬ K:q L:s M:z N:θ Ñ:ʒ O:a P:k Q:d R:ʃ S:r T:ɡ U:i V:β W:ʍ X:t͡ʃ Y:i̯e Z:t͡s',
+ infernal:'A:e B:v C:k D:ɡ E:a F:ʒ G:ɣ H:h I:u J:r K:q L:z M:ɾ N:m Ñ:ŋ O:i P:b Q:t͡ʃ R:χ S:θ T:d U:o V:f W:ɡʷ X:ʃ Y:ui̯ Z:d͡z',
+ celestial:'A:ɔ B:v C:s D:n E:a F:ɬ G:ŋ H:h I:e J:ʃ K:t͡s L:m M:l N:ɾ Ñ:ʎ O:o P:d Q:z R:j S:θ T:b U:i V:w W:ʍ X:ð Y:iu̯ Z:ʒ',
+ primal:'A:au̯ B:d C:k D:t E:a F:f G:ŋ H:ʔ I:u J:χ K:ǃ L:r M:n N:m Ñ:ɲ O:e P:b Q:q R:h S:ʃ T:ɡ U:o V:w W:ɡʷ X:t͡s Y:ai̯ Z:z'
 };
 const FONO=Object.fromEntries(Object.entries(FONO_TXT).map(([a,t])=>[a,Object.fromEntries(t.split(' ').map((x)=>x.split(':')))]));
-// Solo los sonidos que en español no se leen solos
-const GUIA_FONO={kh:'j muy raspada',gh:'g suave, de garganta',h:'aire, como una j suave',sh:'como al pedir silencio',zh:'sh con vibración',th:'z de España',dh:'d suave, entre los dientes',z:'s con zumbido',lh:'l y y juntas',ny:'ñ',ng:'n en la garganta',hl:'l con aire',hr:'r con aire',hw:'u con aire',w:'u corta',v:'f con vibración',tk:'chasquido',kk:'k con pausa',mm:'m larga',ff:'f larga',x:'ks'};
+// Los símbolos que no se leen como la letra española
+const GUIA_FONO={'ɡ':'g de «gato»','ɣ':'g suave de «lago»','r':'rr de «perro»','ɾ':'r de «pero»','x':'j fuerte, como en España','χ':'j más raspada, en la garganta','h':'j suave, como en Colombia','v':'v del inglés «very»','β':'b suave de «lobo»','z':'s con zumbido, como una abeja','θ':'z de España','ð':'d suave de «nada»','ʃ':'sh de «show»','ʒ':'sh con vibración, como la ll argentina','t͡ʃ':'ch de «chico»','t͡s':'ts de «pizza»','d͡z':'ds con zumbido','ɲ':'ñ de «niño»','ŋ':'n de «tengo»','ʎ':'ll tradicional, casi «li»','j':'i de «hielo»','w':'u de «hueso»','ʍ':'u de «hueso», soplada','ɬ':'l soplada, sin voz','q':'k muy atrás, en la garganta','kː':'k sostenida','ⁿd':'nd en un solo golpe','ɡʷ':'gu de «guapo»','ʔ':'corte de aire, como en «oh-oh»','ǃ':'chasquido de la lengua','ɔ':'o muy abierta','oi̯':'oi de «oigo»','ei̯':'ei de «reina»','ui̯':'ui de «muy»','ai̯':'ai de «baile»','au̯':'au de «causa»','iu̯':'iu de «ciudad»','i̯e':'ie de «pie»'};
 export const fonoDe=(alf,l)=>FONO[alf][l]||'';
 export const guiaFono=(alf)=>Object.entries(GUIA_FONO).filter(([k])=>Object.values(FONO[alf]).includes(k)).map(([k,t])=>[k,t]);
 const memo={};

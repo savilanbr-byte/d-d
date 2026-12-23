@@ -2559,7 +2559,7 @@ const alfElegido = (id) => { const a = ((E.personajes || {})[id] || {}).alfabeto
 const alfDe = (id) => { const a = alfElegido(id) || alfabetoDeRaza(F(id).raza); return ALFABETOS[a] ? a : ''; };
 const muestraAlf = (a) => `<span class="gl-muestra gl-${a}" aria-hidden="true">${[...'MESA'].map((l) => glifo(a, l)).join('')}</span>`;
 
-const htmlGuiaFono = (a) => `<details class="panel gl-sonidos" data-abrir="gl-sonidos"${ui.abiertos.has('gl-sonidos') ? ' open' : ''}><summary><b>Cómo se leen los sonidos</b></summary><p class="tenue">Cada letra suena por separado, también la H y la U. Los que no se leen como en español:</p><ul>${guiaFono(a).map(([k, t]) => `<li><b>${k}</b> ${t}</li>`).join('')}</ul></details>`;
+const htmlGuiaFono = (a) => `<details class="panel gl-sonidos" data-abrir="gl-sonidos"${ui.abiertos.has('gl-sonidos') ? ' open' : ''}><summary><b>Cómo se leen los símbolos</b></summary><p class="tenue">Están en el Alfabeto Fonético Internacional (AFI). Cada letra suena por separado, también la H y la U. Los que no se leen como la letra española:</p><ul>${guiaFono(a).map(([k, t]) => `<li><b>${k}</b> ${t}</li>`).join('')}</ul></details>`;
 
 function vistaGlifos() {
   if (esDM()) return vistaGlifosDM();
@@ -2568,7 +2568,7 @@ function vistaGlifos() {
   const id = ui.ver, f = F(id), a = alfDe(id);
   const cab = (t) => `<div class="fila-sep"><h1 class="gl-titulo">${t}</h1><button type="button" class="btn btn-peq" data-accion="cambiar">Cambiar de personaje</button></div>${inscripcionActual() ? `<section class="panel"><h2 class="panel-titulo">En la mesa ahora</h2>${htmlInscripcion()}</section>` : ''}`;
   if (a) return `<section class="columna">${cab(`Alfabeto ${ALFABETOS[a].nombre}`)}
-    <p class="tenue gl-guia">La llave de ${esc(f.nombre)}. Busca cada glifo y escribe la letra que tiene debajo; entre paréntesis está cómo suena. Las tildes no se marcan y el rombo pequeño es un punto o una coma.</p>
+    <p class="tenue gl-guia">La llave de ${esc(f.nombre)}. Busca cada glifo y escribe la letra que tiene debajo; entre paréntesis está su sonido en el alfabeto fonético internacional. Las tildes no se marcan y el rombo pequeño es un punto o una coma.</p>
     ${llaveHtml(a)}${htmlGuiaFono(a)}</section>`;
   if (alfabetoDeRaza(f.raza) !== 'comun') return `<section class="columna">${cab('Tu alfabeto')}<div class="vacio">${esc(f.nombre)} todavía no tiene un alfabeto. Pídele al DM que te dé uno.</div></section>`;
   return `<section class="columna">${cab('Elige tu alfabeto')}
