@@ -1275,3 +1275,42 @@ body.en-combate .barra-mi { display: none; }
 .ins-color.activo { border-color: var(--oro-claro); box-shadow: 0 0 0 2px var(--noche), 0 0 0 4px var(--oro-claro); }
 .ins-otro { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
 .ins-otro input { width: 44px; height: 38px; padding: 2px; border: 1px solid var(--linea); border-radius: 8px; background: var(--losa-2); }
+/* ---------- Checklist de turno (Combate) ---------- */
+.tc.tc-activo { border-color: color-mix(in srgb, var(--c, var(--oro)) 70%, transparent); }
+.tc .panel-titulo .chip { text-transform: none; letter-spacing: 0; font-family: var(--f-cuerpo); }
+.chip.bueno { border-color: rgba(121, 194, 122, .6); color: #cdeccd; background: rgba(121, 194, 122, .12); }
+.tc-ecos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.tc-eco { border-radius: 8px; padding: 8px 4px; text-align: center; background: var(--oro); color: #1d1608; line-height: 1.15; }
+.tc-eco b { display: block; font-size: clamp(13px, 3.4vw, 16px); }
+.tc-eco small { font-size: 13px; }
+.tc-eco.rea { background: var(--cristal); }
+.tc-eco.usado { background: var(--losa-3); color: var(--tenue); }
+.tc-eco.usado b { text-decoration: line-through; }
+.tc-cols { display: grid; gap: 4px 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
+.tc-sec { margin-top: 10px; }
+.tc-sec .sub .tenue { font-family: var(--f-cuerpo); letter-spacing: 0; font-size: 14px; }
+.tc-lista { list-style: none; margin: 0; padding: 0; }
+.tc-op { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--linea-suave); }
+.tc-op.agotado .tc-txt { opacity: .55; }
+.tc-caja { flex: none; width: 32px; height: 32px; margin: -2px 0; border-radius: 7px; border: 2px solid var(--oro); background: transparent; position: relative; }
+.tc-caja::before { content: ""; position: absolute; inset: -6px; }
+.tc-caja[aria-pressed="true"] { background: var(--oro); }
+.tc-caja[aria-pressed="true"]::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #1d1608; font-weight: 700; font-size: 18px; }
+.tc-caja:disabled { opacity: .35; cursor: default; }
+.tc-txt { flex: 1; min-width: 0; }
+.tc-txt b { display: block; font-weight: 500; }
+.tc-txt small { display: block; color: var(--tenue); font-size: 15px; line-height: 1.35; }
+.tc-op.hecho .tc-txt b { color: var(--oro-claro); }
+.tc-usos { flex: none; font-size: 14px; color: var(--oro-claro); padding-top: 2px; }
+.tc-usos.malo { color: var(--peligro); }
+.tc-comunes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip-btn { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--linea); background: var(--losa); color: var(--texto); font-size: 15px; }
+.chip-btn[aria-pressed="true"] { background: var(--oro); color: #1d1608; border-color: var(--oro); }
+.chip-btn:disabled { opacity: .45; cursor: default; }
+.tc-reservas { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.tc-res { display: inline-flex; align-items: center; gap: 6px; }
+.tc-res b { min-width: 44px; text-align: center; }
+.tc-fin h3 { font-size: 18px; color: var(--oro-claro); margin: 0 0 8px; }
+.tc-fin .vinetas { margin-bottom: 10px; }
+.tc-terminar { width: 100%; }
+@media (min-width: 900px) { .tc-terminar { width: auto; } }
