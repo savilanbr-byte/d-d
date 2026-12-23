@@ -1,0 +1,146 @@
+// Alfabetos de glifos para escribir en español (acertijos de traducción).
+// Son 27 letras por alfabeto, sin tildes y con Ñ. Los trazos son propios: no usan los oficiales de D&D.
+// Cada glifo vive en una caja de 60 x 100. Todos los trazos son originales.
+export const ABC='ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';
+
+// INFERNAL: garras. [x1,y1,x2,y2,curva,grosor]; 'd' = brasa (rombo) que solo llevan las vocales.
+const g1=[44,5,44,95,-36,10], g2=[16,5,16,95,36,10], daga=[30,3,30,97,0,10], cuL=[30,96,7,6,-12,9], cuR=[30,96,53,6,12,9], tajo=[51,6,9,94,6,10];
+const INFERNAL={
+ A:[cuL,cuR,'d30,26'], E:[[30,34,30,97,0,11],[12,44,48,44,-10,7],'d30,14'], I:[g1,'d42,50'],
+ O:[[22,8,22,92,-22,8],[38,8,38,92,22,8],'d30,50'], U:[[30,4,7,94,-12,9],[30,4,53,94,12,9],'d30,72'],
+ B:[daga,[6,26,54,26,14,8]], C:[tajo,[13,22,48,72,-4,7]], D:[g2,[28,34,2,20,0,7],[28,62,2,78,0,7]],
+ F:[cuL,cuR,[10,56,50,56,10,7]], G:[daga,[30,24,5,44,-5,7],[30,50,55,70,-5,7]],
+ H:[g1,[26,36,56,22,0,7],[26,60,56,76,0,7]], J:[tajo,[30,14,4,52,5,7],[56,48,30,88,5,7]],
+ K:[g2,[4,50,56,50,-8,7]], L:[[30,4,7,94,-12,9],[30,4,53,94,12,9],[30,40,30,98,0,9]], M:[g1,[56,22,56,78,-16,8]],
+ N:[g1], 'Ñ':[g1,[22,50,58,50,8,7]], P:[daga,[6,72,54,72,-14,8]],
+ Q:[g2,[4,22,4,78,16,8]], R:[tajo,[6,14,42,14,-8,7]], S:[g2],
+ T:[daga,[30,22,6,8,0,7],[30,46,6,32,0,7],[30,46,54,32,0,7]], V:[tajo], W:[cuL,cuR,[30,58,19,14,-5,6],[30,58,41,14,5,6]],
+ X:[tajo,[6,14,42,14,-8,7],[18,86,54,86,8,7]], Y:[daga,[6,26,54,26,14,8],[6,72,54,72,-14,8]],
+ Z:[g1,[4,22,44,22,8,7],[4,78,44,78,-8,7]]
+};
+
+// ENANO: cincel. Columnas a b c, filas 1 a 5; solo rectas. Las vocales tienen dos pilares.
+const ENANO={
+ A:'a1a5 c1c5 a1b2 b2c1', E:'a1a5 c1c5 a2c2 a4c4', I:'a1a5 c1c5', O:'a1a5 c1c5 a5b4 b4c5 a1b2 b2c1', U:'a1a5 c1c5 a4c2',
+ B:'b1b5 b3a4 b3c4', C:'b1b5 b5c4 b4c3', D:'b1b5 b2c3 a3b4', F:'b1b5 b1a2 a2b3', G:'b1b5 b1c2 c2b3 b3c4', H:'b1b5 b1c2',
+ J:'b1b5 a4c2', K:'b1b5 b1a2 b1c2', L:'b1b5 b2c1 b2a1', M:'b1b5 b5a4 b5c4 b1a2 b1c2', N:'b1b5 a2c4', 'Ñ':'b1b5 a2c4 a3c5',
+ P:'b1b5 b1a2 b2a3', Q:'b1b5 b3c4 c4b5 b3a4 a4b5', R:'a1c5 c1a5 a1c1', S:'b1b5 b1c2 b2c3', T:'b1b5 b1c2 c2b3 b1a2 a2b3',
+ V:'b1b5 b5a4 b4a3', W:'b1b5 a2b3 b3c2 a4b5 b5c4', X:'a1a3 a3c3 c3c5', Y:'b1b5 b5a4 b5c4', Z:'c1c3 c3a3 a3a5'
+};
+
+// ÉLFICO: pluma. Un solo trazo que sube o baja; las vocales son cortas y llevan un punto.
+const o='M30 36C10 36 10 68 30 68C50 68 50 36 30 36',c='M8 46C16 28 28 34 30 50C32 68 44 72 53 56',u='M12 36C9 76 49 76 48 36',n='M12 68C9 28 51 28 48 68',e='M49 58C38 76 12 70 13 51C14 32 44 32 43 50C42 61 28 60 28 50';
+const oA='M30 36C28 18 38 8 55 10',oB='M30 68C32 84 22 95 5 91',cA='M8 46C2 26 14 8 34 9',cB='M53 56C58 76 46 94 25 92',uA='M48 36C48 18 36 8 18 10',uB='M30 66C30 84 40 94 56 88',nA='M30 38C30 20 20 9 4 14',nB='M48 68C48 86 34 95 16 91',eA='M13 51C8 28 18 10 38 8',eB='M49 58C56 78 42 95 18 91';
+const ELFICO={
+ A:['M30 42C24 52 26 66 40 66','.30,26'], E:[o,'.30,52'], I:[n,'.30,64'], O:[u,'.30,40'], U:[c,'.42,38'],
+ B:[c,cA], C:[n,nB], D:[u,uB], F:[e,eB], G:[c,cB], H:[o,oA,oB], J:[e,eA,eB], K:[u,'M30 8L30 66'], L:[n,nA], M:[c,cA,cB],
+ N:[c], 'Ñ':[e,eA], P:[u,uA], Q:[n,nA,nB], R:[c,'M34 8C20 30 42 70 26 94'], S:[e], T:[n,'M30 38L30 94'],
+ V:[o,'M3 54C18 40 42 64 57 50'], W:[u,uA,uB], X:[o,oB], Y:[c,cB,'M8 46L8 80'], Z:[o,oA]
+};
+
+// DRACÓNICO: colmillos. Cuñas [x1,y1,x2,y2] de la cabeza ancha a la punta; 'o' = ojo rasgado, solo en vocales.
+const DRACONICO={
+ A:['o30,20',[30,38,30,97]], E:['o30,50',[30,2,30,36],[30,98,30,64]], I:['o30,80',[30,3,30,64]],
+ O:['o30,50',[3,16,57,16],[57,84,3,84]], U:['o30,20',[8,36,28,97],[52,36,32,97]],
+ B:[[8,8,54,48],[54,54,8,94]], C:[[3,18,57,18],[30,34,30,97]], D:[[8,6,54,94],[52,6,6,94]],
+ F:[[54,6,8,32],[6,36,52,62],[54,68,8,94]], G:[[8,5,27,95],[52,5,33,95]], H:[[30,3,30,66],[3,82,57,82]],
+ J:[[8,6,54,94]], K:[[3,18,57,18],[3,50,57,50],[3,82,57,82]], L:[[26,5,6,95],[34,5,54,95]],
+ M:[[3,14,44,14],[50,26,50,96]], N:[[30,4,30,96]], 'Ñ':[[15,4,15,96],[45,4,45,96]],
+ P:[[46,4,46,96],[2,30,36,30],[2,68,36,68]], Q:[[15,4,15,96],[45,96,45,4]],
+ R:[[10,4,10,58],[30,22,30,78],[50,42,50,96]], S:[[52,8,6,48],[6,54,52,94]],
+ T:[[14,4,14,96],[58,30,24,30],[58,68,24,68]], V:[[50,4,50,58],[30,22,30,78],[10,42,10,96]],
+ W:[[57,32,3,32],[3,68,57,68]], X:[[30,4,30,96],[4,14,22,46],[56,14,38,46]],
+ Y:[[3,50,57,50],[30,2,30,38],[30,98,30,62]], Z:[[30,96,30,4],[4,86,22,54],[56,86,38,54]]
+};
+
+// CELESTIAL: constelaciones. trazo | estrella mayor | estrellas menores | halo x,y,r (solo vocales)
+const CELESTIAL={
+ A:'M30 44L30 90|30,26|30,90|30,26,18', E:'M30 10L30 56|30,74|30,10|30,74,18', I:'|30,50||30,50,22',
+ O:'M30 8L30 32M30 68L30 92|30,50|30,8 30,92|30,50,18', U:'M20 45L8 90M40 45L52 90|30,30|8,90 52,90|30,30,18',
+ B:'M10 14L50 86M50 14L10 86|30,50|10,14 50,86 50,14 10,86', C:'M8 20L52 20L30 86Z|30,86|8,20 52,20',
+ D:'M30 12L52 50L30 88L8 50Z|30,12|52,50 30,88 8,50', F:'M30 10L30 88M8 54Q30 14 52 54|30,88|30,10 8,54 52,54',
+ G:'M30 12L30 90M8 46Q30 86 52 46|30,12|30,90 8,46 52,46', H:'M12 12Q56 50 12 88M34 50L54 50|54,50|12,12 12,88',
+ J:'M48 12Q4 50 48 88M26 50L6 50|6,50|48,12 48,88', K:'M30 90L30 48M30 48L8 14M30 48L52 14|30,48|30,90 8,14 52,14',
+ L:'M16 12Q72 50 16 88|16,12|16,88', M:'M44 12Q-12 50 44 88|44,88|44,12', N:'M50 12L10 36L50 64L10 88|10,88|50,12 10,36 50,64',
+ 'Ñ':'M30 10L30 90M8 26L52 74|52,74|30,10 30,90 8,26', P:'M10 14L30 86L50 14|30,86|10,14 50,14',
+ Q:'M30 14L52 82L8 82Z|30,14|52,82 8,82', R:'M10 12L50 36L10 64L50 88|10,12|50,36 10,64 50,88',
+ S:'M10 86L30 14L50 86|30,14|10,86 50,86', T:'M10 12L10 56Q30 100 50 56L50 12|30,78|10,12 50,12',
+ V:'M10 88L10 44Q30 0 50 44L50 88|30,22|10,88 50,88', W:'M8 20L52 20M8 80L52 80M30 20L30 80|30,50|8,20 52,20 8,80 52,80',
+ X:'M8 88L26 64L20 32L50 12|50,12|8,88 26,64 20,32', Y:'M52 88L34 64L40 32L10 12|10,12|52,88 34,64 40,32',
+ Z:'M30 10L30 52L8 88M30 52L52 88|30,52|30,10 8,88 52,88'
+};
+
+// PRIMAL: placas de caparazón. Consonantes = cordel | nudos; vocales = huellas de animal (trazos ya dibujados).
+const PLACA='M30 0L62 25V75L30 100L-2 75V25Z';
+const el=(x,y,a,b,r=0)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${r} ${x} ${y})"/>`;
+const HUELLA={
+ A:'<path d="M30 50C41 50 50 62 48 71C46 79 37 75 30 75C23 75 14 79 12 71C10 62 19 50 30 50Z"/>'+el(11,45,5,8,-22)+el(23,32,5.5,9,-6)+el(37,32,5.5,9,6)+el(49,45,5,8,22), // felino
+ E:'<path d="M30 80L30 22M30 64L10 34M30 64L50 34" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>', // ave
+ I:'<path d="M27 22C10 30 8 60 14 78C20 80 26 76 27 70ZM33 22C50 30 52 60 46 78C40 80 34 76 33 70Z"/>', // pezuña
+ O:el(30,58,18,20)+[[9,36,-40],[19,27,-20],[30,23,0],[41,27,20],[51,36,40]].map(([x,y,r])=>el(x,y,3.4,8,r)).join(''), // tortuga
+ U:el(19,34,6.5,17,-6)+el(41,34,6.5,17,6)+el(30,64,5.5,7)+el(30,82,5,6.5) // liebre
+};
+const PRIMAL={
+ B:'M30 6L30 94|30,50', C:'M2 30C10 72 50 72 58 30|30,61', D:'M30 94L30 54M30 54C24 38 12 32 2 28M30 54C36 38 48 32 58 28|30,54',
+ F:'M30 6C30 44 40 62 58 72|33,38', G:'M34 3L34 97M2 28C24 38 24 62 2 72|', H:'M2 26C26 38 26 62 2 74M58 26C34 38 34 62 58 74|',
+ J:'M30 6C62 26 44 44 30 50C16 56 -2 74 30 94|44,29 16,71', K:'M2 28L58 72M58 28L2 72|', L:'M2 70C10 28 50 28 58 70|30,39',
+ M:'M30 6L30 46M30 46C24 62 12 68 2 72M30 46C36 62 48 68 58 72|30,46', N:'M2 28C36 28 24 72 58 72|', 'Ñ':'M58 28C24 28 36 72 2 72|30,50',
+ P:'M58 26C10 34 10 66 58 74|22,50', Q:'M2 28C20 38 30 56 30 94|27,62', R:'M2 26C50 34 50 66 2 74|38,50',
+ S:'M30 6C54 12 56 66 30 68C6 68 8 32 28 34C40 36 38 52 28 50|', T:'M30 6C30 30 54 42 50 56C46 68 14 68 10 56C6 42 30 30 30 94|',
+ V:'M30 6C30 44 20 62 2 72|27,38', W:'M2 26C14 50 46 50 58 26M2 74C14 50 46 50 58 74|', X:'M2 50L58 50|17,50 43,50',
+ Y:'M58 28C40 38 30 56 30 94|33,62', Z:'M30 50C2 40 10 16 30 16C50 16 58 40 30 50C2 60 10 84 30 84C50 84 58 60 30 50|'
+};
+
+const f1=v=>+v.toFixed(1);
+function garra([x1,y1,x2,y2,b,w]){ // media luna afilada en las dos puntas
+  const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L,mx=(x1+x2)/2,my=(y1+y2)/2;
+  // b>0 curva hacia la derecha cuando el trazo baja
+  const q=k=>f1(mx-nx*k)+' '+f1(my-ny*k);
+  return `M${x1} ${y1}Q${q(b+w)} ${x2} ${y2}Q${q(b-w)} ${x1} ${y1}Z`;
+}
+// Devuelve el interior SVG de un glifo; el color sale de currentColor.
+export function dibujo(alf,l){
+  if(alf==='infernal')return INFERNAL[l].map(p=>{
+    if(typeof p==='string'){const[x,y]=p.slice(1).split(',').map(Number);return`<path d="M${x} ${y-11}L${x+8} ${y}L${x} ${y+11}L${x-8} ${y}Z"/>`}
+    return`<path d="${garra(p)}"/>`}).join('');
+  if(alf==='enano'){const X={a:10,b:30,c:50},d=ENANO[l].split(' ').map(s=>`M${X[s[0]]} ${s[1]*21-13}L${X[s[2]]} ${s[3]*21-13}`).join('');
+    return`<path d="${d}" fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="square" stroke-linejoin="miter"/>`}
+  if(alf==='primal'){const p=PRIMAL[l],b=`<path d="${PLACA}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>`;
+    if(!p)return b+HUELLA[l];const[t,k]=p.split('|');
+    return b+`<path d="${t}" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linejoin="round"/>`+(k?k.split(' ').map(q=>el(...q.split(',').map(Number),8.5,8.5)).join(''):'')}
+  if(alf==='draconico')return DRACONICO[l].map(p=>{
+    if(typeof p==='string'){const[x,y]=p.slice(1).split(',').map(Number);
+      return`<path fill-rule="evenodd" d="M${x-24} ${y}Q${x} ${y-27} ${x+24} ${y}Q${x} ${y+27} ${x-24} ${y}ZM${x} ${y-10}Q${x+8} ${y} ${x} ${y+10}Q${x-8} ${y} ${x} ${y-10}Z"/>`}
+    const[x1,y1,x2,y2]=p,dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),a=dx/L,b=dy/L,w=8.5,P=(k,m)=>f1(x1+a*k-b*m)+' '+f1(y1+b*k+a*m);
+    return`<path d="M${P(0,w)}Q${P(7,0)} ${P(0,-w)}Q${P(L*.3,-w*.45)} ${x2} ${y2}Q${P(L*.3,w*.45)} ${P(0,w)}Z"/>`}).join('');
+  if(alf==='celestial'){const[t,s,m,o]=CELESTIAL[l].split('|'),[x,y]=s.split(',').map(Number),h=(o||'').split(','),r=11;
+    return(t?`<path d="${t}" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`:'')
+     +(o?`<circle cx="${h[0]}" cy="${h[1]}" r="${h[2]}" fill="none" stroke="currentColor" stroke-width="4"/>`:'')
+     +(m?m.split(' ').map(q=>`<circle cx="${q.split(',')[0]}" cy="${q.split(',')[1]}" r="5"/>`).join(''):'')
+     +`<path d="M${x} ${y-r}Q${x+2.5} ${y-2.5} ${x+r} ${y}Q${x+2.5} ${y+2.5} ${x} ${y+r}Q${x-2.5} ${y+2.5} ${x-r} ${y}Q${x-2.5} ${y-2.5} ${x} ${y-r}Z"/>`}
+  const t=ELFICO[l].filter(p=>p[0]!=='.').join(''),pts=ELFICO[l].filter(p=>p[0]==='.').map(p=>{const[x,y]=p.slice(1).split(',').map(Number);return`<path d="M${x} ${y-7}L${x+6} ${y}L${x} ${y+7}L${x-6} ${y}Z"/>`}).join('');
+  // pluma de punta ancha: el mismo trazo repetido a lo largo del filo
+  return[-2,-1,0,1,2].map(k=>`<path d="${t}" transform="translate(${k*1.1} ${-k*.9})" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`).join('')+pts;
+}
+
+export const ALFABETOS={
+ enano:{nombre:'Enano',pista:'las vocales tienen dos pilares'},
+ elfico:{nombre:'Élfico',pista:'las vocales llevan un punto'},
+ draconico:{nombre:'Dracónico',pista:'las vocales tienen un ojo'},
+ infernal:{nombre:'Infernal',pista:'las vocales llevan una brasa'},
+ celestial:{nombre:'Celestial',pista:'las vocales llevan un halo'},
+ primal:{nombre:'Primal',pista:'las vocales son huellas de animales'}
+};
+// Reparto de la mesa (no sigue el canon a propósito). La ficha guarda la raza como texto libre: gana la primera que se mencione.
+const RAZAS=[
+ ['enano',/enan[oa]|gnom[oa]|goliat/],['elfico',/elf[oa]|firbolg|goblin/],['draconico',/draconid[oa]|kobold/],
+ ['infernal',/tiefling|orc[oa]/],['celestial',/aasimar|genasi/],['primal',/tabaxi|tortle|minotaur[oa]|harengon/],['comun',/human[oa]|median[oa]/]
+];
+// Devuelve un alfabeto, 'comun' (letras normales: elige uno) o '' si la raza no está en el reparto
+export function alfabetoDeRaza(raza){
+  const t=String(raza||'').split('·')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  return RAZAS.map(([a,re])=>[t.search(re),a]).filter(([i])=>i>=0).sort((x,y)=>x[0]-y[0]).map((x)=>x[1])[0]||'';
+}
+const memo={};
+export const glifo=(alf,l)=>`<svg viewBox="-6 -2 72 104" aria-hidden="true">${dibujo(alf,l)}</svg>`;
+export const llaveHtml=(alf)=>memo[alf]||(memo[alf]=`<ul class="gl-losa gl-${alf}" aria-label="Llave del alfabeto ${ALFABETOS[alf].nombre}">${[...ABC].map((l)=>`<li>${glifo(alf,l)}<b>${l}</b></li>`).join('')}</ul>`);
