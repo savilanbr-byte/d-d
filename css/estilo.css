@@ -56,7 +56,7 @@ h1, h2, h3 { font-family: var(--f-titulo); font-weight: 600; margin: 0; text-wra
 .marca { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--texto); min-width: 0; }
 .marca-cristal { width: 26px; height: 30px; flex: none; background: linear-gradient(160deg, #f3dc9c, var(--oro) 45%, #6b4a14); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); filter: drop-shadow(0 0 8px rgba(236, 208, 138, .45)); }
 .marca-texto { display: flex; flex-direction: column; min-width: 0; }
-.marca-titulo { font-family: var(--f-titulo); font-weight: 700; font-size: 19px; color: var(--oro-claro); white-space: nowrap; letter-spacing: .04em; }
+.marca-titulo { font-family: var(--f-titulo); font-weight: 700; font-size: 19px; color: var(--oro-claro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .04em; }
 .marca-sub { font-size: 13px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-sup { display: none; margin-left: auto; gap: 4px; }
 .nav-sup a { font-family: var(--f-titulo); font-size: 14px; letter-spacing: .06em; text-decoration: none; color: var(--tenue); padding: 8px 14px; border-radius: 8px; border: 1px solid transparent; }
@@ -952,7 +952,9 @@ body.en-combate .barra-inf .nav-combate { display: flex !important; }
 .aviso-combate { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--texto); border-color: rgba(224, 86, 75, .55) !important; background: linear-gradient(90deg, rgba(224, 86, 75, .16), transparent); }
 .aviso-combate svg { width: 28px; height: 28px; color: #ffb3ab; }
 .aviso-combate small { display: block; color: var(--tenue); }
-.enemigos { display: grid; gap: 8px; }
+.enemigos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.enemigos-resto { margin-top: 10px; }
+.enemigos-resto .enemigos { margin-top: 8px; }
 .enemigo { border: 1px solid var(--linea); border-left: 4px solid var(--c); border-radius: 10px; background: var(--losa-2); }
 .enemigo > summary { display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: pointer; list-style: none; }
 .enemigo > summary::-webkit-details-marker { display: none; }
@@ -960,7 +962,10 @@ body.en-combate .barra-inf .nav-combate { display: flex !important; }
 .enemigo.turno { box-shadow: 0 0 0 1px var(--oro), 0 0 16px rgba(236, 208, 138, .25); }
 .enemigo.caido { opacity: .55; }
 .enemigo.oculta { border-style: dashed; }
-.enemigo-cuerpo { padding: 0 12px 12px; display: grid; gap: 8px; }
+.enemigo-cuerpo { padding: 0 12px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.enemigo-cuerpo .agregar { flex-wrap: wrap; }
+.acc-contra { margin-top: 6px; }
+.acc-contra select { width: 100%; max-width: 260px; }
 .enemigo .guardian-foto { width: 40px; height: 40px; }
 .atq-pnj { padding: 10px; border-radius: 10px; border: 1px solid var(--linea-suave); background: rgba(0, 0, 0, .2); }
 .atq-pnj.si { border-color: rgba(121, 194, 122, .6); }
@@ -1254,7 +1259,9 @@ body.rp-abierto { overflow: hidden; }
 /* Con la pestaña Glifos (y Combate) la barra queda justa: se acorta «Mi personaje» y se aprietan los enlaces de arriba */
 body.en-combate .barra-mi { display: none; }
 @media (max-width: 380px) { .barra-mi { display: none; } .barra-inf a { font-size: 10.5px; letter-spacing: 0; } }
-@media (min-width: 900px) and (max-width: 1000px) { .nav-sup { gap: 0; } .nav-sup a { padding: 8px 9px; letter-spacing: .03em; } }
+@media (min-width: 900px) { .nav-sup { flex: none; } .nav-sup a { white-space: nowrap; } .sync, .ir-campanas { flex: none; } }
+@media (min-width: 900px) and (max-width: 1000px) { .ir-campanas span { display: none; } }
+@media (min-width: 900px) and (max-width: 1200px) { .cabecera-in { gap: 10px; } .nav-sup { gap: 0; } .nav-sup a { padding: 8px 9px; letter-spacing: .03em; } }
 .barra-per { display: inline-block; }
 .barra-per::first-letter { text-transform: uppercase; }
 

@@ -1,14 +1,14 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261222c';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261222c';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261222c';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261222c';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261222c';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261222c';
-import { animarTirada } from './animar-dados.js?v=20261222c';
-import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20261222c';
-import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20261222c';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261222c';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261222c';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261223a';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261223a';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261223a';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261223a';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261223a';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261223a';
+import { animarTirada } from './animar-dados.js?v=20261223a';
+import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20261223a';
+import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20261223a';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261223a';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261223a';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -529,6 +529,14 @@ function participantes() {
 }
 const presencia = (k) => (E.presencias || {})[k] || null;
 const derrotadoP = (p) => (p.tipo === 'pr' && !!(presencia(p.ref) || {}).derrotado) || (p.tipo === 'ms' && !!mascotaDe(p.ref) && +mascotaDe(p.ref).pvMax > 0 && pvMasc(mascotaDe(p.ref)) <= 0);
+// Criaturas en escena, separadas en las que pelean (en la iniciativa) y las demás
+const enCombatePr = (k) => participantes().some(([, p]) => p.tipo === 'pr' && p.ref === k);
+const separarCombate = (l) => [l.filter(([k]) => enCombatePr(k)), l.filter(([k]) => !enCombatePr(k))];
+function opcionesObjetivo(l, elegido, nombre = (k, p) => p.nombre) {
+  const op = (g) => g.map(([k, p]) => `<option value="${esc(k)}"${elegido === k ? ' selected' : ''}>${esc(nombre(k, p))}</option>`).join('');
+  const [dentro, fuera] = separarCombate(l);
+  return `${op(dentro)}${fuera.length ? `<optgroup label="Fuera del combate">${op(fuera)}</optgroup>` : ''}`;
+}
 const ocultoP = (p) => p.tipo === 'pr' && !!(presencia(p.ref) || {}).oculto;
 const nombreP = (p) => (p.tipo === 'pj' ? F(p.ref).nombre : p.tipo === 'pr' ? (presencia(p.ref) || {}).nombre : p.tipo === 'ms' ? (mascotaDe(p.ref) || {}).nombre : '') || p.nombre;
 const colorP = (p) => (p.tipo === 'pj' || p.tipo === 'ms' ? F(p.ref).color : p.tipo === 'pr' ? COLOR_TIPO[(presencia(p.ref) || {}).tipo] || COLOR_TIPO.enemigo : '#a89e8b');
@@ -1111,11 +1119,12 @@ const conjurosDeCombate = (id) => libroDe(id).filter(([, c]) => !c.cura && (c.ti
   return { nombre: c.nombre, bono: c.tirada === 'ataque' && atq != null ? conSigno(atq) : '', dano: exprConj(id, c, n), conjuro: cid, nivel: c.nivel, nivelEsp: n, salva: c.tirada === 'salvacion' ? { attr: c.salva || 'DES', cd: cdMagia(id) ?? '', mitad: !!c.mitad } : null, nota: [c.nivel ? `Nivel ${n}${c.conc ? ' · concentración' : ''}` : 'Truco', notaProyectiles(id, c, n)].filter(Boolean).join(' · ') };
 });
 
-let catalogoConj = null; let cargandoConj = false;
+let catalogoConj = null; let cargandoConj = null;
 function cargarCatalogoConj() {
-  if (catalogoConj || cargandoConj) return;
-  cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261222c').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  if (catalogoConj) return Promise.resolve();
+  if (cargandoConj) return cargandoConj;
+  cargandoConj = fetch('reglas/conjuros.json?v=20261223a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = null; render(); });
+  return cargandoConj;
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1213,14 +1222,24 @@ function htmlLibro(id) {
    Lo que va armando el usuario vive en ui.cr y se guarda en este dispositivo ('mesa-creador').
    Un jugador lo manda al DM: solicitudes/<id> = { ts, ficha, estado, retratoSrc, rechazo }; el DM aprueba o pide cambios.
    Opciones propias del DM: creador/especies/<id>, creador/trasfondos/<id>; ilustraciones: creador/img/<clave> = id de imagen. */
-let datosCreador = null; let cargandoCreador = false;
+let datosCreador = null; let cargandoCreador = null;
 function cargarCreador() {
-  if (datosCreador || cargandoCreador) return;
-  cargandoCreador = true;
+  if (datosCreador) return Promise.resolve();
+  if (cargandoCreador) return cargandoCreador;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  Promise.all([pedirJson('reglas/creador.json?v=20261222c'), pedirJson('reglas/subclases.json?v=20261222c').catch(() => ({}))])
+  cargandoCreador = Promise.all([pedirJson('reglas/creador.json?v=20261223a'), pedirJson('reglas/subclases.json?v=20261223a').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
-    .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
+    .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = null; render(); });
+  return cargandoCreador;
+}
+// Espera los datos que falten con el botón en «Cargando…» (ui.esperando = clave). Devuelve si se puede seguir
+async function esperarDatos(clave, faltaConj) {
+  if (ui.esperando) return false;
+  ui.esperando = clave; render();
+  try { if (!datosCreador) await cargarCreador(); if (datosCreador && !catalogoConj && faltaConj()) await cargarCatalogoConj(); } finally { ui.esperando = null; }
+  const listo = !!datosCreador && (!!catalogoConj || !faltaConj());
+  if (!listo) aviso('No se pudieron cargar los datos. Revisa la conexión y vuelve a intentarlo');
+  return listo;
 }
 const HABILIDADES = [['Acrobacias', 'DES'], ['Atletismo', 'FUE'], ['Conocimiento arcano', 'INT'], ['Engaño', 'CAR'], ['Historia', 'INT'], ['Interpretación', 'CAR'], ['Intimidación', 'CAR'], ['Investigación', 'INT'], ['Juego de manos', 'DES'], ['Medicina', 'SAB'], ['Naturaleza', 'INT'], ['Percepción', 'SAB'], ['Perspicacia', 'SAB'], ['Persuasión', 'CAR'], ['Religión', 'INT'], ['Sigilo', 'DES'], ['Supervivencia', 'SAB'], ['Trato con animales', 'SAB']];
 const ATR_HAB = Object.fromEntries(HABILIDADES);
@@ -2098,7 +2117,7 @@ function htmlSubclaseDM(id) {
     <p class="cr-guia" style="margin-top:0">${f.subclase ? `Ahora: <b>${esc(f.subclase)}</b>${actual ? '' : ' (escrita a mano, no está en la lista)'}. ` : ''}${nivelDe(f) < nivelSubclase(c) ? `Va en nivel ${nivelDe(f)}: lo normal es elegirla en el nivel ${nivelSubclase(c)}, al subir. ` : ''}Al darla entra todo lo de su nivel actual (${nivelDe(f)}): rasgos, recursos y conjuros siempre preparados.</p>
     ${htmlEligeSubclase(c, sc ? sc.nombre : '', 'scl-elegir')}
     ${lista.length ? htmlElecciones(lista, st.elec, 'scl-elec') : ''}
-    <div class="fila" style="margin-top:12px"><button type="button" class="btn btn-oro btn-peq" data-accion="scl-dar" data-id="${esc(id)}" ${falta ? 'disabled' : ''}>${!f.subclase ? 'Dar esta subclase' : actual && sc && actual.nombre === sc.nombre ? 'Volver a aplicarla' : 'Cambiar a esta subclase'}</button>${falta ? `<span class="tenue" style="font-size:14px">${esc(falta)}</span>` : ''}
+    <div class="fila" style="margin-top:12px"><button type="button" class="btn btn-oro btn-peq" data-accion="scl-dar" data-id="${esc(id)}" ${falta || ui.esperando ? 'disabled' : ''}>${ui.esperando === 'scl:' + id ? 'Cargando…' : !f.subclase ? 'Dar esta subclase' : actual && sc && actual.nombre === sc.nombre ? 'Volver a aplicarla' : 'Cambiar a esta subclase'}</button>${falta ? `<span class="tenue" style="font-size:14px">${esc(falta)}</span>` : ''}
       ${f.subclase ? botonConfirmar('quitar-sub-' + id, 'Quitar la subclase', 'scl-quitar', `data-id="${esc(id)}"`, 'btn btn-peq btn-peligro') : ''}
       <button type="button" class="btn btn-peq" data-accion="scl-cerrar">Cerrar</button></div>
     ${f.subclase && !actual ? '<p class="tenue" style="font-size:13px;margin:8px 0 0">Al quitarla se borra el nombre. Los rasgos que escribiste a mano para ella se quedan: bórralos en Editar si ya no van.</p>' : ''}
@@ -2235,7 +2254,7 @@ function htmlSubidasDM() {
   return `<section class="panel solicitudes"><h2 class="panel-titulo">Subidas de nivel por revisar <span class="extra">${l.length}</span></h2>
     ${l.map(([id]) => { const s = subidaDe(id); return `<details class="pl-perfil solicitud" data-abrir="sub:${esc(id)}" open><summary>${avatar(id)} <b>${esc(F(id).nombre)}</b> <span class="tenue">· nivel ${F(id).nivel || 1} → ${s.a}</span></summary>
       ${htmlCambiosSubida(id, s.propuesta || {})}
-      <div class="fila" style="margin-top:10px"><button type="button" class="btn btn-oro btn-peq" data-accion="sub-aprobar" data-id="${esc(id)}">Aprobar</button>
+      <div class="fila" style="margin-top:10px"><button type="button" class="btn btn-oro btn-peq" data-accion="sub-aprobar" data-id="${esc(id)}"${ui.esperando ? ' disabled' : ''}>${ui.esperando === 'sub:' + id ? 'Cargando…' : 'Aprobar'}</button>
         <label class="sr" for="sub-motivo-${esc(id)}">Qué cambiar</label><input class="campo" id="sub-motivo-${esc(id)}" data-borrador placeholder="Qué debe cambiar" value="${val('sub-motivo-' + id)}" style="flex:1;min-width:160px"><button type="button" class="btn btn-peq" data-accion="sub-cambios" data-id="${esc(id)}">Pedir cambios</button>
         ${botonConfirmar('cancelar-sub-' + id, 'Cancelar la subida', 'sub-cancelar', `data-id="${esc(id)}"`, 'btn btn-peq btn-peligro')}</div></details>`; }).join('')}
   </section>`;
@@ -3102,32 +3121,46 @@ function abrirPorQue(cual, id) {
   abrirRegla({ t: 'mod', n: cual, titulo, etq: cual === 'golpe' ? 'Por qué sumas esto para golpear' : cual === 'dano' ? 'Por qué sumas esto al daño' : 'Por qué sumas esto', html });
 }
 // Formulario de un ataque de criatura: objetivo, total para golpear y total de daño (ya con modificadores)
+function blancosPnj() {
+  return [...listaPj().filter(([id]) => tienePv(id)).map(([id]) => [id, F(id).nombre]), ...conMascota().filter(([id]) => +mascotaDe(id).pvMax > 0).map(([id]) => [`ms:${id}`, `${mascotaDe(id).nombre} (mascota de ${F(id).nombre})`])];
+}
+// Compara el total escrito con la CA. fallo: la app sugiere «Falla» (resalta ese botón; decide el DM)
+function resultadoPnj(pre, a) {
+  const b = ui.borradores; const bono = bonoNum(a.bono); const total = parseInt(b[pre + '-golpe'], 10);
+  if (bono == null || !Number.isFinite(total)) return { clase: '', sug: '', fallo: false };
+  const obj = b[pre + '-obj'] || (blancosPnj()[0] || [])[0] || '';
+  const caPj = !obj ? '' : obj.startsWith('ms:') ? (mascotaDe(obj.slice(3)) || {}).ca : caDe(obj).valor;
+  const conCa = caPj !== '' && caPj != null; const da = conCa && total >= +caPj;
+  let sug = conCa ? `${total} contra CA ${caPj}: ${da ? 'acierta' : 'falla'}` : `${total} para golpear`;
+  // Solo con el total no se sabe qué salió en el dado: se avisa cuando pudo ser un 20 o un 1 natural
+  if (total === bono + 20) sug += `. Si fue un 20 natural, es crítico${da ? '' : ' y acierta'}: tira el doble de dados de daño`;
+  else if (total === bono + 1 && da) sug += '. Si fue un 1 natural, falla';
+  return { clase: !conCa ? '' : da ? 'si' : 'no', sug, fallo: conCa && !da && total !== bono + 20 };
+}
+// Al escribir el total o cambiar «Contra» solo se actualiza esta tarjeta. Redibujar toda la vista se llevaba el clic o el foco siguiente.
+function actualizarAtaquePnj(t) {
+  const caja = t.closest('.atq-pnj'); if (!caja) return;
+  const a = ((presencia(caja.dataset.k) || {}).ataques || [])[+caja.dataset.i]; if (!a) return;
+  const res = resultadoPnj(`na-${caja.dataset.k}-${caja.dataset.i}`, a);
+  caja.classList.toggle('si', res.clase === 'si'); caja.classList.toggle('no', res.clase === 'no');
+  const sug = $('.accion-sug', caja); sug.textContent = res.sug; sug.hidden = !res.sug;
+  $('[data-accion="na-aplicar"][data-f="1"]', caja).classList.toggle('btn-oro', !res.fallo);
+  const falla = $('[data-accion="na-falla"]', caja); falla.classList.toggle('btn-oro', res.fallo); falla.classList.toggle('btn-peligro', !res.fallo);
+}
 function htmlAtaquePnj(k, p, i, a) {
-  const pre = `na-${k}-${i}`; const b = ui.borradores;
-  const pjs = listaPj().filter(([id]) => tienePv(id));
-  const blancos = [...pjs.map(([id]) => [id, F(id).nombre]), ...conMascota().filter(([id]) => +mascotaDe(id).pvMax > 0).map(([id]) => [`ms:${id}`, `${mascotaDe(id).nombre} (mascota de ${F(id).nombre})`])];
-  const obj = b[pre + '-obj'] || (blancos[0] || [])[0] || '';
-  const bono = bonoNum(a.bono); const salva = bono == null;
-  const total = parseInt(b[pre + '-golpe'], 10); const pd = partesDano(a.dano);
-  let sug = ''; let clase = '';
-  if (!salva && Number.isFinite(total)) {
-    const caPj = !obj ? '' : obj.startsWith('ms:') ? (mascotaDe(obj.slice(3)) || {}).ca : caDe(obj).valor;
-    const conCa = caPj !== '' && caPj != null; const da = conCa && total >= +caPj;
-    if (conCa) clase = da ? 'si' : 'no';
-    sug = conCa ? `${total} contra CA ${caPj}: ${da ? 'acierta' : 'falla'}` : `${total} para golpear`;
-    // Solo con el total no se sabe qué salió en el dado: se avisa cuando pudo ser un 20 o un 1 natural
-    if (total === bono + 20) sug += `. Si fue un 20 natural, es crítico${da ? '' : ' y acierta'}: tira el doble de dados de daño`;
-    else if (total === bono + 1 && da) sug += '. Si fue un 1 natural, falla';
-  }
-  return `<div class="atq-pnj ${clase}">
+  const pre = `na-${k}-${i}`; const blancos = blancosPnj();
+  const obj = ui.borradores[pre + '-obj'] || (blancos[0] || [])[0] || '';
+  const bono = bonoNum(a.bono); const salva = bono == null; const pd = partesDano(a.dano);
+  const res = resultadoPnj(pre, a);
+  return `<div class="atq-pnj ${res.clase}" data-k="${esc(k)}" data-i="${i}">
     <div class="atq-pnj-cab"><b>${esc(a.nombre)}</b><small class="tenue">${esc([a.bono, a.dano].filter(Boolean).join(' · '))}</small></div>
     <div class="atq-pnj-campos">
-      <label class="mini-campo"><span>Contra</span><select class="campo" id="${pre}-obj" data-borrador data-cambio="redibujar">${blancos.map(([v, n]) => `<option value="${esc(v)}"${obj === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-      ${salva ? `<span class="chip">${esc(a.bono || 'Sin tirada')}: salva el objetivo</span>` : `<label class="mini-campo"><span>Golpe total (d20 ${conSigno(bono)})</span><input class="campo num campo-cant" id="${pre}-golpe" type="number" inputmode="numeric" placeholder="total" data-borrador data-cambio="redibujar" value="${val(pre + '-golpe')}"></label>`}
+      <label class="mini-campo"><span>Contra</span><select class="campo" id="${pre}-obj" data-borrador data-atq-pnj>${blancos.map(([v, n]) => `<option value="${esc(v)}"${obj === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      ${salva ? `<span class="chip">${esc(a.bono || 'Sin tirada')}: salva el objetivo</span>` : `<label class="mini-campo"><span>Golpe total (d20 ${conSigno(bono)})</span><input class="campo num campo-cant" id="${pre}-golpe" type="number" inputmode="numeric" placeholder="total" data-borrador data-atq-pnj value="${val(pre + '-golpe')}"></label>`}
       ${pd.dados ? `<label class="mini-campo"><span>Daño total (${esc(textoDano(pd))})</span><input class="campo num campo-cant" id="${pre}-dano" type="number" min="0" inputmode="numeric" placeholder="total" data-borrador value="${val(pre + '-dano')}"></label>` : pd.mod ? `<span class="chip">${pd.mod} de daño</span>` : ''}
     </div>
-    ${sug ? `<div class="accion-sug">${esc(sug)}</div>` : ''}
-    <div class="fila" style="gap:6px;margin-top:6px"><button type="button" class="btn btn-peq btn-oro" data-accion="na-aplicar" data-k="${esc(k)}" data-i="${i}" data-f="1">${salva ? 'Falla la salvación: todo' : 'Golpea'}</button><button type="button" class="btn btn-peq" data-accion="na-aplicar" data-k="${esc(k)}" data-i="${i}" data-f="0.5">Mitad</button><button type="button" class="btn btn-peq btn-peligro" data-accion="na-falla" data-k="${esc(k)}" data-i="${i}">${salva ? 'Sin daño' : 'Falla'}</button></div>
+    <div class="accion-sug"${res.sug ? '' : ' hidden'}>${esc(res.sug)}</div>
+    <div class="fila" style="gap:6px;margin-top:6px"><button type="button" class="btn btn-peq${res.fallo ? '' : ' btn-oro'}" data-accion="na-aplicar" data-k="${esc(k)}" data-i="${i}" data-f="1">${salva ? 'Falla la salvación: todo' : 'Golpea'}</button><button type="button" class="btn btn-peq" data-accion="na-aplicar" data-k="${esc(k)}" data-i="${i}" data-f="0.5">Mitad</button><button type="button" class="btn btn-peq ${res.fallo ? 'btn-oro' : 'btn-peligro'}" data-accion="na-falla" data-k="${esc(k)}" data-i="${i}">${salva ? 'Sin daño' : 'Falla'}</button></div>
   </div>`;
 }
 
@@ -3215,13 +3248,20 @@ function vistaCombate() {
   if (dm) {
     const dentro = new Set(participantes().map(([, p]) => `${p.tipo}:${p.ref}`));
     const fuera = [...listaPj().map(([id]) => [`pj:${id}`, F(id).nombre]), ...conMascota().map(([id]) => [`ms:${id}`, `${mascotaDe(id).nombre} (de ${F(id).nombre})`]), ...porOrden(E.presencias).map(([k, p]) => [`pr:${k}`, p.nombre])].filter(([v]) => !dentro.has(v));
+    // Criaturas: primero la del turno, luego las que siguen según la iniciativa; las derrotadas y las que no pelean, plegadas al final
+    const parts = participantes(); const desde = Math.max(0, parts.findIndex(([pid]) => pid === c.turno));
+    const orden = [...parts.slice(desde), ...parts.slice(0, desde)].filter(([, p]) => p.tipo === 'pr').map(([, p]) => p.ref);
+    const activas = orden.filter((k) => presencia(k) && (!presencia(k).derrotado || esTurnoDe('pr', k))).map((k) => [k, presencia(k)]);
+    const resto = enemigos.filter(([k]) => !activas.some(([q]) => q === k));
+    const tarjetas = (l) => l.map(([k, p]) => htmlEnemigoCombate(k, p)).join('');
     return `<div class="combate">${cab}
       <div class="columna">
         ${t && t.tipo === 'pj' ? htmlTurno(t.ref, true) : ''}
         ${htmlAccionesDM() ? `<section class="panel cola-dm"><h2 class="panel-titulo">Ataques de los jugadores</h2>${htmlAccionesDM()}</section>` : ''}
         <section class="panel"><h2 class="panel-titulo">Criaturas <span class="extra">tú tiras sus dados</span></h2>
           <p class="tenue" style="margin:0 0 8px;font-size:14px">Escribe los totales, con los modificadores ya sumados (cada casilla te recuerda cuáles). La app compara con la CA y, al confirmar, resta la vida. Los jugadores solo ven si golpea o falla.</p>
-          <div class="enemigos">${enemigos.map(([k, p]) => htmlEnemigoCombate(k, p)).join('') || '<p class="tenue" style="margin:0">No hay criaturas en escena.</p>'}</div></section>
+          <div class="enemigos">${tarjetas(activas) || `<p class="tenue" style="margin:0">${resto.length ? 'No queda ninguna criatura en pie en el combate.' : 'No hay criaturas en escena.'}</p>`}</div>
+          ${resto.length ? `<details class="pl-perfil enemigos-resto" data-abrir="cb-resto"${ui.abiertos.has('cb-resto') ? ' open' : ''}><summary>Derrotadas y fuera del combate (${resto.length})</summary><div class="enemigos">${tarjetas(resto)}</div></details>` : ''}</section>
         <section class="panel">${htmlBancoCombate()}
           <p class="sub" style="margin-top:14px">Sumar a alguien más</p>
           <div class="form-grid tres">
@@ -3458,7 +3498,7 @@ function sugerencia(x, p) {
   if (!p || p.ca === '' || p.ca == null) return { clase: '', texto: 'No tiene CA anotada: decide tú' };
   return +x.golpe >= +p.ca ? { clase: 'si', texto: `Acierta (CA ${p.ca})` } : { clase: 'no', texto: `Falla (CA ${p.ca})` };
 }
-const textoAccion = (x) => `${(presencia(x.objetivo) || {}).nombre || '¿?'} · ${x.ataque}${x.golpe !== '' && x.golpe != null ? ` · ${x.golpe} para golpear` : ''}${x.dano !== '' && x.dano != null ? ` · ${x.dano} de daño` : ''}`;
+const textoAccion = (x) => `${presencia(x.objetivo) ? nombreVisiblePr(x.objetivo) : '¿?'} · ${x.ataque}${x.golpe !== '' && x.golpe != null ? ` · ${x.golpe} para golpear` : ''}${x.dano !== '' && x.dano != null ? ` · ${x.dano} de daño` : ''}`;
 
 // Modificador de una criatura para una salvación: el de su perfil («Salvaciones: Des +5»), o el del atributo. null si no se sabe
 function modSalvaPr(p, attr) {
@@ -3475,17 +3515,20 @@ function htmlAccionesDM() {
       : +sv >= +x.salva.cd ? { clase: 'no', texto: `Supera (${sv}): ${x.salva.mitad ? 'recibe la mitad' : 'no le pasa nada'}` } : { clase: 'si', texto: `Falla (${sv}): recibe todo el daño` };
     const golpe = x.salva ? `salvación de ${NOMBRE_SALVA[x.salva.attr] || x.salva.attr} CD ${x.salva.cd}${x.salva.mitad ? ' (mitad si supera)' : ''}` : x.golpe !== '' && x.golpe != null ? `${x.golpe} para golpear${x.nat ? ` (d20: ${x.nat})` : ''}` : 'sin tirada para golpear';
     const dano = x.dano !== '' && x.dano != null ? `${x.dano} de daño${x.tipoDano ? ' ' + x.tipoDano : ''}${x.critico ? ' (crítico)' : ''}` : 'sin daño';
+    const blancos = porOrden(E.presencias).filter(([q, y]) => q === x.objetivo || !y.derrotado);
+    const contra = `<label class="mini-campo acc-contra"><span>Contra</span><select class="campo" id="ao-${esc(k)}" data-cambio="acc-objetivo" data-k="${esc(k)}">${p ? '' : '<option value="" selected>Ya no está: elige otra</option>'}${opcionesObjetivo(blancos, x.objetivo, (q, y) => y.nombre + (y.derrotado ? ' (derrotado)' : y.oculto ? ' (oculto)' : ''))}</select></label>`;
+    const oro = s.clase !== 'no' ? 'todo' : x.salva && x.salva.mitad ? 'mitad' : 'nada'; // el botón que sigue la sugerencia
     return `<div class="accion ${s.clase}" style="--c:${F(x.de).color || 'var(--oro)'}">
       <div style="min-width:0;flex:1"><div><b>${esc(F(x.de).nombre || 'Jugador')}</b> → <b>${esc(p ? p.nombre : 'alguien que ya no está')}</b> · ${esc(x.ataque)}</div>
         <div class="recurso-det">${esc(golpe)} · ${esc(dano)}${p && +p.pvMax > 0 ? ` · le quedan ${pvPr(p)} PV` : ''}</div>
-        <div class="accion-sug">${esc(s.texto)}</div></div>
+        <div class="accion-sug">${esc(s.texto)}</div>${blancos.length ? contra : ''}</div>
       <div class="fila accion-botones">${p ? `<label class="sr" for="ad-${esc(k)}">Daño a aplicar</label><input class="campo num campo-cant" id="ad-${esc(k)}" type="number" min="0" inputmode="numeric" data-borrador value="${val('ad-' + k, x.dano)}">
         ${x.salva ? `<label class="sr" for="svd-${esc(k)}">Total de la salvación</label><input class="campo num campo-cant" id="svd-${esc(k)}" type="number" inputmode="numeric" placeholder="total" data-borrador data-enter="acc-salva" data-k="${esc(k)}" value="${val('svd-' + k)}"><button type="button" class="btn btn-peq" data-accion="acc-salva" data-k="${esc(k)}">Salvación</button>
-        <button type="button" class="btn btn-peq btn-oro" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="1">Todo el daño</button>
-        <button type="button" class="btn btn-peq" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="0.5">Mitad</button>
-        <button type="button" class="btn btn-peq btn-peligro" data-accion="acc-fallo" data-k="${esc(k)}">Sin daño</button>` : `<button type="button" class="btn btn-peq btn-oro" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="1">Acierta</button>
+        <button type="button" class="btn btn-peq${oro === 'todo' ? ' btn-oro' : ''}" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="1">Todo el daño</button>
+        <button type="button" class="btn btn-peq${oro === 'mitad' ? ' btn-oro' : ''}" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="0.5">Mitad</button>
+        <button type="button" class="btn btn-peq ${oro === 'nada' ? 'btn-oro' : 'btn-peligro'}" data-accion="acc-fallo" data-k="${esc(k)}">Sin daño</button>` : `<button type="button" class="btn btn-peq${oro === 'todo' ? ' btn-oro' : ''}" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="1">Acierta</button>
         <button type="button" class="btn btn-peq" data-accion="acc-aplicar" data-k="${esc(k)}" data-f="0.5" title="Resistencia: la mitad del daño">Mitad</button>
-        <button type="button" class="btn btn-peq btn-peligro" data-accion="acc-fallo" data-k="${esc(k)}">Falla</button>`}` : `<button type="button" class="btn btn-peq" data-accion="acc-fallo" data-k="${esc(k)}">Descartar</button>`}</div>
+        <button type="button" class="btn btn-peq ${oro === 'nada' ? 'btn-oro' : 'btn-peligro'}" data-accion="acc-fallo" data-k="${esc(k)}">Falla</button>`}` : `<button type="button" class="btn btn-peq" data-accion="acc-fallo" data-k="${esc(k)}">Descartar</button>`}</div>
     </div>`;
   }).join('')}</div>`;
 }
@@ -3495,6 +3538,10 @@ function htmlCombateJugador(id) {
   if (!C().activo) return '';
   const b = ui.borradores;
   const objetivos = porOrden(E.presencias).filter(([, p]) => !p.oculto && !p.derrotado);
+  const [enPelea, aparte] = separarCombate(objetivos);
+  // Solo se elige sola la única criatura posible, y si está en el combate; si hay más, elige el jugador
+  const objSel = objetivos.some(([k]) => k === b['ja-obj']) ? b['ja-obj'] : objetivos.length === 1 && enPelea.length ? enPelea[0][0] : '';
+  const casillas = (l) => `<div class="multi-obj">${l.map(([k, p]) => `<label class="check"><input type="checkbox" id="jm-${esc(k)}" data-borrador-check${b['jm-' + k] ?? (objSel === k) ? ' checked' : ''}> ${esc(p.nombre)}</label>`).join('')}</div>`;
   const ataques = ataquesPj(id, true);
   const sel = b['ja-atq'] ?? (ataques.length ? '0' : 'otro');
   const elegido = sel === 'otro' ? null : ataques[+sel];
@@ -3505,7 +3552,7 @@ function htmlCombateJugador(id) {
   const compas = listaPj().filter(([oid]) => oid !== id && tienePv(oid));
   return `<section class="panel ancho combate-jugador">
     <h2 class="panel-titulo">${icono('espadas')} Atacar</h2>
-    ${objetivos.length ? `${multi ? `<div><span class="etq">A quiénes alcanza (cada uno hace su salvación)</span><div class="multi-obj">${objetivos.map(([k, p]) => `<label class="check"><input type="checkbox" id="jm-${esc(k)}" data-borrador-check${b['jm-' + k] ?? (b['ja-obj'] ? b['ja-obj'] === k : false) ? ' checked' : ''}> ${esc(p.nombre)}</label>`).join('')}</div></div>` : `<div><label class="etq" for="ja-obj">A quién</label><select class="campo" style="width:100%" id="ja-obj" data-borrador>${objetivos.map(([k, p]) => `<option value="${esc(k)}"${b['ja-obj'] === k ? ' selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></div>`}
+    ${objetivos.length ? `${multi ? `<div><span class="etq">A quiénes alcanza (cada uno hace su salvación)</span>${enPelea.length ? casillas(enPelea) : ''}${aparte.length ? `<p class="etq" style="margin:8px 0 0">Fuera del combate</p>${casillas(aparte)}` : ''}</div>` : `<div><label class="etq" for="ja-obj">A quién</label><select class="campo" style="width:100%" id="ja-obj" data-borrador>${objSel ? '' : '<option value="" selected>Elige a quién atacas…</option>'}${opcionesObjetivo(objetivos, objSel)}</select></div>`}
     <p class="etq" style="margin:12px 0 4px">Con qué <span class="tenue" style="font-family:var(--f-cuerpo);letter-spacing:0">(toca el nombre para elegirlo, o tira directo)</span></p>
     <div class="seg seg-peq" role="group" aria-label="Modo de la tirada">${[['normal', 'Normal'], ['ventaja', 'Ventaja'], ['desventaja', 'Desventaja']].map(([k, t]) => `<button type="button" aria-pressed="${modo === k}" data-accion="ja-modo" data-m="${k}">${t}</button>`).join('')}</div>
     ${htmlListaAtaques(id, true)}
@@ -4513,6 +4560,7 @@ function render() {
   // Al empezar el combate, los jugadores pasan solos a la pestaña Combate; al terminar, vuelven a la Mesa
   const activo = !!C().activo;
   if (ui.combPrev !== undefined && activo !== ui.combPrev) {
+    for (const k of Object.keys(ui.borradores)) if (k === 'ja-obj' || k.startsWith('jm-')) delete ui.borradores[k]; // el objetivo elegido no pasa de un combate a otro
     if (activo && !cerrada && !esDM() && ['mesa', 'ficha'].includes(ui.ruta) && !ui.cr && !ui.sn) { ui.combPrev = activo; location.hash = 'combate'; aviso('¡Empieza el combate!'); return; }
     if (!activo && ui.ruta === 'combate') { ui.combPrev = activo; location.hash = 'mesa'; return; }
   }
@@ -5525,7 +5573,7 @@ const ACCIONES = {
     sync.escribir(u);
     aviso(despues <= 0 ? `${p.nombre} cae (0 PV)` : `${p.nombre}: ${despues - antes > 0 ? '+' : '−'}${Math.abs(despues - antes)} PV → ${despues}/${p.pvMax}`);
   },
-  'pr-oculto'(d) { const p = presencia(d.k); if (!p) return; sync.escribir({ [`presencias/${d.k}/oculto`]: !p.oculto }); aviso(p.oculto ? `${p.nombre} ya se ve en la mesa` : `${p.nombre} quedó oculto en la mesa`); },
+  'pr-oculto'(d) { const p = presencia(d.k); if (!p) return; const estaba = !!p.oculto; sync.escribir({ [`presencias/${d.k}/oculto`]: !estaba }); aviso(estaba ? `${p.nombre} ya se ve en la mesa` : `${p.nombre} quedó oculto en la mesa`); },
   'pr-atacar'(d) {
     const p = presencia(d.k); const a = p && (p.ataques || [])[+d.i]; if (!a) return;
     const bono = bonoNum(a.bono) ?? 0;
@@ -5590,7 +5638,7 @@ const ACCIONES = {
     let objetivos;
     if (a && a.salva) objetivos = porOrden(E.presencias).filter(([k, p]) => !p.oculto && !p.derrotado && ($('#jm-' + k) || {}).checked).map(([k]) => k);
     else { const o = ($('#ja-obj') || {}).value || ''; objetivos = presencia(o) ? [o] : []; }
-    if (!objetivos.length) { aviso(a && a.salva ? 'Marca a quiénes alcanza' : 'Elige a quién atacas'); return; }
+    if (!objetivos.length) { aviso(a && a.salva ? 'Marca a quiénes alcanza' : 'Elige a quién atacas'); if ($('#ja-obj')) $('#ja-obj').focus(); return; }
     const nombreAtq = a ? a.nombre : (($('#ja-otro') || {}).value || '').trim() || 'Ataque';
     const golpe = parseInt(($('#ja-golpe') || {}).value, 10); const dano = parseInt(($('#ja-dano') || {}).value, 10);
     if (!Number.isFinite(golpe) && !Number.isFinite(dano) && !(a && a.salva)) { aviso('Escribe tu tirada para golpear o el daño'); $('#ja-golpe').focus(); return; }
@@ -5609,8 +5657,9 @@ const ACCIONES = {
     // En el registro de la mesa: la tirada del jugador, con sus números
     const nombresObj = objetivos.map((o) => (presencia(o) || {}).nombre).filter(Boolean).join(', ');
     anotar(u, `${f.nombre} ${a && a.salva ? `lanza ${nombreAtq} sobre ${nombresObj}` : `ataca a ${nombresObj} con ${nombreAtq}`}${Number.isFinite(golpe) ? `: ${golpe} para golpear${nat ? ` (d20 ${nat})` : ''}` : a && a.salva ? `: CD ${a.salva.cd} ${a.salva.attr}` : ''}${Number.isFinite(dano) ? `, ${dano} de daño` : ''}${critico ? ' ¡crítico!' : ''}`, 'pj');
+    const reg = (Object.keys(u).find((k) => k.startsWith('combate/registro/') && u[k]) || '').split('/').pop(); // su línea del registro, por si el DM cambia el objetivo
     objetivos.forEach((obj, i) => {
-      u[`combate/acciones/${nuevoId('a')}${i}`] = { ts: Date.now() + i, de: d.id, objetivo: obj, ataque: nombreAtq, golpe: Number.isFinite(golpe) ? golpe : '', nat, dano: Number.isFinite(dano) ? dano : '', tipoDano: a ? tipoDeDano(a.dano) : '', critico, ...(a && a.salva ? { salva: a.salva } : {}), ...(a && a.conjuro ? { conjuro: true } : {}) };
+      u[`combate/acciones/${nuevoId('a')}${i}`] = { ts: Date.now() + i, de: d.id, objetivo: obj, ataque: nombreAtq, golpe: Number.isFinite(golpe) ? golpe : '', nat, dano: Number.isFinite(dano) ? dano : '', tipoDano: a ? tipoDeDano(a.dano) : '', critico, ...(reg ? { reg } : {}), ...(a && a.salva ? { salva: a.salva } : {}), ...(a && a.conjuro ? { conjuro: true } : {}) };
     });
     sync.escribir(u);
     for (const k of ['ja-golpe', 'ja-dano', 'ja-crit', 'ja-nat', 'ja-detalle', 'ja-otro']) delete b[k];
@@ -5779,7 +5828,7 @@ if (!esDM()) return;
   },
   'acc-aplicar'(d) {
     const x = (C().acciones || {})[d.k]; if (!x) return;
-    const p = presencia(x.objetivo); const quien = F(x.de).nombre || 'Alguien';
+    const p = presencia(x.objetivo); const quien = F(x.de).nombre || 'Alguien'; const visto = nombreVisiblePr(x.objetivo);
     const u = { [`combate/acciones/${d.k}`]: null };
     if (!p) { sync.escribir(u); return; }
     const base = parseInt(($('#ad-' + d.k) || {}).value, 10);
@@ -5788,7 +5837,7 @@ if (!esDM()) return;
     u[`presencias/${x.objetivo}/dano`] = dano;
     const cae = +p.pvMax > 0 && +p.pvMax - dano <= 0;
     if (cae) u[`presencias/${x.objetivo}/derrotado`] = true;
-    anotar(u, `${x.conjuro || x.salva ? `${x.ataque} de ${quien} alcanza a ${p.nombre}` : `${quien} golpea a ${p.nombre}`}${x.critico ? ' con un crítico' : ''}${cae ? ` y ${p.nombre} cae` : ''}`);
+    anotar(u, `${x.conjuro || x.salva ? `${x.ataque} de ${quien} alcanza a ${visto}` : `${quien} golpea a ${visto}`}${x.critico ? ' con un crítico' : ''}${cae ? ` y ${visto} cae` : ''}`);
     delete ui.borradores['ad-' + d.k]; delete ui.borradores['sv-' + d.k];
     sync.escribir(u);
     aviso(cae ? `${p.nombre} cae` : +p.pvMax > 0 ? `${p.nombre}: −${n} PV → ${Math.max(0, +p.pvMax - dano)}/${p.pvMax}` : `${p.nombre}: +${n} de daño`);
@@ -5797,7 +5846,7 @@ if (!esDM()) return;
     const x = (C().acciones || {})[d.k]; if (!x) return;
     const p = presencia(x.objetivo);
     const u = { [`combate/acciones/${d.k}`]: null };
-    if (p) anotar(u, x.salva ? `${p.nombre} resiste ${x.ataque} de ${F(x.de).nombre || 'alguien'}` : `${F(x.de).nombre || 'Alguien'} falla contra ${p.nombre}`);
+    if (p) anotar(u, x.salva ? `${nombreVisiblePr(x.objetivo)} resiste ${x.ataque} de ${F(x.de).nombre || 'alguien'}` : `${F(x.de).nombre || 'Alguien'} falla contra ${nombreVisiblePr(x.objetivo)}`);
     delete ui.borradores['ad-' + d.k]; delete ui.borradores['sv-' + d.k];
     sync.escribir(u);
   },
@@ -5936,8 +5985,10 @@ if (!esDM()) return;
   'scl-cerrar'() { ui.scl = null; },
   'scl-elegir'(d) { if (!ui.scl || ui.scl.sub === d.n) return; ui.scl.sub = d.n; ui.scl.elec = {}; },
   'scl-elec'(d) { const st = ui.scl; if (!st) return; const f = F(st.id); const c = claseDeFicha(f); const sc = subclaseDeNombre(c, st.sub); if (!sc) return; const actual = subclaseDeFicha(f, c); alternarEleccion(st.elec, eleccionesSubclase(actual && actual.nombre === sc.nombre ? f : { ...f, rasgos: (f.rasgos || []).filter((r) => !r.sub) }, sc, 1, nivelDe(f)), d.k, d.n); },
-  'scl-dar'(d) {
-    if (!esDM() || !ui.scl) return; if (!catalogoConj) { cargarCatalogoConj(); aviso('Cargando conjuros, vuelve a intentarlo'); return; }
+  async 'scl-dar'(d) {
+    const st = ui.scl; if (!esDM() || !st) return;
+    if ((!datosCreador || !catalogoConj) && !(await esperarDatos('scl:' + d.id, () => true))) return;
+    if (ui.scl !== st) return; // cerró el panel mientras cargaba
     const u = darSubclase(d.id, ui.scl.sub, ui.scl.elec); if (!u) return;
     sync.escribir(u); aviso(`${F(d.id).nombre} ahora es ${ui.scl.sub}`); ui.scl = null;
   },
@@ -5978,7 +6029,12 @@ if (!esDM()) return;
     else { sync.escribir({ [`personajes/${sn.id}/subida/estado`]: 'enviada', [`personajes/${sn.id}/subida/propuesta`]: propuesta, [`personajes/${sn.id}/subida/rechazo`]: '' }); aviso('Enviado al DM para que lo revise'); }
     ls.set('mesa-subida-' + sn.id, ''); ui.sn = null; window.scrollTo(0, 0);
   },
-  'sub-aprobar'(d) { if (!esDM()) return; const s = subidaDe(d.id); if (!s || !s.propuesta) return; if (!datosCreador) { cargarCreador(); aviso('Cargando datos, vuelve a intentarlo'); return; } if (!catalogoConj && subclaseDeSubida(F(d.id), claseDeFicha(F(d.id)), s.a, s.propuesta)) { cargarCatalogoConj(); aviso('Cargando conjuros, vuelve a intentarlo'); return; } aplicarSubida(d.id, s.propuesta); },
+  async 'sub-aprobar'(d) {
+    const s = () => subidaDe(d.id); if (!esDM() || !s() || !s().propuesta) return;
+    const faltaConj = () => !!(s() && s().propuesta && subclaseDeSubida(F(d.id), claseDeFicha(F(d.id)), s().a, s().propuesta));
+    if ((!datosCreador || (!catalogoConj && faltaConj())) && !(await esperarDatos('sub:' + d.id, faltaConj))) return;
+    if (esDM() && s() && s().propuesta) aplicarSubida(d.id, s().propuesta);
+  },
   'sub-cambios'(d) { if (!esDM()) return; const m = (($('#sub-motivo-' + d.id) || {}).value || '').trim() || 'Revisa tu subida de nivel'; delete ui.borradores['sub-motivo-' + d.id]; sync.escribir({ [`personajes/${d.id}/subida/estado`]: 'cambios', [`personajes/${d.id}/subida/rechazo`]: m }); aviso('Se lo pediste al jugador'); },
   'sub-cancelar'(d) { if (!esDM()) return; ui.confirmar = null; sync.escribir({ [`personajes/${d.id}/subida`]: null }); aviso('Subida cancelada'); },
   /* criaturas: el DM escribe sus dados */
@@ -6357,6 +6413,23 @@ const CAMBIOS = {
   },
   'ent-cat'() { render(); },
   redibujar() { render(); },
+  // El DM pasa el ataque de un jugador a otra criatura: se recalcula la sugerencia y se corrige su línea del registro
+  'acc-objetivo'(t) {
+    const k = t.dataset.k; const x = (C().acciones || {})[k]; const q = presencia(t.value); if (!esDM() || !x || !q || x.objetivo === t.value) return;
+    const antes = (presencia(x.objetivo) || {}).nombre; const ahora = nombreVisiblePr(t.value);
+    const u = { [`combate/acciones/${k}/objetivo`]: t.value };
+    const linea = x.reg && (C().registro || {})[x.reg];
+    if (linea && antes) {
+      const [ini, fin] = x.salva ? [` ${x.ataque} sobre `, `: CD ${x.salva.cd} `] : [' ataca a ', ` con ${x.ataque}`];
+      const i = linea.texto.indexOf(ini); const j = i < 0 ? -1 : linea.texto.indexOf(fin, i + ini.length);
+      if (j > 0) {
+        const nombres = linea.texto.slice(i + ini.length, j).split(', '); const n = nombres.findIndex((y) => y === antes || y === 'Alguien oculto');
+        if (n >= 0) { nombres[n] = ahora; u[`combate/registro/${x.reg}/texto`] = linea.texto.slice(0, i + ini.length) + nombres.join(', ') + linea.texto.slice(j); }
+      }
+    }
+    delete ui.borradores['sv-' + k]; delete ui.borradores['svd-' + k]; // la salvación era de la otra criatura
+    const de = F(x.de).nombre || 'el jugador'; sync.escribir(u); render(); aviso(`El ataque de ${de} va contra ${q.nombre}`);
+  },
   'niebla-auto'(t) { const k = mapaActual(); if (k && nieblaDe(k)) sync.escribir({ [`nieblas/${k}/auto`]: t.checked }); },
   'gen-lugar'(t) { const g = genEstado(); if (!g.fuera) g.fuera = new Set(); if (t.checked) g.fuera.delete(t.dataset.k); else g.fuera.add(t.dataset.k); render(); },
   'gen-grupo'(t) { genEstado().grupoHist = t.value; },
@@ -6401,6 +6474,8 @@ function ejecutar(fn, datos) {
 }
 
 document.addEventListener('click', (ev) => {
+  const sm = ev.target.closest('summary'); const en = sm && sm.parentElement;
+  if (en && (en.dataset.abrir || '').startsWith('en:')) { if (en.open) ui.abiertos.delete(en.dataset.abrir); else ui.abiertos.add(en.dataset.abrir); }
   const b = ev.target.closest('[data-accion]');
   if (!b) { if (ev.target.id === 'capa') ACCIONES['cerrar-capa'](); return; }
   const fn = ACCIONES[b.dataset.accion];
@@ -6410,6 +6485,7 @@ document.addEventListener('input', (ev) => {
   const t = ev.target;
   if (t.dataset && 'borrador' in t.dataset && t.id) ui.borradores[t.id] = t.value;
   if (t.dataset && t.dataset.gen && t.type === 'range') { const o = $('#gen-o-' + t.dataset.gen); if (o) o.textContent = genSalida(t.dataset.gen, +t.value); }
+  if (t.dataset && 'atqPnj' in t.dataset) actualizarAtaquePnj(t);
   if (t.id === 'ins-txt' || t.id === 'ins-color') { const p = $('#ins-previa'); if (p) p.innerHTML = previaInscripcion(); }
   if (t.id === 'gen-nombre' && ui.gen) { ui.gen.nombre = t.value; ui.gen.nombreEditado = true; }
   if (t.dataset && t.dataset.cr && ui.cr) { const [g, k] = t.dataset.cr.split('.'); ui.cr[g][k] = t.value; guardarCr(); clearTimeout(render.c); render.c = setTimeout(render, 350); }
@@ -6423,10 +6499,12 @@ document.addEventListener('change', (ev) => {
   const t = ev.target;
   if (t.dataset && 'borrador' in t.dataset && t.id) ui.borradores[t.id] = t.value;
   if (t.dataset && 'borradorCheck' in t.dataset && t.id) ui.borradores[t.id] = t.checked;
+  if (t.dataset && 'atqPnj' in t.dataset) actualizarAtaquePnj(t);
   if (t.dataset && t.dataset.cambio && CAMBIOS[t.dataset.cambio]) CAMBIOS[t.dataset.cambio](t);
 });
 document.addEventListener('toggle', (ev) => {
   const t = ev.target;
+  if (t && t.dataset && (t.dataset.abrir || '').startsWith('en:')) return; // las criaturas se guardan con el clic del DM (abajo): la del turno se abre sola
   if (t && t.dataset && t.dataset.abrir) { if (t.open) ui.abiertos.add(t.dataset.abrir); else ui.abiertos.delete(t.dataset.abrir); return; }
   if (!t || !t.dataset || !t.dataset.plegar) return;
   if (t.open) plegados.delete(t.dataset.plegar); else plegados.add(t.dataset.plegar);
