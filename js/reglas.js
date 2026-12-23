@@ -80,7 +80,7 @@ export function cargar(grupo, alListo) {
   if (datos[grupo]) return;
   if (cargando[grupo]) { cargando[grupo].push(alListo); return; }
   cargando[grupo] = [alListo];
-  Promise.all([pedir(`reglas/reglas-${grupo}.json`), grupo === 'jugador' ? pedir('reglas/reglas-extra.json?v=20261222c').catch(() => ({})) : {}])
+  Promise.all([pedir(`reglas/reglas-${grupo}.json`), grupo === 'jugador' ? pedir('reglas/reglas-extra.json?v=20261223a').catch(() => ({})) : {}])
     .then(([d, extra]) => { sumarExtra(d, extra); if (grupo === 'jugador') agruparSubclases(d); indexar(grupo, d); datos[grupo] = d; errores[grupo] = false; })
     .catch(() => { errores[grupo] = true; })
     .finally(() => { const l = cargando[grupo]; delete cargando[grupo]; new Set(l).forEach((f) => f()); });
