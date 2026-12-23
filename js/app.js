@@ -1,13 +1,13 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261222a';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261222a';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261222a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261222a';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261222a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261222a';
-import { animarTirada } from './animar-dados.js?v=20261222a';
-import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, limpiar as aGlifos, inscripcionAjustada } from './glifos.js?v=20261222a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261222a';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261222a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261222b';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261222b';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261222b';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261222b';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261222b';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261222b';
+import { animarTirada } from './animar-dados.js?v=20261222b';
+import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20261222b';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261222b';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261222b';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -419,7 +419,8 @@ function htmlControlesNiebla(clave) {
   </div>`;
 }
 
-// Inscripción en glifos que el DM puso en la Mesa: escena/inscripcion = { a (alfabeto), t (texto en español), junto, reves, ts }.
+// Inscripción en glifos que el DM puso en la Mesa: escena/inscripcion = { a (alfabeto), t (texto en español), junto, reves, fondo, color, ef, ts }.
+// fondo, color y ef vacíos = los propios del alfabeto (js/glifos.js, estiloDe).
 // El texto en español nunca se dibuja aquí: solo lo ve el DM en su panel.
 const inscripcionActual = () => { const x = (E.escena || {}).inscripcion; return x && ALFABETOS[x.a] && aGlifos(String(x.t || '')) ? x : null; };
 const svgInscripcion = (x) => (!ui.tv && window.innerWidth < 700 ? inscripcionAjustada(x, 640, 1.5, 84, 44) : inscripcionAjustada(x, 1600, 0.6, 190, 64));
@@ -1113,7 +1114,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261222a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261222b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1216,7 +1217,7 @@ function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  Promise.all([pedirJson('reglas/creador.json?v=20261222a'), pedirJson('reglas/subclases.json?v=20261222a').catch(() => ({}))])
+  Promise.all([pedirJson('reglas/creador.json?v=20261222b'), pedirJson('reglas/subclases.json?v=20261222b').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
@@ -2559,6 +2560,8 @@ const alfElegido = (id) => { const a = ((E.personajes || {})[id] || {}).alfabeto
 const alfDe = (id) => { const a = alfElegido(id) || alfabetoDeRaza(F(id).raza); return ALFABETOS[a] ? a : ''; };
 const muestraAlf = (a) => `<span class="gl-muestra gl-${a}" aria-hidden="true">${[...'MESA'].map((l) => glifo(a, l)).join('')}</span>`;
 
+const htmlGuiaFono = (a) => `<details class="panel gl-sonidos" data-abrir="gl-sonidos"${ui.abiertos.has('gl-sonidos') ? ' open' : ''}><summary><b>Cómo se leen los símbolos</b></summary><p class="tenue">Están en el Alfabeto Fonético Internacional (AFI). Cada letra suena por separado, también la H y la U. Los que no se leen como la letra española:</p><ul>${guiaFono(a).map(([k, t]) => `<li><b>${k}</b> ${t}</li>`).join('')}</ul></details>`;
+
 function vistaGlifos() {
   if (esDM()) return vistaGlifosDM();
   if (!ui.ver || !F(ui.ver).nombre) return vistaElegir();
@@ -2566,8 +2569,9 @@ function vistaGlifos() {
   const id = ui.ver, f = F(id), a = alfDe(id);
   const cab = (t) => `<div class="fila-sep"><h1 class="gl-titulo">${t}</h1><button type="button" class="btn btn-peq" data-accion="cambiar">Cambiar de personaje</button></div>${inscripcionActual() ? `<section class="panel"><h2 class="panel-titulo">En la mesa ahora</h2>${htmlInscripcion()}</section>` : ''}`;
   if (a) return `<section class="columna">${cab(`Alfabeto ${ALFABETOS[a].nombre}`)}
-    <p class="tenue gl-guia">La llave de ${esc(f.nombre)}. Busca cada glifo y escribe la letra que tiene debajo. Las tildes no se marcan y el rombo pequeño es un punto o una coma.</p>
-    ${llaveHtml(a)}</section>`;
+    <p class="tenue gl-guia">La llave de ${esc(f.nombre)}. Busca cada glifo y escribe la letra que tiene debajo; entre paréntesis está su sonido en el alfabeto fonético internacional. Las tildes no se marcan y el rombo pequeño es un punto o una coma.</p>
+    <p class="gl-guia"><b>Cómo entonarlo:</b> ${ALFABETOS[a].tono}</p>
+    ${llaveHtml(a)}${htmlGuiaFono(a)}</section>`;
   if (alfabetoDeRaza(f.raza) !== 'comun') return `<section class="columna">${cab('Tu alfabeto')}<div class="vacio">${esc(f.nombre)} todavía no tiene un alfabeto. Pídele al DM que te dé uno.</div></section>`;
   return `<section class="columna">${cab('Elige tu alfabeto')}
     <p class="tenue gl-guia">Tu pueblo escribe con letras normales, pero ${esc(f.nombre)} aprendió otro alfabeto. Piensa en su historia: con quién creció, quién le enseñó. Después solo el DM puede cambiarlo.</p>
@@ -2584,7 +2588,8 @@ function vistaGlifosDM() {
     <section class="panel"><h2 class="panel-titulo">Llaves</h2>
       <div class="fila" role="group" aria-label="Alfabeto">${Object.entries(ALFABETOS).map(([k, x]) => `<button type="button" class="btn btn-peq${k === v ? ' btn-oro' : ''}" data-accion="alf-ver" data-a="${k}" aria-pressed="${k === v}">${x.nombre}</button>`).join('')}</div>
       <p class="tenue gl-guia" style="margin:10px 0">Pista escondida, solo la ves tú: ${ALFABETOS[v].pista}.</p>
-      ${llaveHtml(v)}</section></section>`;
+      <p class="gl-guia" style="margin:0 0 10px"><b>Cómo entonarlo:</b> ${ALFABETOS[v].tono}</p>
+      ${llaveHtml(v)}</section>${htmlGuiaFono(v)}</section>`;
 }
 
 /* ================= HISTORIA ================= */
@@ -2887,14 +2892,26 @@ function filaPresenciaDM(k, p) {
 }
 
 // Escribir en español y mostrarlo en glifos en la Mesa
+// Lo que el DM aún no ha tocado sale de la inscripción que está en la mesa, para poder retocarla
 function borradorInscripcion() {
-  const b = ui.borradores;
-  return { a: ALFABETOS[b['ins-alf']] ? b['ins-alf'] : 'enano', t: String(b['ins-txt'] || '').trim(), junto: !!b['ins-junto'], reves: !!b['ins-reves'] };
+  const b = ui.borradores, x = inscripcionActual() || {}, g = (k, v) => b['ins-' + k] ?? v;
+  const a = g('alf', x.a), color = g('color', x.color);
+  return { a: ALFABETOS[a] ? a : 'enano', t: String(g('txt', x.t) || '').trim(), junto: !!g('junto', x.junto), reves: !!g('reves', x.reves), fondo: g('fondo', x.fondo) || '', color: colorValido(color) ? color : '', ef: g('ef', x.ef) || '' };
+}
+const COLORES_INS = [['#ffb347', 'Brasa'], ['#a3161f', 'Sangre'], ['#e8c25a', 'Oro'], ['#e4e9ee', 'Plata'], ['#1b2430', 'Tinta negra'], ['#1f8a5b', 'Esmeralda'], ['#9a6bff', 'Arcano'], ['#8fdcff', 'Escarcha']];
+function htmlEstiloInscripcion(b) {
+  const e = estiloDe(b), op = (l, v) => Object.entries(l).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t.nombre || t}</option>`).join('');
+  return `<div class="form-grid dos">
+            <div><label class="etq" for="ins-fondo">Fondo</label><select class="campo" style="width:100%" id="ins-fondo" data-borrador data-cambio="redibujar"><option value="">El de su alfabeto (${FONDOS[FONDO_PROPIO[b.a]].nombre.toLowerCase()})</option>${op(FONDOS, b.fondo)}</select></div>
+            <div><label class="etq" for="ins-ef">Efecto</label><select class="campo" style="width:100%" id="ins-ef" data-borrador data-cambio="redibujar"><option value="">El del fondo (${EFECTOS[FONDOS[e.f].ef].toLowerCase()})</option>${op(EFECTOS, b.ef)}</select></div>
+          </div>
+          <div><span class="etq" id="ins-color-etq">Color de los glifos</span>
+            <div class="ins-colores" role="group" aria-labelledby="ins-color-etq"><button type="button" class="btn btn-peq${b.color ? '' : ' btn-oro'}" data-accion="ins-color" data-c="" aria-pressed="${!b.color}">El del fondo</button>${COLORES_INS.map(([c, n]) => `<button type="button" class="ins-color${b.color === c ? ' activo' : ''}" style="--c:${c}" data-accion="ins-color" data-c="${c}" aria-pressed="${b.color === c}" aria-label="${n}" title="${n}"></button>`).join('')}<label class="ins-otro">Otro <input type="color" id="ins-color" data-borrador data-cambio="redibujar" value="${e.color}"></label></div></div>`;
 }
 function previaInscripcion() {
   const x = borradorInscripcion();
   if (!aGlifos(x.t)) return '<p class="tenue" style="margin:0">Escribe algo y aquí verás cómo queda.</p>';
-  return `${inscripcionAjustada(x, 640, 1.5, 84, 44).svg}${/\d/.test(x.t) ? '<p class="ayuda" style="margin:6px 0 0">Los números no tienen glifo y no salen: escríbelos con letras.</p>' : ''}`;
+  return `${inscripcionAjustada(x, 640, 1.5, 84, 44).svg}${/\d/.test(x.t) ? '<p class="ayuda" style="margin:6px 0 0">Los números no tienen glifo y no salen: escríbelos con letras.</p>' : ''}${contraste(x) < 2.2 ? '<p class="ayuda" style="margin:6px 0 0">Ese color casi no se distingue del fondo: en la TV puede costar leerlo.</p>' : ''}`;
 }
 function dmInscripcion() {
   const x = inscripcionActual(), b = borradorInscripcion();
@@ -2903,8 +2920,9 @@ function dmInscripcion() {
         ${x ? `<div class="aviso-ilu"><span>En la mesa: <b>«${esc(x.t)}»</b> en ${ALFABETOS[x.a].nombre.toLowerCase()}. El texto en español solo lo ves tú.</span><button type="button" class="btn btn-peq btn-oro" data-accion="ins-quitar">Quitar de la mesa</button></div>` : ''}
         <div class="columna" style="gap:10px">
           <div><label class="etq" for="ins-alf">Alfabeto</label><select class="campo" style="width:100%" id="ins-alf" data-borrador data-cambio="redibujar">${Object.entries(ALFABETOS).map(([k, y]) => `<option value="${k}"${k === b.a ? ' selected' : ''}>${y.nombre}</option>`).join('')}</select></div>
-          <div><label class="etq" for="ins-txt">Texto en español</label><textarea class="campo" id="ins-txt" data-borrador maxlength="200" style="min-height:80px">${val('ins-txt')}</textarea></div>
+          <div><label class="etq" for="ins-txt">Texto en español</label><textarea class="campo" id="ins-txt" data-borrador maxlength="200" style="min-height:80px">${val('ins-txt', (x || {}).t)}</textarea></div>
           <div class="fila"><label class="check"><input type="checkbox" id="ins-junto" data-borrador-check data-cambio="redibujar"${b.junto ? ' checked' : ''}> Sin espacios</label><label class="check"><input type="checkbox" id="ins-reves" data-borrador-check data-cambio="redibujar"${b.reves ? ' checked' : ''}> De derecha a izquierda</label></div>
+          ${htmlEstiloInscripcion(b)}
           <div id="ins-previa" class="ins-previa">${previaInscripcion()}</div>
           <div class="fila"><button type="button" class="btn btn-oro" data-accion="ins-mostrar">${x ? 'Cambiar la de la mesa' : 'Mostrar en la mesa'}</button></div>
         </div>
@@ -4695,6 +4713,7 @@ const ACCIONES = {
     if (!aGlifos(x.t)) { aviso('Escribe el texto de la inscripción'); $('#ins-txt').focus(); return; }
     sync.escribir({ 'escena/inscripcion': { ...x, ts: Date.now() } }); aviso('La inscripción está en la mesa');
   },
+  'ins-color'(d) { ui.borradores['ins-color'] = d.c || ''; render(); },
   'ins-quitar'() { if (!esDM()) return; sync.escribir({ 'escena/inscripcion': null }); aviso('La inscripción salió de la mesa'); },
   'alf-ver'(d) { if (ALFABETOS[d.a]) ui.glVer = d.a; render(); },
   'alf-elegir'(d) { ui.confirmar = null; if (!ALFABETOS[d.a] || !puedeVer(d.id) || alfDe(d.id)) { render(); return; } sync.escribir({ [`personajes/${d.id}/alfabeto`]: d.a }); aviso(`${F(d.id).nombre} conoce el alfabeto ${ALFABETOS[d.a].nombre}`); },
@@ -6270,7 +6289,7 @@ document.addEventListener('input', (ev) => {
   const t = ev.target;
   if (t.dataset && 'borrador' in t.dataset && t.id) ui.borradores[t.id] = t.value;
   if (t.dataset && t.dataset.gen && t.type === 'range') { const o = $('#gen-o-' + t.dataset.gen); if (o) o.textContent = genSalida(t.dataset.gen, +t.value); }
-  if (t.id === 'ins-txt') { const p = $('#ins-previa'); if (p) p.innerHTML = previaInscripcion(); }
+  if (t.id === 'ins-txt' || t.id === 'ins-color') { const p = $('#ins-previa'); if (p) p.innerHTML = previaInscripcion(); }
   if (t.id === 'gen-nombre' && ui.gen) { ui.gen.nombre = t.value; ui.gen.nombreEditado = true; }
   if (t.dataset && t.dataset.cr && ui.cr) { const [g, k] = t.dataset.cr.split('.'); ui.cr[g][k] = t.value; guardarCr(); clearTimeout(render.c); render.c = setTimeout(render, 350); }
   if (t.id === 'ja-dano' && ui.borradores['ja-detalle']) ui.borradores['ja-detalle'] = ui.borradores['ja-detalle'].replace(/ · Daño .*$/, ''); // el detalle era de la tirada de la app

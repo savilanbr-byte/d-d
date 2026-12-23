@@ -124,12 +124,12 @@ export function dibujo(alf,l){
 }
 
 export const ALFABETOS={
- enano:{nombre:'Enano',pista:'las vocales tienen dos pilares'},
- elfico:{nombre:'Élfico',pista:'las vocales llevan un punto'},
- draconico:{nombre:'Dracónico',pista:'las vocales tienen un ojo'},
- infernal:{nombre:'Infernal',pista:'las vocales llevan una brasa'},
- celestial:{nombre:'Celestial',pista:'las vocales llevan un halo'},
- primal:{nombre:'Primal',pista:'las vocales son huellas de animales'}
+ enano:{nombre:'Enano',pista:'las vocales tienen dos pilares',tono:'Voz grave, desde el pecho. Golpea la primera sílaba de cada palabra y corta en seco al final, a ritmo de martillo.'},
+ elfico:{nombre:'Élfico',pista:'las vocales llevan un punto',tono:'Voz suave y ligada, casi sin pausas entre palabras. Alarga la penúltima sílaba y deja que el final de la frase suba.'},
+ draconico:{nombre:'Dracónico',pista:'las vocales tienen un ojo',tono:'Lento y profundo. Arrastra las eses y las sh, carga la fuerza en la última sílaba y baja la voz al terminar, como una amenaza.'},
+ infernal:{nombre:'Infernal',pista:'las vocales llevan una brasa',tono:'Bajo y ronco, casi un susurro. Raspa las j, acentúa la última sílaba y haz una pausa antes de la palabra final.'},
+ celestial:{nombre:'Celestial',pista:'las vocales llevan un halo',tono:'Casi cantado. Alarga todas las vocales por igual, sin golpes de voz, y deja que cada frase suba y luego baje como un coro.'},
+ primal:{nombre:'Primal',pista:'las vocales son huellas de animales',tono:'Desde la garganta, en impulsos cortos. Empieza fuerte cada palabra, suelta el aire y cierra la frase con un gruñido.'}
 };
 // Reparto de la mesa (no sigue el canon a propósito). La ficha guarda la raza como texto libre: gana la primera que se mencione.
 const RAZAS=[
@@ -141,54 +141,103 @@ export function alfabetoDeRaza(raza){
   const t=String(raza||'').split('·')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   return RAZAS.map(([a,re])=>[t.search(re),a]).filter(([i])=>i>=0).sort((x,y)=>x[0]-y[0]).map((x)=>x[1])[0]||'';
 }
+// Fonética: cómo suena cada letra en boca de cada pueblo, en el Alfabeto Fonético Internacional (AFI).
+// Vocal por vocal y consonante por consonante (la Y es un diptongo), sin repetir sonido dentro de un alfabeto.
+const FONO_TXT={
+ enano:'A:e B:n C:k D:b E:o F:v G:r H:h I:u J:x K:kː L:ɾ M:d N:m Ñ:ⁿd O:i P:t Q:q R:ɡ S:z T:p U:a V:f W:ɡʷ X:t͡ʃ Y:oi̯ Z:t͡s',
+ elfico:'A:o B:m C:ʃ D:s E:i F:f G:j H:h I:a J:ʎ K:t͡ʃ L:n M:v N:ɾ Ñ:ɲ O:u P:w Q:θ R:l S:z T:d U:e V:b W:ʍ X:ð Y:ei̯ Z:ʒ',
+ draconico:'A:u B:v C:x D:ɾ E:o F:f G:ɣ H:h I:e J:ɬ K:q L:s M:z N:θ Ñ:ʒ O:a P:k Q:d R:ʃ S:r T:ɡ U:i V:β W:ʍ X:t͡ʃ Y:i̯e Z:t͡s',
+ infernal:'A:e B:v C:k D:ɡ E:a F:ʒ G:ɣ H:h I:u J:r K:q L:z M:ɾ N:m Ñ:ŋ O:i P:b Q:t͡ʃ R:χ S:θ T:d U:o V:f W:ɡʷ X:ʃ Y:ui̯ Z:d͡z',
+ celestial:'A:ɔ B:v C:s D:n E:a F:ɬ G:ŋ H:h I:e J:ʃ K:t͡s L:m M:l N:ɾ Ñ:ʎ O:o P:d Q:z R:j S:θ T:b U:i V:w W:ʍ X:ð Y:iu̯ Z:ʒ',
+ primal:'A:au̯ B:d C:k D:t E:a F:f G:ŋ H:ʔ I:u J:χ K:ǃ L:r M:n N:m Ñ:ɲ O:e P:b Q:q R:h S:ʃ T:ɡ U:o V:w W:ɡʷ X:t͡s Y:ai̯ Z:z'
+};
+const FONO=Object.fromEntries(Object.entries(FONO_TXT).map(([a,t])=>[a,Object.fromEntries(t.split(' ').map((x)=>x.split(':')))]));
+// Los símbolos que no se leen como la letra española
+const GUIA_FONO={'ɡ':'g de «gato»','ɣ':'g suave de «lago»','r':'rr de «perro»','ɾ':'r de «pero»','x':'j fuerte, como en España','χ':'j más raspada, en la garganta','h':'j suave, como en Colombia','v':'v del inglés «very»','β':'b suave de «lobo»','z':'s con zumbido, como una abeja','θ':'z de España','ð':'d suave de «nada»','ʃ':'sh de «show»','ʒ':'sh con vibración, como la ll argentina','t͡ʃ':'ch de «chico»','t͡s':'ts de «pizza»','d͡z':'ds con zumbido','ɲ':'ñ de «niño»','ŋ':'n de «tengo»','ʎ':'ll tradicional, casi «li»','j':'i de «hielo»','w':'u de «hueso»','ʍ':'u de «hueso», soplada','ɬ':'l soplada, sin voz','q':'k muy atrás, en la garganta','kː':'k sostenida','ⁿd':'nd en un solo golpe','ɡʷ':'gu de «guapo»','ʔ':'corte de aire, como en «oh-oh»','ǃ':'chasquido de la lengua','ɔ':'o muy abierta','oi̯':'oi de «oigo»','ei̯':'ei de «reina»','ui̯':'ui de «muy»','ai̯':'ai de «baile»','au̯':'au de «causa»','iu̯':'iu de «ciudad»','i̯e':'ie de «pie»'};
+export const fonoDe=(alf,l)=>FONO[alf][l]||'';
+export const guiaFono=(alf)=>Object.entries(GUIA_FONO).filter(([k])=>Object.values(FONO[alf]).includes(k)).map(([k,t])=>[k,t]);
 const memo={};
 export const glifo=(alf,l)=>`<svg viewBox="-6 -2 72 104" aria-hidden="true">${dibujo(alf,l)}</svg>`;
-export const llaveHtml=(alf)=>memo[alf]||(memo[alf]=`<ul class="gl-losa gl-${alf}" aria-label="Llave del alfabeto ${ALFABETOS[alf].nombre}">${[...ABC].map((l)=>`<li>${glifo(alf,l)}<b>${l}</b></li>`).join('')}</ul>`);
+export const llaveHtml=(alf)=>memo[alf]||(memo[alf]=`<ul class="gl-losa gl-${alf}" aria-label="Llave del alfabeto ${ALFABETOS[alf].nombre}">${[...ABC].map((l)=>`<li>${glifo(alf,l)}<b>${l} <small>(${FONO[alf][l]})</small></b></li>`).join('')}</ul>`);
 
 /* ---------- inscripciones: un texto en español dibujado en glifos sobre su material ---------- */
-const FONDO={'infernal': '#0d0a0d', 'enano': '#8d8f90', 'elfico': '#f6f0d9', 'draconico': '#c1903c', 'celestial': '#1c3f8c', 'primal': '#1d2314'};
+// Fondo de la inscripción: su material, la tinta que mejor se lee encima, el efecto habitual y el filo de luz del tallado
+export const FONDOS={
+ obsidiana:{nombre:'Obsidiana',base:'#0d0a0d',tinta:'#ffc46b',ef:'brillo',luz:'#5a4a52'},
+ piedra:{nombre:'Piedra',base:'#8d8f90',tinta:'#26292c',ef:'tallado',luz:'#d2d4d2'},
+ vitela:{nombre:'Vitela',base:'#f6f0d9',tinta:'#163f4a',ef:'plano',luz:'#ffffff'},
+ oro:{nombre:'Escamas de oro',base:'#c1903c',tinta:'#321a06',ef:'tallado',luz:'#f0d189'},
+ cielo:{nombre:'Cielo nocturno',base:'#1c3f8c',tinta:'#fff3cf',ef:'plano',luz:'#7fb4f5'},
+ caparazon:{nombre:'Caparazón',base:'#1d2314',tinta:'#f8e8c0',ef:'plano',luz:'#8b9a66'},
+ pergamino:{nombre:'Pergamino viejo',base:'#d8bd86',tinta:'#3b2112',ef:'plano',luz:'#f3e2b8'},
+ madera:{nombre:'Madera',base:'#7a4e2b',tinta:'#1e1008',ef:'tallado',luz:'#b98a55'},
+ hielo:{nombre:'Hielo',base:'#bfe2ee',tinta:'#12405c',ef:'tallado',luz:'#ffffff'}
+};
+export const FONDO_PROPIO={infernal:'obsidiana',enano:'piedra',elfico:'vitela',draconico:'oro',celestial:'cielo',primal:'caparazon'};
+export const EFECTOS={plano:'Tinta plana',tallado:'Tallado',brillo:'Con brillo'};
+const rgb=(c)=>[1,3,5].map((i)=>parseInt(c.slice(i,i+2),16));
+const lum=(c)=>{const[r,g,b]=rgb(c).map((v)=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+const aclarar=(c,k)=>'#'+rgb(c).map((v)=>Math.round(v+(255-v)*k).toString(16).padStart(2,'0')).join('');
+export const colorValido=(c)=>/^#[0-9a-f]{6}$/i.test(String(c||''));
+// Lo elegido por el DM; lo vacío (o lo que no se reconoce) es lo propio del alfabeto y del fondo
+export function estiloDe({a,fondo,color,ef}){
+  const f=Object.hasOwn(FONDOS,fondo||'')?fondo:FONDO_PROPIO[a],F=FONDOS[f],c=colorValido(color)?color:'';
+  return{f,propio:!c,color:c||F.tinta,ef:Object.hasOwn(EFECTOS,ef||'')?ef:F.ef};
+}
+export function contraste(x){const e=estiloDe(x),[m,n]=[lum(e.color),lum(FONDOS[e.f].base)].sort((q,w)=>w-q);return(m+.05)/(n+.05)}
 export function limpiar(t){return[...t.normalize('NFC').toUpperCase()].map(c=>c==='Ñ'?c:c.normalize('NFD')[0]).map(c=>ABC.includes(c)?c:/[.,;:]/.test(c)?'·':/\s/.test(c)?' ':'').join('').replace(/ +/g,' ').trim()}
 function renglones(t,n){const out=[];let l='';for(let p of t.split(' ')){while(p.length>n){if(l){out.push(l);l=''}out.push(p.slice(0,n));p=p.slice(n)}if((l+' '+p).trim().length>n){out.push(l);l=p}else l=(l+' '+p).trim()}if(l)out.push(l);return out}
 let semilla=1;const az=()=>(semilla=(semilla*16807)%2147483647)/2147483647;
-function material(a,W,H){semilla=77;let s=`<rect width="${W}" height="${H}" fill="${FONDO[a]}"/>`;const r=v=>Math.round(v);
- if(a==='infernal'){for(let i=0;i<26;i++){const x=az()*W,y=az()*H,d=60+az()*220;s+=`<path d="M${r(x)} ${r(y)}l${r(d)} ${r(-d*az())}l${r(-d*az())} ${r(d)}Z" fill="${i%2?'#fff':'#a13a5a'}" opacity="${(.02+az()*.05).toFixed(3)}"/>`}
+const placa=(x,y,k,c,i)=>`<path d="${PLACA}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})" fill="${['#4a5731','#53603a','#414d2b'][((c*2+i*5)%3+3)%3]}"/>`;
+function material(a,W,H){semilla=77;let s=`<rect width="${W}" height="${H}" fill="${FONDOS[a].base}"/>`;const r=v=>Math.round(v);
+ if(a==='obsidiana'){for(let i=0;i<26;i++){const x=az()*W,y=az()*H,d=60+az()*220;s+=`<path d="M${r(x)} ${r(y)}l${r(d)} ${r(-d*az())}l${r(-d*az())} ${r(d)}Z" fill="${i%2?'#fff':'#a13a5a'}" opacity="${(.02+az()*.05).toFixed(3)}"/>`}
   for(let i=0;i<5;i++){let x=az()*W,y=i%2?H:0,p=`M${r(x)} ${y}`;for(let k=0;k<5;k++){x+=az()*70-35;y+=(i%2?-1:1)*(2+az()*7);p+=`L${r(x)} ${r(y)}`}s+=`<path d="${p}" fill="none" stroke="#9a2c14" stroke-width="2.5" opacity=".8"/>`}}
- if(a==='enano'){for(let i=0;i<W*H/1800;i++)s+=`<circle cx="${r(az()*W)}" cy="${r(az()*H)}" r="${(.6+az()*1.8).toFixed(1)}" fill="${i%3?'#4e5154':'#d5d6d3'}" opacity=".35"/>`;
+ if(a==='piedra'){for(let i=0;i<W*H/1800;i++)s+=`<circle cx="${r(az()*W)}" cy="${r(az()*H)}" r="${(.6+az()*1.8).toFixed(1)}" fill="${i%3?'#4e5154':'#d5d6d3'}" opacity=".35"/>`;
   s+=`<path d="M0 0H${W}V${H}H0ZM14 14V${H-14}H${W-14}V14Z" fill="#76797b"/><path d="M14 ${H-14}V14H${W-14}" fill="none" stroke="#4f5255" stroke-width="3"/><path d="M14 ${H-14}H${W-14}V14" fill="none" stroke="#c3c5c4" stroke-width="3"/>`}
- if(a==='draconico'){for(let f=0,y=-20;y<H+40;y+=34,f++)for(let x=f%2?-34:0;x<W+34;x+=68)s+=`<path d="M${x-34} ${y}Q${x-30} ${y+38} ${x} ${y+52}Q${x+30} ${y+38} ${x+34} ${y}" fill="none" stroke="#8f6420" stroke-width="2" opacity=".45"/>`;
+ if(a==='oro'){for(let f=0,y=-20;y<H+40;y+=34,f++)for(let x=f%2?-34:0;x<W+34;x+=68)s+=`<path d="M${x-34} ${y}Q${x-30} ${y+38} ${x} ${y+52}Q${x+30} ${y+38} ${x+34} ${y}" fill="none" stroke="#8f6420" stroke-width="2" opacity=".45"/>`;
   s+=`<rect x="7" y="7" width="${W-14}" height="${H-14}" fill="none" stroke="#6e4712" stroke-width="5"/><rect x="13" y="13" width="${W-26}" height="${H-26}" fill="none" stroke="#e9c777" stroke-width="2"/>`}
- if(a==='celestial'){for(let i=9;i>0;i--)s+=`<circle cx="${W/2}" cy="${H*1.15}" r="${r(i*W/13)}" fill="#7fb4f5" opacity=".045"/>`;
+ if(a==='cielo'){for(let i=9;i>0;i--)s+=`<circle cx="${W/2}" cy="${H*1.15}" r="${r(i*W/13)}" fill="#7fb4f5" opacity=".045"/>`;
   s+=`<rect x="12" y="12" width="${W-24}" height="${H-24}" rx="${r(Math.min(70,H/4))}" fill="none" stroke="#f3d98b" stroke-width="2"/>`}
- if(a==='elfico'){s+=`<rect x="12" y="12" width="${W-24}" height="${H-24}" rx="26" fill="none" stroke="#b28a35" stroke-width="2"/>`;
+ if(a==='vitela'){s+=`<rect x="12" y="12" width="${W-24}" height="${H-24}" rx="26" fill="none" stroke="#b28a35" stroke-width="2"/>`;
   for(const[x,y,sx,sy]of[[12,12,1,1],[W-12,12,-1,1],[12,H-12,1,-1],[W-12,H-12,-1,-1]])s+=`<g transform="translate(${x} ${y}) scale(${sx} ${sy})" fill="#4f8a62"><rect width="34" height="34" x="-4" y="-4" fill="#f6f0d9"/><path d="M4 4Q34 2 48 24Q18 30 4 4ZM4 4Q2 34 24 48Q30 18 4 4Z"/><circle cx="32" cy="32" r="4" fill="#b28a35"/></g>`}
+ if(a==='caparazon'){const k=1.1;for(let i=-1;i*80*k<H+100;i++)for(let c=-1;c*68*k<W+80;c++)s+=placa((c+(i%2?.5:0))*68*k,i*80*k,k,c,i)}
+ if(a==='pergamino'){for(let i=0;i<22;i++)s+=`<ellipse cx="${r(az()*W)}" cy="${r(az()*H)}" rx="${r(20+az()*140)}" ry="${r(14+az()*80)}" fill="${i%3?'#a87c3c':'#f1deb0'}" opacity=".13"/>`;
+  s+=`<rect width="${W}" height="${H}" fill="none" stroke="#7a4f1f" stroke-width="44" opacity=".22"/><rect width="${W}" height="${H}" fill="none" stroke="#5a3510" stroke-width="16" opacity=".4"/>`}
+ if(a==='madera'){const t=Math.max(90,H/4);for(let y=0,i=0;y<H;y+=t,i++){s+=`<rect y="${r(y)}" width="${W}" height="${r(t)}" fill="${i%2?'#6f4525':'#825531'}"/>`;
+   for(let v=0;v<7;v++){const h=y+(v+.3+az()*.5)*t/7,o=()=>r(h+az()*14-7);s+=`<path d="M0 ${r(h)}C${r(W*.3)} ${o()} ${r(W*.6)} ${o()} ${W} ${r(h)}" fill="none" stroke="#4a2c14" stroke-width="1.6" opacity=".45"/>`}
+   s+=`<path d="M0 ${r(y)}H${W}" stroke="#2e1908" stroke-width="5"/>`}}
+ if(a==='hielo'){for(let i=0;i<24;i++){const x=az()*W,y=az()*H,d=70+az()*240;s+=`<path d="M${r(x)} ${r(y)}l${r(d)} ${r(-d*az())}l${r(-d*az())} ${r(d)}Z" fill="${i%2?'#ffffff':'#6fb4d0'}" opacity="${(.12+az()*.14).toFixed(3)}"/>`}
+  s+=`<rect width="${W}" height="${H}" fill="none" stroke="#ffffff" stroke-width="18" opacity=".45"/>`}
  return s}
-function tinta(a,g){ // g: grupo de glifos ya colocado
- if(a==='infernal')return`<g color="#ff4a12" fill="#ff4a12" stroke="#ff4a12" stroke-width="13" stroke-linejoin="round" opacity=".16">${g}</g><g color="#ff5a1a" fill="#ff5a1a" stroke="#ff5a1a" stroke-width="5" stroke-linejoin="round" opacity=".4">${g}</g><g color="#ffc46b" fill="#ffc46b">${g}</g>`;
- if(a==='enano')return`<g color="#d2d4d2" fill="#d2d4d2" transform="translate(2 2.4)">${g}</g><g color="#26292c" fill="#26292c">${g}</g>`;
- if(a==='draconico')return`<g color="#f0d189" fill="#f0d189" transform="translate(1.6 2)">${g}</g><g color="#321a06" fill="#321a06">${g}</g>`;
- if(a==='primal')return`<g color="#f8e8c0" fill="#f8e8c0">${g}</g>`;
- if(a==='celestial')return`<g color="#fff3cf" fill="#fff3cf">${g}</g>`;
- return`<g color="#163f4a" fill="#163f4a">${g}</g>`}
+function tinta(e,g){ // e: estilo resuelto · g: glifos ya colocados
+ const capa=(c,x='',t=g)=>`<g color="${c}" fill="${c}"${x}>${t}</g>`;
+ // El halo engorda también los trazos (enano, élfico…), que traen su propio grosor: si no, solo brillarían los puntos
+ const halo=(n)=>g.replace(/stroke-width="([\d.]+)"/g,(_,w)=>`stroke-width="${+w+n}"`);
+ if(e.ef==='brillo'){const h=e.propio&&e.f==='obsidiana'?'#ff4a12':e.color,centro=e.propio?e.color:aclarar(e.color,.5);
+  return capa(h,` stroke="${h}" stroke-width="13" stroke-linejoin="round" opacity=".16"`,halo(13))+capa(h,` stroke="${h}" stroke-width="5" stroke-linejoin="round" opacity=".4"`,halo(5))+capa(centro)}
+ // Tallado: el filo recoge la luz si la tinta es oscura; si es clara, proyecta sombra
+ if(e.ef==='tallado')return capa(lum(e.color)>.3?'#000000':FONDOS[e.f].luz,` transform="translate(2 2.4)"${lum(e.color)>.3?' opacity=".55"':''}`)+capa(e.color);
+ return capa(e.color)}
 // Primal: las letras ocupan placas contiguas y los espacios quedan como placas vacías.
-function caparazon(t,W,h,reves){
+function caparazon(t,W,h,reves,e){
  const k=h*1.12/100,av=68*k,paso=80*k,n=Math.max(3,Math.floor((W-av*1.2)/av)),L=renglones(t,n),f=Math.max(1,L.length),H=Math.round((f+1)*paso+100*k),y0=(H-(f-1)*paso-100*k)/2;
  const pos=(c,i)=>`translate(${(W/2+(c-n/2+(i%2?.25:-.25))*av+4*k).toFixed(1)} ${(y0+i*paso).toFixed(1)}) scale(${k.toFixed(3)})`;
- let b='';for(let i=-2;i<f+2;i++)for(let c=-2;c<n+2;c++)b+=`<path d="${PLACA}" transform="${pos(c,i)}" fill="${['#4a5731','#53603a','#414d2b'][((c*2+i*5)%3+3)%3]}"/>`;
+ let b='';if(e.f==='caparazon')for(let i=-2;i<f+2;i++)for(let c=-2;c<n+2;c++)b+=placa(W/2+(c-n/2+(i%2?.25:-.25))*av+4*k,y0+i*paso,k,c,i);
  const g=L.map((l,i)=>{const s=reves?[...l].reverse():[...l],c0=Math.floor((n-s.length)/2);return s.map((c,j)=>c===' '?'':`<g transform="${pos(c0+j,i)}">${c==='·'?'<path d="M30 40L40 50L30 60L20 50Z"/>':dibujo('primal',c)}</g>`).join('')}).join('');
- return{W,H,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Inscripción en glifos">${material('primal',W,H)}${b}${tinta('primal',g)}</svg>`}}
-export function inscripcion(a,t,W,h,junto,reves){
+ return{W,H,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Inscripción en glifos">${b?`<rect width="${W}" height="${H}" fill="${FONDOS.caparazon.base}"/>`:material(e.f,W,H)}${b}${tinta(e,g)}</svg>`}}
+export function inscripcion(a,t,W,h,junto,reves,e=estiloDe({a})){
  t=limpiar(t);if(junto)t=t.replace(/ /g,'');
- if(a==='primal')return caparazon(t,W,h,reves);
+ if(a==='primal')return caparazon(t,W,h,reves,e);
  const k=h/100,av=70*k,m=Math.max(34,h*.62),n=Math.max(3,Math.floor((W-2*m)/av)),L=renglones(t,n),paso=h*1.4,H=Math.round(Math.max(2*m+Math.max(1,L.length)*paso-h*.4,h*2.6)),y0=(H-(L.length*paso-h*.4))/2;
  const g=L.map((l,i)=>{const s=reves?[...l].reverse():[...l],x0=(W-s.length*av)/2;return s.map((c,j)=>c===' '?'':`<g transform="translate(${(x0+j*av+5*k).toFixed(1)} ${(y0+i*paso).toFixed(1)}) scale(${k.toFixed(3)})">${c==='·'?'<path d="M30 42L38 50L30 58L22 50Z"/>':dibujo(a,c)}</g>`).join('')}).join('');
- return{W,H,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Inscripción en glifos">${material(a,W,H)}${tinta(a,g)}</svg>`}}
+ return{W,H,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Inscripción en glifos">${material(e.f,W,H)}${tinta(e,g)}</svg>`}}
 
 // Inscripción a la medida: el glifo más grande con el que el conjunto no pasa de «alto» veces el ancho
 const hechas=new Map();
-export function inscripcionAjustada({a,t,junto,reves},W,alto,hMax,hMin){
-  const k=JSON.stringify([a,t,!!junto,!!reves,W]);
+export function inscripcionAjustada({a,t,junto,reves,fondo,color,ef},W,alto,hMax,hMin){
+  const e=estiloDe({a,fondo,color,ef}),k=JSON.stringify([a,t,!!junto,!!reves,W,e]);
   if(!hechas.has(k)){
-    let r;for(let h=hMax;h>=hMin;h-=4){r=inscripcion(a,t,W,h,junto,reves);if(r.H/r.W<=alto)break}
+    let r;for(let h=hMax;h>=hMin;h-=4){r=inscripcion(a,t,W,h,junto,reves,e);if(r.H/r.W<=alto)break}
     if(hechas.size>30)hechas.clear();hechas.set(k,{svg:r.svg,ar:(r.W/r.H).toFixed(4)});
   }
   return hechas.get(k);
