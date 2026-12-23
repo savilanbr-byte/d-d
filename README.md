@@ -62,6 +62,7 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 | **Mesa** | Lugar, alerta, mapa con fichas (o una ilustración), iniciativa con la ronda y a quién le toca, ambiente (día, momento, luz, clima, temperatura y sus reglas), relojes de amenaza, el texto de la entrada de Historia cuya imagen se muestra (a la derecha), quién está en escena, y el grupo con PV y estados a lo ancho abajo. |
 | **Mi personaje** | Ficha viva: PV y **PG temporales** (los pone el jugador o el DM; el daño los gasta primero, no se suman y se van con el descanso largo), espacios de conjuro, concentración, recursos con usos, estados, ataques (con cuántos da la acción Atacar si hay Ataque adicional), conjuros, pistas privadas, notas, atributos, rasgos y equipo. Se edita con **Editar ficha**. |
 | **Historia** | Enciclopedia de la campaña (mundo, personajes no jugadores, lugares, objetos, inscripciones, misterios), galería con las imágenes que el DM ya reveló, pistas del grupo y el diario de cada jugador (lo ven solo él y el DM; el DM ve todos los diarios). |
+| **Glifos** | La llave del alfabeto de cada personaje (ver «Glifos»). |
 | **Reglas** | Las reglas de jugador del SRD 5.2.1 en español (cómo jugar, creación de personajes, clases, orígenes, dotes, equipo, conjuros y glosario), con índice y buscador. |
 | **DM → Mesa** | Combate (preparar iniciativa, tirar d20 para enemigos, siguiente turno, rondas), tiradas del DM (ataques con ventaja o desventaja, daño, críticos y tiradas libres; solo las ve el DM), enemigos y aliados en escena (desde el banco o a mano, con PV, daño y curación, ataques para tirar, perfil y opción de ocultarlos de la mesa), ambiente, relojes, pistas del grupo, mapa y fichas, escena y descansos. |
 | **DM → Objetos** | Banco de objetos de la campaña y 🌐 genéricos para dar a los personajes (ver «Bancos genéricos»). |
@@ -91,6 +92,24 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 - Si la ficha dice algo distinto a las reglas (una adaptación del DM), el panel muestra primero «En esta ficha» y luego «En las reglas». Lo que no existe en las reglas muestra el texto de la ficha.
 - Técnico: `js/panel-regla.js` (panel e historial) y `resolver` / `fichaDeRegla` en `js/reglas.js`. En `js/app.js`, `enlaceRegla(tipo, nombre, de)` y `infoRegla(tipo, nombre)`. Las reglas (unos 230 KB comprimidos) se descargan al tocar el primer enlace.
 - `reglas/reglas-extra.json` añade a la pestaña Reglas lo que no está en el SRD: las 18 habilidades explicadas, 4 conceptos (dote, especie, rasgo, trasfondo), 6 dotes, 12 trasfondos, 9 especies y 36 subclases. Se genera con `python3 herramientas/generar_reglas_extra.py reglas` desde `explicaciones.json`, `trasfondos-extra.json`, `especies-extra.json` y `subclases-extra.json`: hay que volver a correrlo si cambia alguno.
+
+## Glifos
+
+Seis alfabetos propios para escribir en español y plantear acertijos de traducción. Cada jugador ve en **Glifos** la llave del alfabeto de su personaje, según su raza:
+
+| Alfabeto | Razas |
+|---|---|
+| Enano | Enano, Gnomo, Goliat |
+| Élfico | Elfo, Firbolg, Goblin |
+| Dracónico | Dracónido, Kobold |
+| Infernal | Tiefling, Orco |
+| Celestial | Aasimar, Genasi |
+| Primal | Tabaxi, Tortle, Minotauro, Harengon |
+| Común (letras normales) | Humano, Mediano: el jugador elige uno de los seis, una sola vez |
+
+El DM ve qué alfabeto conoce cada personaje, puede cambiarlo (se guarda en `personajes/<id>/alfabeto`) y consultar las seis llaves. Una raza que no está en la tabla queda sin alfabeto hasta que el DM le dé uno.
+
+**Inscripciones.** En **DM → Mesa → Inscripción en glifos** el DM escribe en español, elige el alfabeto (y si va sin espacios o de derecha a izquierda), ve cómo queda y la muestra en la Mesa y la TV en lugar del mapa. Los jugadores también la ven en **Glifos**, encima de su llave. Se guarda en `escena/inscripcion`; el texto en español solo se muestra en el panel del DM. Al poner un mapa o una ilustración, sale de la Mesa.
 
 ## Creador de personajes
 
@@ -328,6 +347,7 @@ En **DM → Banco PNJ → Importar** se carga un archivo `.json` con este format
 | `js/generador.js` | Generador procedural de mapas (paraje, comarca, región y país) |
 | `js/equipo.js` | Armas y armaduras del SRD 5.2.1 y competencias por clase |
 | `js/dados.js` | Tiradas de dados y salud aproximada de los PNJ |
+| `js/glifos.js` | Los seis alfabetos de glifos y qué raza usa cada uno |
 | `js/reglas.js` | Lector de reglas: índice, buscador y dibujo de tablas y perfiles |
 | `reglas/reglas-jugador.json`, `reglas/reglas-dm.json` | El SRD 5.2.1 en español convertido a capítulos y secciones |
 | `css/estilo.css` | La estética |

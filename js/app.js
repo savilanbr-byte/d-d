@@ -1,12 +1,13 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261220e';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261220e';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261220e';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261220e';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261220e';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261220e';
-import { animarTirada } from './animar-dados.js?v=20261220e';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261220e';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261220e';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261222a';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261222a';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261222a';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261222a';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261222a';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261222a';
+import { animarTirada } from './animar-dados.js?v=20261222a';
+import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, limpiar as aGlifos, inscripcionAjustada } from './glifos.js?v=20261222a';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261222a';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261222a';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -55,7 +56,7 @@ const enlaceHab = (n) => (norm(n) === 'arcanos' || HABILIDADES.some(([h]) => nor
 const nuevoId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const lineas = (t) => String(t || '').split('\n').map((s) => s.trim()).filter(Boolean);
 const mod = (v) => { const m = Math.floor((v - 10) / 2); return (m >= 0 ? '+' : '') + m; };
-const RUTAS = ['mesa', 'combate', 'ficha', 'historia', 'reglas', 'dm'];
+const RUTAS = ['mesa', 'combate', 'ficha', 'historia', 'glifos', 'reglas', 'dm'];
 const TIPOS_IMG = { mapa: 'Mapa', retrato: 'Retrato', ilustracion: 'Ilustración' };
 const PLURAL_IMG = { mapa: 'Mapas', retrato: 'Retratos', ilustracion: 'Ilustraciones' };
 const TIPO = { hecho: 'Lo vimos', dicho: 'Lo dijeron', misterio: 'Misterio' };
@@ -76,6 +77,7 @@ const ui = {
   editandoPj: null, // id del personaje en el editor, o 'nuevo'
   editandoEnt: null, // { cat, id } de la entrada de Historia en edición
   pistaPara: null,
+  glVer: 'enano', // alfabeto que el DM está consultando en la pestaña Glifos
   scl: null, // { id, sub, elec }: el DM da o cambia la subclase de un personaje
   prepCombate: false,
   diarioDe: null,
@@ -417,7 +419,14 @@ function htmlControlesNiebla(clave) {
   </div>`;
 }
 
+// Inscripción en glifos que el DM puso en la Mesa: escena/inscripcion = { a (alfabeto), t (texto en español), junto, reves, ts }.
+// El texto en español nunca se dibuja aquí: solo lo ve el DM en su panel.
+const inscripcionActual = () => { const x = (E.escena || {}).inscripcion; return x && ALFABETOS[x.a] && aGlifos(String(x.t || '')) ? x : null; };
+const svgInscripcion = (x) => (!ui.tv && window.innerWidth < 700 ? inscripcionAjustada(x, 640, 1.5, 84, 44) : inscripcionAjustada(x, 1600, 0.6, 190, 64));
+const htmlInscripcion = () => { const x = inscripcionActual(); return x ? `<figure class="gl-ins" style="--ar:${svgInscripcion(x).ar}">${svgInscripcion(x).svg}</figure>` : ''; };
+
 function htmlEscenaVisual() {
+  if (inscripcionActual()) return htmlInscripcion();
   const ilu = (E.escena || {}).ilustracion;
   if (ilu && imgs()[ilu]) return `<figure class="ilustracion"><img src="${imgs()[ilu].src}" alt="${esc(imgs()[ilu].nombre)}" data-accion="ver-imagen" data-src="${esc(imgs()[ilu].src)}"><figcaption>${esc(imgs()[ilu].nombre)}</figcaption></figure>`;
   return htmlMapa(false);
@@ -444,6 +453,7 @@ function entradaDeImagen(imgId) {
 
 // Texto de la entrada cuya imagen está en la mesa (nunca las notas del DM)
 function htmlRevelado() {
+  if (inscripcionActual()) return ''; // la inscripción tapa el mapa o la ilustración
   const ilu0 = (E.escena || {}).ilustracion;
   const ilu = ilu0 && imgs()[ilu0] ? ilu0 : mapaActual(); // la ilustración en pantalla, o si no, el mapa
   if (!ilu || !imgs()[ilu]) return '';
@@ -1103,7 +1113,7 @@ let catalogoConj = null; let cargandoConj = false;
 function cargarCatalogoConj() {
   if (catalogoConj || cargandoConj) return;
   cargandoConj = true;
-  fetch('reglas/conjuros.json?v=20261220e').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
+  fetch('reglas/conjuros.json?v=20261222a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = false; render(); });
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
 const deSuClase = (f, c) => { const cl = norm(f.clase); return !!cl && (c.clases || []).some((k) => cl.includes(RAICES_CLASE[k] || norm(k))); };
@@ -1206,7 +1216,7 @@ function cargarCreador() {
   if (datosCreador || cargandoCreador) return;
   cargandoCreador = true;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  Promise.all([pedirJson('reglas/creador.json?v=20261220e'), pedirJson('reglas/subclases.json?v=20261220e').catch(() => ({}))])
+  Promise.all([pedirJson('reglas/creador.json?v=20261222a'), pedirJson('reglas/subclases.json?v=20261222a').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = false; render(); });
 }
@@ -2434,9 +2444,24 @@ function textoALista(campo, texto) {
       case 'ataques': return { nombre: p[0] || l, bono: p[1] || '', dano: p.slice(2).join(' | ') };
       case 'trucos': case 'rasgos': { const i = l.indexOf(':'); return i > 0 ? { nombre: l.slice(0, i).trim(), texto: l.slice(i + 1).trim() } : { nombre: l, texto: '' }; }
       case 'conjuros': { if (p.length >= 2 && /^\d$/.test(p[0])) return { nivel: +p[0], nombre: p[1], texto: p.slice(2).join(' | ') }; const i = l.indexOf(':'); return { nivel: 1, nombre: i > 0 ? l.slice(0, i).trim() : l, texto: i > 0 ? l.slice(i + 1).trim() : '' }; }
-      case 'recursos': { const max = Math.max(1, parseInt(p[1], 10) || 1); const rc = norm(p[2] || 'largo'); return { id: claveSegura(norm(p[0]).replace(/ /g, '-')), nombre: p[0], max, recarga: /corto/.test(rc) ? 'corto' : /ninguna|no/.test(rc) ? 'ninguna' : 'largo', detalle: p.slice(3).join(' | ') }; }
+      case 'recursos': { const max = Math.max(1, parseInt(p[1], 10) || 1); const rc = norm(p[2] || 'largo'); return { id: claveSegura(norm(p[0]).replace(/ /g, '-')), nombre: p[0], max, recarga: rc === 'uno' ? 'uno' : /corto/.test(rc) ? 'corto' : /ninguna|no/.test(rc) ? 'ninguna' : 'largo', detalle: p.slice(3).join(' | ') }; }
       default: return l;
     }
+  });
+}
+
+// El editor solo muestra texto: una lista sin tocar se queda como estaba, y en una editada cada elemento
+// conserva lo que el texto no enseña (de qué subclase viene un rasgo, el id de un recurso y sus usos gastados…)
+function listaEditada(campo, texto, previa) {
+  const antes = previa || [];
+  if (lineas(texto).join('\n') === lineas(listaATexto(campo, antes)).join('\n')) return antes;
+  const libres = antes.filter((x) => x && typeof x === 'object');
+  return textoALista(campo, texto).map((x) => {
+    if (!x || typeof x !== 'object') return x;
+    const i = libres.findIndex((y) => norm(y.nombre) === norm(x.nombre)); if (i < 0) return x;
+    const [y] = libres.splice(i, 1); const r = { ...y, ...x };
+    if (campo === 'recursos') r.id = y.id || x.id;
+    return r;
   });
 }
 
@@ -2525,6 +2550,41 @@ function vistaFicha() {
   if (!ui.ver || !F(ui.ver).nombre) return vistaElegir();
   if (!puedeVer(ui.ver)) return vistaPin(ui.ver);
   return vistaHoja(ui.ver);
+}
+
+/* ================= GLIFOS =================
+   Cada personaje consulta la llave de su alfabeto. Sale de su raza (js/glifos.js); personajes/<id>/alfabeto lo cambia.
+   Va fuera de la ficha porque «Guardar» en el editor reescribe la ficha entera. */
+const alfElegido = (id) => { const a = ((E.personajes || {})[id] || {}).alfabeto; return ALFABETOS[a] ? a : ''; };
+const alfDe = (id) => { const a = alfElegido(id) || alfabetoDeRaza(F(id).raza); return ALFABETOS[a] ? a : ''; };
+const muestraAlf = (a) => `<span class="gl-muestra gl-${a}" aria-hidden="true">${[...'MESA'].map((l) => glifo(a, l)).join('')}</span>`;
+
+function vistaGlifos() {
+  if (esDM()) return vistaGlifosDM();
+  if (!ui.ver || !F(ui.ver).nombre) return vistaElegir();
+  if (!puedeVer(ui.ver)) return vistaPin(ui.ver);
+  const id = ui.ver, f = F(id), a = alfDe(id);
+  const cab = (t) => `<div class="fila-sep"><h1 class="gl-titulo">${t}</h1><button type="button" class="btn btn-peq" data-accion="cambiar">Cambiar de personaje</button></div>${inscripcionActual() ? `<section class="panel"><h2 class="panel-titulo">En la mesa ahora</h2>${htmlInscripcion()}</section>` : ''}`;
+  if (a) return `<section class="columna">${cab(`Alfabeto ${ALFABETOS[a].nombre}`)}
+    <p class="tenue gl-guia">La llave de ${esc(f.nombre)}. Busca cada glifo y escribe la letra que tiene debajo. Las tildes no se marcan y el rombo pequeño es un punto o una coma.</p>
+    ${llaveHtml(a)}</section>`;
+  if (alfabetoDeRaza(f.raza) !== 'comun') return `<section class="columna">${cab('Tu alfabeto')}<div class="vacio">${esc(f.nombre)} todavía no tiene un alfabeto. Pídele al DM que te dé uno.</div></section>`;
+  return `<section class="columna">${cab('Elige tu alfabeto')}
+    <p class="tenue gl-guia">Tu pueblo escribe con letras normales, pero ${esc(f.nombre)} aprendió otro alfabeto. Piensa en su historia: con quién creció, quién le enseñó. Después solo el DM puede cambiarlo.</p>
+    <div class="gl-opciones">${Object.entries(ALFABETOS).map(([k, x]) => `<div class="panel gl-opcion">${muestraAlf(k)}<div class="fila-sep"><b>${x.nombre}</b>${botonConfirmar('alf-' + k, 'Elegir', 'alf-elegir', `data-id="${esc(id)}" data-a="${k}"`, 'btn btn-peq btn-oro')}</div></div>`).join('')}</div></section>`;
+}
+function vistaGlifosDM() {
+  const pjs = listaPj(), v = ui.glVer;
+  const auto = (id) => { const a = alfabetoDeRaza(F(id).raza); return ALFABETOS[a] ? `Por su raza: ${ALFABETOS[a].nombre}` : a === 'comun' ? 'Lo elige el jugador' : 'Sin alfabeto'; };
+  return `<section class="columna"><h1 class="gl-titulo">Glifos</h1>
+    <section class="panel"><h2 class="panel-titulo">Qué alfabeto conoce cada personaje</h2>
+      ${pjs.length ? `<ul class="gl-pjs">${pjs.map(([id]) => `<li><label for="alf-${esc(id)}"><b>${esc(F(id).nombre)}</b> <span class="tenue">${esc(F(id).raza || 'Sin raza')}</span></label>
+        <select class="campo" id="alf-${esc(id)}" data-cambio="alf-pj" data-id="${esc(id)}"><option value="">${auto(id)}</option>${Object.entries(ALFABETOS).map(([k, x]) => `<option value="${k}"${alfElegido(id) === k ? ' selected' : ''}>${x.nombre}</option>`).join('')}</select></li>`).join('')}</ul>` : '<p class="tenue" style="margin:0">Todavía no hay personajes.</p>'}
+    </section>
+    <section class="panel"><h2 class="panel-titulo">Llaves</h2>
+      <div class="fila" role="group" aria-label="Alfabeto">${Object.entries(ALFABETOS).map(([k, x]) => `<button type="button" class="btn btn-peq${k === v ? ' btn-oro' : ''}" data-accion="alf-ver" data-a="${k}" aria-pressed="${k === v}">${x.nombre}</button>`).join('')}</div>
+      <p class="tenue gl-guia" style="margin:10px 0">Pista escondida, solo la ves tú: ${ALFABETOS[v].pista}.</p>
+      ${llaveHtml(v)}</section></section>`;
 }
 
 /* ================= HISTORIA ================= */
@@ -2826,6 +2886,31 @@ function filaPresenciaDM(k, p) {
   <div class="fila" style="flex:none;justify-content:flex-end;max-width:200px">${conPv ? '' : `<button type="button" class="btn btn-red btn-peq" data-accion="pr-dano" data-k="${esc(k)}" data-d="-1" aria-label="Quitar daño">−</button><button type="button" class="btn btn-red btn-peq" data-accion="pr-dano" data-k="${esc(k)}" data-d="1" aria-label="Sumar daño">+</button>`}<button type="button" class="btn btn-peq" data-accion="pr-derrotado" data-k="${esc(k)}">${p.derrotado ? 'Revivir' : 'Derrotado'}</button><button type="button" class="btn btn-peq${p.oculto ? ' btn-oro' : ''}" data-accion="pr-oculto" data-k="${esc(k)}">${p.oculto ? 'Mostrar' : 'Ocultar'}</button><button type="button" class="btn btn-peq btn-peligro" data-accion="pr-quitar" data-k="${esc(k)}">Quitar</button></div></div>`;
 }
 
+// Escribir en español y mostrarlo en glifos en la Mesa
+function borradorInscripcion() {
+  const b = ui.borradores;
+  return { a: ALFABETOS[b['ins-alf']] ? b['ins-alf'] : 'enano', t: String(b['ins-txt'] || '').trim(), junto: !!b['ins-junto'], reves: !!b['ins-reves'] };
+}
+function previaInscripcion() {
+  const x = borradorInscripcion();
+  if (!aGlifos(x.t)) return '<p class="tenue" style="margin:0">Escribe algo y aquí verás cómo queda.</p>';
+  return `${inscripcionAjustada(x, 640, 1.5, 84, 44).svg}${/\d/.test(x.t) ? '<p class="ayuda" style="margin:6px 0 0">Los números no tienen glifo y no salen: escríbelos con letras.</p>' : ''}`;
+}
+function dmInscripcion() {
+  const x = inscripcionActual(), b = borradorInscripcion();
+  return `<section class="panel" id="dm-inscripcion">
+        <h2 class="panel-titulo">Inscripción en glifos</h2>
+        ${x ? `<div class="aviso-ilu"><span>En la mesa: <b>«${esc(x.t)}»</b> en ${ALFABETOS[x.a].nombre.toLowerCase()}. El texto en español solo lo ves tú.</span><button type="button" class="btn btn-peq btn-oro" data-accion="ins-quitar">Quitar de la mesa</button></div>` : ''}
+        <div class="columna" style="gap:10px">
+          <div><label class="etq" for="ins-alf">Alfabeto</label><select class="campo" style="width:100%" id="ins-alf" data-borrador data-cambio="redibujar">${Object.entries(ALFABETOS).map(([k, y]) => `<option value="${k}"${k === b.a ? ' selected' : ''}>${y.nombre}</option>`).join('')}</select></div>
+          <div><label class="etq" for="ins-txt">Texto en español</label><textarea class="campo" id="ins-txt" data-borrador maxlength="200" style="min-height:80px">${val('ins-txt')}</textarea></div>
+          <div class="fila"><label class="check"><input type="checkbox" id="ins-junto" data-borrador-check data-cambio="redibujar"${b.junto ? ' checked' : ''}> Sin espacios</label><label class="check"><input type="checkbox" id="ins-reves" data-borrador-check data-cambio="redibujar"${b.reves ? ' checked' : ''}> De derecha a izquierda</label></div>
+          <div id="ins-previa" class="ins-previa">${previaInscripcion()}</div>
+          <div class="fila"><button type="button" class="btn btn-oro" data-accion="ins-mostrar">${x ? 'Cambiar la de la mesa' : 'Mostrar en la mesa'}</button></div>
+        </div>
+      </section>`;
+}
+
 function dmMesa() {
   const e = E.escena || {};
   const clave = mapaActual();
@@ -2876,6 +2961,7 @@ function dmMesa() {
         ${ui.pintando ? `<p class="tenue" style="font-size:14px;margin:8px 0 0">${nieblaPorCasillas() ? 'Toca o arrastra sobre los cuadros' : 'Pinta sobre el mapa'} para ${ui.niebla.modo === 'r' ? 'revelar' : 'tapar'}. Tú ves la niebla transparente; la TV y los jugadores la ven opaca.</p>` : ''}
       </section>
 
+      ${dmInscripcion()}
       <section class="panel">
         <h2 class="panel-titulo">Escena</h2>
         <div class="columna" style="gap:10px">
@@ -4290,7 +4376,7 @@ async function genPasarHistoria() {
 }
 
 /* ================= RENDER ================= */
-const VISTAS = { mesa: vistaMesa, combate: vistaCombate, ficha: vistaFicha, historia: vistaHistoria, reglas: () => vistaReglasSRD('jugador', ui.reglas.jugador, render), dm: vistaDM };
+const VISTAS = { mesa: vistaMesa, combate: vistaCombate, ficha: vistaFicha, historia: vistaHistoria, glifos: vistaGlifos, reglas: () => vistaReglasSRD('jugador', ui.reglas.jugador, render), dm: vistaDM };
 
 function render() {
   if (E) asegurarGlobal();
@@ -4604,7 +4690,15 @@ function avisoDanoPj(id, n, r) {
 }
 
 const ACCIONES = {
-  elegir(d) { ui.ver = d.id; ui.pin = ''; ui.pinError = false; ui.editandoPj = null; if (ui.ruta !== 'ficha') location.hash = 'ficha'; else render(); },
+  'ins-mostrar'() {
+    if (!esDM()) return; const x = borradorInscripcion();
+    if (!aGlifos(x.t)) { aviso('Escribe el texto de la inscripción'); $('#ins-txt').focus(); return; }
+    sync.escribir({ 'escena/inscripcion': { ...x, ts: Date.now() } }); aviso('La inscripción está en la mesa');
+  },
+  'ins-quitar'() { if (!esDM()) return; sync.escribir({ 'escena/inscripcion': null }); aviso('La inscripción salió de la mesa'); },
+  'alf-ver'(d) { if (ALFABETOS[d.a]) ui.glVer = d.a; render(); },
+  'alf-elegir'(d) { ui.confirmar = null; if (!ALFABETOS[d.a] || !puedeVer(d.id) || alfDe(d.id)) { render(); return; } sync.escribir({ [`personajes/${d.id}/alfabeto`]: d.a }); aviso(`${F(d.id).nombre} conoce el alfabeto ${ALFABETOS[d.a].nombre}`); },
+  elegir(d) { ui.ver = d.id; ui.pin = ''; ui.pinError = false; ui.editandoPj = null; if (!['ficha', 'glifos'].includes(ui.ruta)) location.hash = 'ficha'; else render(); },
   'pin-tecla'(d) { pinTecla(d.d); },
   'pin-borrar'() { ui.pin = ui.pin.slice(0, -1); ui.pinError = false; render(); },
   'pin-volver'() { if (ui.ruta === 'dm') location.hash = 'mesa'; else { ui.ver = null; render(); } },
@@ -4682,6 +4776,7 @@ const ACCIONES = {
     const previo = nuevo ? {} : F(id);
     const num = (k) => { const v = parseInt(g(k), 10); return Number.isFinite(v) ? v : ''; };
     const ficha = {
+      ...previo, // lo que el formulario no tiene (p. ej. la Maestría con armas) se queda
       nombre, epiteto: g('epiteto'), raza: g('raza'), clase: g('clase'), subclase: g('subclase'), genero: g('genero'), alineamiento: g('alineamiento'),
       nivel: num('nivel') || 1, edad: g('edad'), origen: g('origen'),
       color: g('color') || COLORES[0], pin, retrato: g('retrato'),
@@ -4692,7 +4787,7 @@ const ACCIONES = {
       apariencia: g('apariencia'), personalidad: g('personalidad'), historia: g('historia'), objetivo: g('objetivo'), cita: g('cita'),
       orden: previo.orden || Date.now(),
     };
-    for (const k of Object.keys(LISTAS)) ficha[k] = textoALista(k, b['pj-' + k]);
+    for (const k of Object.keys(LISTAS)) ficha[k] = listaEditada(k, b['pj-' + k], previo[k]);
     const u = {};
     const archivo = $('#pj-retrato-archivo');
     const file = archivo && archivo.files && archivo.files[0];
@@ -4894,14 +4989,14 @@ const ACCIONES = {
     sync.escribir(u);
   },
   mapa(d) {
-    const u = { 'escena/mapa': d.k, 'escena/ilustracion': '' };
+    const u = { 'escena/mapa': d.k, 'escena/ilustracion': '', 'escena/inscripcion': null };
     const ent = entradaDeImagen(d.k);
     if (ent && ent[2].oculto) u[`enciclopedia/${ent[0]}/${ent[1]}/oculto`] = false; // su texto sale en la mesa, así que también queda revelado
     sync.escribir(u);
     aviso(ent ? `La mesa muestra el mapa con el texto de «${ent[2].titulo}»` : 'La mesa muestra el mapa');
   },
   mostrar(d) {
-    const u = { 'escena/ilustracion': d.id || '' };
+    const u = { 'escena/ilustracion': d.id || '', 'escena/inscripcion': null };
     if (d.id && imgs()[d.id] && !imgs()[d.id].visible) u[`imagenes/${d.id}/visible`] = true; // lo que se muestra en la mesa ya quedó revelado
     const ent = d.id ? entradaDeImagen(d.id) : null;
     if (ent && ent[2].oculto) u[`enciclopedia/${ent[0]}/${ent[1]}/oculto`] = false; // su texto sale en la mesa, así que también queda revelado
@@ -6142,6 +6237,7 @@ const CAMBIOS = {
   'sn-mejora'(t) { if (!ui.sn) return; ui.sn.mejora[t.dataset.c] = t.value; if (ui.sn.mejora.a1 === ui.sn.mejora.a2) ui.sn.mejora.a2 = ''; guardarSn(); render(); },
   'cr-bono'(t) { if (!ui.cr) return; ui.cr[t.dataset.b] = t.value; if (ui.cr.bono1 === ui.cr.bono2) ui.cr.bono1 = ''; guardarCr(); render(); },
   async 'cr-retrato'(t) { const f = t.files && t.files[0]; t.value = ''; if (!f || !ui.cr) return; if (!/^image\//.test(f.type)) { aviso('Tiene que ser una imagen'); return; } try { ui.cr.retratoSrc = await comprimir(f, 'retrato'); guardarCr(); render(); aviso('Retrato listo'); } catch (e) { aviso('No se pudo leer la imagen'); } },
+  'alf-pj'(t) { if (!esDM()) return; sync.escribir({ [`personajes/${t.dataset.id}/alfabeto`]: t.value || null }); },
   'cr-ilu'(t) { if (!esDM()) return; sync.escribir({ [`creador/img/${t.dataset.k}`]: t.value || null }); },
   'nivel-conj'(t) { ui.borradores['lz-' + t.dataset.c] = t.value; for (const k of ['ja-dano', 'ja-detalle']) delete ui.borradores[k]; render(); },
   moneda(t) { if (!esDM()) return; const v = Math.max(0, parseInt(t.value, 10) || 0); const u = { [`personajes/${t.dataset.id}/estado/monedas/${t.dataset.k}`]: v }; if (t.dataset.k === 'po') u[`personajes/${t.dataset.id}/estado/oro`] = v; sync.escribir(u); },
@@ -6174,6 +6270,7 @@ document.addEventListener('input', (ev) => {
   const t = ev.target;
   if (t.dataset && 'borrador' in t.dataset && t.id) ui.borradores[t.id] = t.value;
   if (t.dataset && t.dataset.gen && t.type === 'range') { const o = $('#gen-o-' + t.dataset.gen); if (o) o.textContent = genSalida(t.dataset.gen, +t.value); }
+  if (t.id === 'ins-txt') { const p = $('#ins-previa'); if (p) p.innerHTML = previaInscripcion(); }
   if (t.id === 'gen-nombre' && ui.gen) { ui.gen.nombre = t.value; ui.gen.nombreEditado = true; }
   if (t.dataset && t.dataset.cr && ui.cr) { const [g, k] = t.dataset.cr.split('.'); ui.cr[g][k] = t.value; guardarCr(); clearTimeout(render.c); render.c = setTimeout(render, 350); }
   if (t.id === 'ja-dano' && ui.borradores['ja-detalle']) ui.borradores['ja-detalle'] = ui.borradores['ja-detalle'].replace(/ · Daño .*$/, ''); // el detalle era de la tirada de la app
@@ -6204,7 +6301,7 @@ document.addEventListener('keydown', (ev) => {
   const t = ev.target;
   if (ev.key === 'Enter' && t.dataset && t.dataset.enter) { ev.preventDefault(); ejecutar(ACCIONES[t.dataset.enter], { ...t.dataset }); return; }
   if (ev.key === 'Escape' && !$('#capa').hidden) { ACCIONES['cerrar-capa'](); return; }
-  const enPin = (E && !campanaAbierta()) || (ui.ruta === 'ficha' && ui.ver && F(ui.ver).nombre && !puedeVer(ui.ver) && !ui.editandoPj) || (ui.ruta === 'dm' && (E.campana || {}).pinDM && !esDM());
+  const enPin = (E && !campanaAbierta()) || (['ficha', 'glifos'].includes(ui.ruta) && ui.ver && F(ui.ver).nombre && !puedeVer(ui.ver) && !ui.editandoPj) || (ui.ruta === 'dm' && (E.campana || {}).pinDM && !esDM());
   if (enPin && !/INPUT|TEXTAREA|SELECT/.test(t.tagName)) {
     if (/^\d$/.test(ev.key)) pinTecla(ev.key);
     else if (ev.key === 'Backspace') ACCIONES['pin-borrar']();
