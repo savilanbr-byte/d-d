@@ -124,12 +124,12 @@ export function dibujo(alf,l){
 }
 
 export const ALFABETOS={
- enano:{nombre:'Enano',pista:'las vocales tienen dos pilares'},
- elfico:{nombre:'Élfico',pista:'las vocales llevan un punto'},
- draconico:{nombre:'Dracónico',pista:'las vocales tienen un ojo'},
- infernal:{nombre:'Infernal',pista:'las vocales llevan una brasa'},
- celestial:{nombre:'Celestial',pista:'las vocales llevan un halo'},
- primal:{nombre:'Primal',pista:'las vocales son huellas de animales'}
+ enano:{nombre:'Enano',pista:'las vocales tienen dos pilares',tono:'Voz grave, desde el pecho. Golpea la primera sílaba de cada palabra y corta en seco al final, a ritmo de martillo.'},
+ elfico:{nombre:'Élfico',pista:'las vocales llevan un punto',tono:'Voz suave y ligada, casi sin pausas entre palabras. Alarga la penúltima sílaba y deja que el final de la frase suba.'},
+ draconico:{nombre:'Dracónico',pista:'las vocales tienen un ojo',tono:'Lento y profundo. Arrastra las eses y las sh, carga la fuerza en la última sílaba y baja la voz al terminar, como una amenaza.'},
+ infernal:{nombre:'Infernal',pista:'las vocales llevan una brasa',tono:'Bajo y ronco, casi un susurro. Raspa las j, acentúa la última sílaba y haz una pausa antes de la palabra final.'},
+ celestial:{nombre:'Celestial',pista:'las vocales llevan un halo',tono:'Casi cantado. Alarga todas las vocales por igual, sin golpes de voz, y deja que cada frase suba y luego baje como un coro.'},
+ primal:{nombre:'Primal',pista:'las vocales son huellas de animales',tono:'Desde la garganta, en impulsos cortos. Empieza fuerte cada palabra, suelta el aire y cierra la frase con un gruñido.'}
 };
 // Reparto de la mesa (no sigue el canon a propósito). La ficha guarda la raza como texto libre: gana la primera que se mencione.
 const RAZAS=[

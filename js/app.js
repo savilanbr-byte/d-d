@@ -2569,6 +2569,7 @@ function vistaGlifos() {
   const cab = (t) => `<div class="fila-sep"><h1 class="gl-titulo">${t}</h1><button type="button" class="btn btn-peq" data-accion="cambiar">Cambiar de personaje</button></div>${inscripcionActual() ? `<section class="panel"><h2 class="panel-titulo">En la mesa ahora</h2>${htmlInscripcion()}</section>` : ''}`;
   if (a) return `<section class="columna">${cab(`Alfabeto ${ALFABETOS[a].nombre}`)}
     <p class="tenue gl-guia">La llave de ${esc(f.nombre)}. Busca cada glifo y escribe la letra que tiene debajo; entre paréntesis está su sonido en el alfabeto fonético internacional. Las tildes no se marcan y el rombo pequeño es un punto o una coma.</p>
+    <p class="gl-guia"><b>Cómo entonarlo:</b> ${ALFABETOS[a].tono}</p>
     ${llaveHtml(a)}${htmlGuiaFono(a)}</section>`;
   if (alfabetoDeRaza(f.raza) !== 'comun') return `<section class="columna">${cab('Tu alfabeto')}<div class="vacio">${esc(f.nombre)} todavía no tiene un alfabeto. Pídele al DM que te dé uno.</div></section>`;
   return `<section class="columna">${cab('Elige tu alfabeto')}
@@ -2586,6 +2587,7 @@ function vistaGlifosDM() {
     <section class="panel"><h2 class="panel-titulo">Llaves</h2>
       <div class="fila" role="group" aria-label="Alfabeto">${Object.entries(ALFABETOS).map(([k, x]) => `<button type="button" class="btn btn-peq${k === v ? ' btn-oro' : ''}" data-accion="alf-ver" data-a="${k}" aria-pressed="${k === v}">${x.nombre}</button>`).join('')}</div>
       <p class="tenue gl-guia" style="margin:10px 0">Pista escondida, solo la ves tú: ${ALFABETOS[v].pista}.</p>
+      <p class="gl-guia" style="margin:0 0 10px"><b>Cómo entonarlo:</b> ${ALFABETOS[v].tono}</p>
       ${llaveHtml(v)}</section>${htmlGuiaFono(v)}</section>`;
 }
 
