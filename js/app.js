@@ -1,14 +1,15 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261223a';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261223a';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261223a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261223a';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261223a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261223a';
-import { animarTirada } from './animar-dados.js?v=20261223a';
-import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20261223a';
-import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20261223a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261223a';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261223a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261225a';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261225a';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261225a';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261225a';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261225a';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261225a';
+import { animarTirada } from './animar-dados.js?v=20261225a';
+import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20261225a';
+import { ESTADOS, efectoEstado, leerEstados, inmunidadesEstado } from './estados.js?v=20261225a';
+import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20261225a';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261225a';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261225a';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -51,8 +52,6 @@ const enlaceRegla = (t, n, de = '') => `<button type="button" class="rl" ${datos
 const enlaceMaestria = (m) => (m ? `<button type="button" class="rl" ${datosRegla('id', idMaestria(m))}>${esc(m)}</button>` : '');
 // ⓘ para títulos y para casillas que ya hacen algo al tocarlas
 const infoRegla = (t, n, de = '') => `<button type="button" class="rl-i" ${datosRegla(t, n, de)} aria-label="Qué es ${esc(n)}" title="Qué es ${esc(n)}"><span aria-hidden="true">i</span></button>`;
-const ESTADOS_SRD = ['agarrado', 'apresado', 'asustado', 'aturdido', 'cansancio', 'cegado', 'derribado', 'ensordecido', 'envenenado', 'hechizado', 'incapacitado', 'inconsciente', 'invisible', 'paralizado', 'petrificado', 'agotamiento'];
-const enlaceEstado = (n) => (ESTADOS_SRD.includes(norm(n).trim().replace(/a$/, 'o')) || ESTADOS_SRD.includes(norm(n).trim()) ? enlaceRegla('estado', n) : esc(n));
 const enlaceHab = (n) => (norm(n) === 'arcanos' || HABILIDADES.some(([h]) => norm(h) === norm(n)) ? enlaceRegla('hab', n) : esc(n));
 const nuevoId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const lineas = (t) => String(t || '').split('\n').map((s) => s.trim()).filter(Boolean);
@@ -221,7 +220,7 @@ function htmlMapa(editable) {
   listaPj().forEach(([id], i) => {
     const p = pos[id] || (ini && casI ? { x: ini.x + (i - (nPj - 1) / 2) * casI * 100, y: ini.y - casI * 100 * (ANCHO_MAPA / ALTO_MAPA) } : { x: 20 + i * 7, y: 92 });
     const f = F(id); const src = srcDe(f.retrato);
-    fichas.push(`<div class="ficha-mapa" data-ficha="${esc(id)}" style="left:${p.x}%;top:${p.y}%;--c:${f.color}${src ? `;background-image:url(${src})` : ''}" role="img" aria-label="${esc(f.nombre)}">${src ? '' : esc((f.nombre || '?')[0].toUpperCase())}<span class="etq">${esc(f.nombre)}</span></div>`);
+    fichas.push(`<div class="ficha-mapa" data-ficha="${esc(id)}" style="left:${p.x}%;top:${p.y}%;--c:${f.color}${src ? `;background-image:url(${src})` : ''}" role="img" aria-label="${esc(f.nombre + etqEstados('pj:' + id))}">${src ? '' : esc((f.nombre || '?')[0].toUpperCase())}${marcaEstados('pj:' + id)}<span class="etq">${esc(f.nombre)}</span></div>`);
   });
   const nb = nieblaDe(clave), verTodo = vistaDMNiebla();
   presenciasVisibles().forEach(([k, pr], i) => {
@@ -229,7 +228,7 @@ function htmlMapa(editable) {
     if (nb && !verTodo && nieblaCubre(nb, p.x, p.y)) return; // lo que está en la niebla no se ve en la TV ni en los celulares
     const src = srcDe(pr.img);
     const letra = esc((pr.nombre || '?').slice(0, 2).replace(/^./, (c) => c.toUpperCase()));
-    fichas.push(`<div class="ficha-mapa presencia ${esc(pr.tipo || 'enemigo')}${pr.derrotado ? ' caido' : ''}${pr.oculto ? ' oculta' : ''}" data-ficha="${esc(k)}" style="left:${p.x}%;top:${p.y}%${src ? `;background-image:url(${src})` : ''}" role="img" aria-label="${esc(pr.nombre)}">${src ? '' : letra}<span class="etq">${esc(pr.nombre)}</span></div>`);
+    fichas.push(`<div class="ficha-mapa presencia ${esc(pr.tipo || 'enemigo')}${pr.derrotado ? ' caido' : ''}${pr.oculto ? ' oculta' : ''}" data-ficha="${esc(k)}" style="left:${p.x}%;top:${p.y}%${src ? `;background-image:url(${src})` : ''}" role="img" aria-label="${esc(pr.nombre + etqEstados('pr:' + k))}">${src ? '' : letra}${pr.derrotado ? '' : marcaEstados('pr:' + k)}<span class="etq">${esc(pr.nombre)}</span></div>`);
   });
   // Mapas del generador a escala de paraje: cuadrícula de 1,5 m encima y fichas del tamaño de una casilla
   const gen = mapa.generado || null, cas = gen && +gen.casilla > 0 ? +gen.casilla : 0;
@@ -474,17 +473,79 @@ function htmlRevelado() {
   </section>`;
 }
 
+/* ---------- Estados oficiales (js/estados.js) ----------
+   Un «sujeto» es 'pj:<id>', 'pr:<clave>' (criatura) o 'ms:<id del dueño>' (mascota), como en la iniciativa.
+   Los estados solo recuerdan su efecto: no cambian tiradas, turnos ni PV. */
+const partirSujeto = (x) => { const i = String(x || '').indexOf(':'); return [x.slice(0, i), x.slice(i + 1)]; };
+const rutaEstados = (x) => { const [t, ref] = partirSujeto(x); return t === 'pj' ? `personajes/${ref}/estado/estados` : t === 'ms' ? `personajes/${ref}/mascota/estados` : `presencias/${ref}/estados`; };
+const guardadosEst = (x) => { const [t, ref] = partirSujeto(x); return (t === 'pj' ? S(ref) : t === 'ms' ? mascotaDe(ref) || {} : presencia(ref) || {}).estados || {}; };
+const puedeEstados = (x) => { const [t, ref] = partirSujeto(x); return t === 'pj' ? puedeVer(ref) : esDM(); };
+// Con 0 PV un personaje sale «Inconsciente» aunque nadie lo haya marcado (auto)
+function estadosDe(x) {
+  const l = leerEstados(guardadosEst(x)); const [t, ref] = partirSujeto(x);
+  if (t === 'pj' && tienePv(ref) && pvDe(ref) <= 0 && !l.some((e) => e.id === 'inconsciente')) l.unshift({ k: '', id: 'inconsciente', nombre: 'Inconsciente', nivel: 0, efecto: efectoEstado('inconsciente'), incapacita: true, auto: true });
+  return l;
+}
+const icoEstado = (e) => (e.id ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ESTADOS[e.id].ico}</svg>` : '');
+const textoEstado = (e) => `${e.nombre}${e.nivel ? ` ${e.nivel}` : ''}`;
+// op.enlace: el nombre abre la regla (no usar dentro de un botón) · op.quitar: con × (y − + en Cansancio)
+function chipEstado(x, e, op = {}) {
+  const nombre = op.enlace && e.id ? `${enlaceRegla('estado', e.nombre)}${e.nivel ? ` <b class="num">${e.nivel}</b>` : ''}` : esc(textoEstado(e));
+  const d = `data-s="${esc(x)}" data-k="${esc(e.k)}"`;
+  const ctl = !op.quitar || e.auto ? '' : `${e.nivel ? `<button type="button" data-accion="est-nivel" ${d} data-d="-1" aria-label="Bajar un nivel de ${esc(e.nombre)}">−</button><button type="button" data-accion="est-nivel" ${d} data-d="1" aria-label="Subir un nivel de ${esc(e.nombre)}"${e.nivel >= 6 ? ' disabled' : ''}>+</button>` : ''}<button type="button" data-accion="est-quitar" ${d} aria-label="Quitar ${esc(e.nombre)}">×</button>`;
+  return `<span class="chip est${e.auto ? ' malo' : ''}"${e.efecto ? ` title="${esc(e.efecto)}"` : ''}>${icoEstado(e)}${op.enlace ? `<span>${nombre}</span>` : nombre}${ctl}</span>`;
+}
+const chipsEstado = (x, op) => estadosDe(x).map((e) => chipEstado(x, e, op)).join('');
+// Solo los iconos, para el orden de iniciativa y las fichas del mapa
+const iconosEstado = (x) => { const l = estadosDe(x); return l.length ? `<span class="est-iconos" role="img" aria-label="${esc(l.map(textoEstado).join(', '))}" title="${esc(l.map(textoEstado).join(', '))}">${l.map((e) => icoEstado(e) || '<b>!</b>').join('')}</span>` : ''; };
+function marcaEstados(x) {
+  const l = estadosDe(x); if (!l.length) return '';
+  return `<span class="ficha-est" aria-hidden="true">${l.slice(0, 2).map((e) => `<i>${icoEstado(e) || '!'}</i>`).join('')}${l.length > 2 ? `<i>+${l.length - 2}</i>` : ''}</span>`;
+}
+const etqEstados = (x) => { const l = estadosDe(x); return l.length ? `: ${l.map(textoEstado).join(', ')}` : ''; };
+// Cada estado con lo que hace, en una línea
+const listaEfectos = (x, op) => `<ul class="est-lista">${estadosDe(x).map((e) => `<li>${chipEstado(x, e, op)}<span>${e.efecto ? esc(e.efecto) : '<span class="tenue">Escrito a mano: no es un estado del reglamento.</span>'}</span></li>`).join('')}</ul>`;
+const pierdeConcPorEstado = (x) => { const [t, ref] = partirSujeto(x); return t === 'pj' && !!S(ref).concentra && estadosDe(x).some((e) => e.incapacita); };
+const avisoConcEstado = (x) => (pierdeConcPorEstado(x) ? `<p class="est-conc">◈ Está incapacitado: pierde la concentración en ${esc(S(partirSujeto(x)[1]).concentra)}.</p>` : '');
+// Lista desplegable con los 15 estados oficiales: al elegir uno se pone. «donde» distingue dos listas del mismo sujeto en una pantalla
+function selectorEstado(x, donde, nombre) {
+  const [t, ref] = partirSujeto(x); const tiene = new Set(leerEstados(guardadosEst(x)).map((e) => e.id));
+  const pl = t === 'pr' ? plantillaDe(presencia(ref)) : null; const inm = inmunidadesEstado((pl || {}).otros);
+  const id = `est-${donde}-${esc(x)}`;
+  return `<label class="sr" for="${id}">Poner un estado${nombre ? ` a ${esc(nombre)}` : ''}</label><select class="campo campo-est" id="${id}" data-cambio="est-poner" data-s="${esc(x)}"><option value="">＋ Poner un estado…</option>${Object.entries(ESTADOS).map(([k, e]) => `<option value="${k}"${tiene.has(k) && !e.niveles ? ' disabled' : ''}>${e.nombre}${tiene.has(k) ? (e.niveles ? ' (un nivel más)' : ' ✓') : inm.has(k) ? ' (es inmune)' : ''}</option>`).join('')}</select>`;
+}
+// Panel del DM: quién tiene qué estado y qué hace. Primero quien tiene el turno y luego el orden de iniciativa.
+function sujetosEstados() {
+  const l = [...(C().activo ? participantes().filter(([, p]) => ['pj', 'pr', 'ms'].includes(p.tipo)).map(([, p]) => [`${p.tipo}:${p.ref}`, nombreP(p)]) : []),
+    ...listaPj().map(([id]) => [`pj:${id}`, F(id).nombre]), ...conMascota().map(([id]) => [`ms:${id}`, mascotaDe(id).nombre]), ...porOrden(E.presencias).map(([k, p]) => [`pr:${k}`, p.nombre])];
+  const vistos = new Set(); const t = turnoDe(); const act = t ? `${t.tipo}:${t.ref}` : '';
+  const u = l.filter(([x, n]) => { if (!n || vistos.has(x)) return false; vistos.add(x); const [tp, ref] = partirSujeto(x); return tp !== 'pr' || (presencia(ref) && (!presencia(ref).derrotado || x === act)); });
+  const i = u.findIndex(([x]) => x === act); const n = C().activo ? participantes().filter(([, p]) => u.some(([x]) => x === `${p.tipo}:${p.ref}`)).length : 0;
+  return i > 0 ? [...u.slice(i, n), ...u.slice(0, i), ...u.slice(n)] : u;
+}
+function htmlEstadosDM() {
+  const suj = sujetosEstados(); if (!suj.length) return '';
+  const con = suj.filter(([x]) => estadosDe(x).length); const t = turnoDe(); const act = t ? `${t.tipo}:${t.ref}` : '';
+  const elegido = suj.some(([x]) => x === ui.borradores['est-quien']) ? ui.borradores['est-quien'] : suj[0][0];
+  const nombre = (suj.find(([x]) => x === elegido) || [])[1];
+  return `<section class="panel estados-dm ancho" id="estados-dm">
+    <h2 class="panel-titulo">Estados ${con.length ? `<span class="extra">${con.length === 1 ? '1 afectado' : `${con.length} afectados`}</span>` : ''}</h2>
+    ${con.length ? `<div class="est-filas">${con.map(([x, n]) => `<div class="est-fila${x === act ? ' turno' : ''}"><b class="est-quien">${esc(n)}${x === act ? ' <span class="su-turno">Su turno</span>' : ''}</b>${listaEfectos(x, { enlace: true, quitar: true })}${avisoConcEstado(x)}</div>`).join('')}</div>` : '<p class="tenue" style="margin:0">Nadie tiene estados ahora.</p>'}
+    <div class="agregar est-poner"><label class="sr" for="est-quien">A quién</label><select class="campo" id="est-quien" data-borrador data-cambio="redibujar">${suj.map(([x, n]) => `<option value="${esc(x)}"${x === elegido ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>${selectorEstado(elegido, 'panel', nombre)}</div>
+  </section>`;
+}
+
 function pjMini(id) {
   const f = F(id); const s = S(id); const pv = pvDe(id);
-  const est = Object.keys(s.estados || {});
+  const est = chipsEstado('pj:' + id);
   return `<button type="button" class="pj${esTurnoDe('pj', id) ? ' turno' : ''}" style="--c:${f.color};text-align:left" data-accion="elegir" data-id="${esc(id)}">
     ${avatar(id)}
     <div>
       <div class="pj-fila"><span class="pj-nombre">${esc(f.nombre)}${ui.yo === id ? '<span class="tu">TÚ</span>' : ''}</span><span class="pv-num num">${tienePv(id) ? `<b>${pv}</b>/${f.pvMax} PV${conTemp(id)}` : 'PV por definir'}</span></div>
       <div class="pj-fila"><span class="pj-clase">${esc([f.raza, f.clase].filter(Boolean).join(' · '))}</span><span class="pj-clase num">CA ${esc(dato(caDe(id).valor))}</span></div>
       ${tienePv(id) ? `<div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div>` : ''}
-      ${mascotaDe(id) ? `<div class="pj-clase num mascota-mini">🐾 ${esc(mascotaDe(id).nombre)}${+mascotaDe(id).pvMax > 0 ? ` · ${pvMasc(mascotaDe(id))}/${mascotaDe(id).pvMax} PV` : ''}</div>` : ''}
-      ${(s.concentra || est.length || (tienePv(id) && pv <= 0)) ? `<div class="pj-chips">${tienePv(id) && pv <= 0 ? '<span class="chip malo">Inconsciente</span>' : ''}${chipConc(id)}${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}
+      ${mascotaDe(id) ? `<div class="pj-clase num mascota-mini">🐾 ${esc(mascotaDe(id).nombre)}${+mascotaDe(id).pvMax > 0 ? ` · ${pvMasc(mascotaDe(id))}/${mascotaDe(id).pvMax} PV` : ''}${iconosEstado('ms:' + id)}</div>` : ''}
+      ${s.concentra || est ? `<div class="pj-chips">${chipConc(id)}${est}</div>` : ''}
     </div>
   </button>`;
 }
@@ -495,11 +556,10 @@ function htmlPresencias() {
   return `<section class="panel">
     <h2 class="panel-titulo">En escena</h2>
     <div class="guardianes">${lista.map(([k, p]) => {
-      const est = Object.keys(p.estados || {});
       // Con PV del banco la mesa muestra la salud aproximada, nunca los números
       const salud = !p.derrotado && +p.pvMax > 0 ? saludAprox(pvPr(p), +p.pvMax) : null;
       const info = p.derrotado ? ' · Derrotado' : salud ? '' : p.dano ? ` · ${p.dano} de daño recibido` : '';
-      return `<div class="guardian ${esc(p.tipo || 'enemigo')}${p.derrotado ? ' caido' : ''}${p.oculto ? ' oculta' : ''}${esTurnoDe('pr', k) ? ' turno' : ''}">${srcDe(p.img) ? `<img class="guardian-foto" src="${srcDe(p.img)}" alt="">` : ''}<div style="flex:1;min-width:0"><div class="guardian-nombre">${esc(p.nombre)}${p.oculto ? ' <span class="tenue">(oculto)</span>' : ''}</div><div class="guardian-info">${esc(TIPOS_PRESENCIA[p.tipo] || 'Enemigo')}${info}</div></div><div class="pj-chips" style="justify-content:flex-end;margin:0">${salud ? `<span class="chip salud ${salud.clase}">${salud.texto}</span>` : ''}${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div></div>`;
+      return `<div class="guardian ${esc(p.tipo || 'enemigo')}${p.derrotado ? ' caido' : ''}${p.oculto ? ' oculta' : ''}${esTurnoDe('pr', k) ? ' turno' : ''}">${srcDe(p.img) ? `<img class="guardian-foto" src="${srcDe(p.img)}" alt="">` : ''}<div style="flex:1;min-width:0"><div class="guardian-nombre">${esc(p.nombre)}${p.oculto ? ' <span class="tenue">(oculto)</span>' : ''}</div><div class="guardian-info">${esc(TIPOS_PRESENCIA[p.tipo] || 'Enemigo')}${info}</div></div><div class="pj-chips" style="justify-content:flex-end;margin:0">${salud ? `<span class="chip salud ${salud.clase}">${salud.texto}</span>` : ''}${chipsEstado('pr:' + k, { enlace: !ui.tv })}</div></div>`;
     }).join('')}</div>
   </section>`;
 }
@@ -547,7 +607,7 @@ function htmlIniciativa() {
   const c = C(); if (!c.activo) return '';
   return `<section class="panel iniciativa">
     <h2 class="panel-titulo">${icono('espadas')} Iniciativa <span class="extra">Ronda ${c.ronda}</span></h2>
-    <ol class="orden">${participantes().filter(([, p]) => !ocultoP(p) || verOcultos()).map(([pid, p]) => `<li class="${pid === c.turno ? 'actual' : ''}${derrotadoP(p) ? ' caido' : ''}" style="--c:${colorP(p)}"><span class="ini num">${p.ini === '' || p.ini == null ? '—' : esc(p.ini)}</span><span class="quien">${esc(nombreP(p))}${ocultoP(p) ? ' <span class="tenue">(oculto)</span>' : ''}</span>${pid === c.turno ? '<span class="su-turno">Su turno</span>' : ''}</li>`).join('')}</ol>
+    <ol class="orden">${participantes().filter(([, p]) => !ocultoP(p) || verOcultos()).map(([pid, p]) => `<li class="${pid === c.turno ? 'actual' : ''}${derrotadoP(p) ? ' caido' : ''}" style="--c:${colorP(p)}"><span class="ini num">${p.ini === '' || p.ini == null ? '—' : esc(p.ini)}</span><span class="quien">${esc(nombreP(p))}${ocultoP(p) ? ' <span class="tenue">(oculto)</span>' : ''}${iconosEstado(`${p.tipo}:${p.ref}`)}</span>${pid === c.turno ? '<span class="su-turno">Su turno</span>' : ''}</li>`).join('')}</ol>
   </section>`;
 }
 
@@ -1123,7 +1183,7 @@ let catalogoConj = null; let cargandoConj = null;
 function cargarCatalogoConj() {
   if (catalogoConj) return Promise.resolve();
   if (cargandoConj) return cargandoConj;
-  cargandoConj = fetch('reglas/conjuros.json?v=20261223a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = null; render(); });
+  cargandoConj = fetch('reglas/conjuros.json?v=20261225a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = null; render(); });
   return cargandoConj;
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
@@ -1227,7 +1287,7 @@ function cargarCreador() {
   if (datosCreador) return Promise.resolve();
   if (cargandoCreador) return cargandoCreador;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  cargandoCreador = Promise.all([pedirJson('reglas/creador.json?v=20261223a'), pedirJson('reglas/subclases.json?v=20261223a').catch(() => ({}))])
+  cargandoCreador = Promise.all([pedirJson('reglas/creador.json?v=20261225a'), pedirJson('reglas/subclases.json?v=20261225a').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = null; render(); });
   return cargandoCreador;
@@ -2299,7 +2359,6 @@ function htmlBannerSubida(id) {
 
 function vistaHoja(id) {
   const f = F(id); const s = S(id); const pv = pvDe(id);
-  const est = Object.keys(s.estados || {});
   const pistas = porOrden(s.pistas, (p) => p.ts || 0).map(([, p]) => p);
   const notasId = `notas-${id}`;
   const niveles = Array.from({ length: 9 }, (_, i) => i + 1).filter((n) => +((f.espacios || {})['n' + n] || 0) > 0);
@@ -2373,8 +2432,9 @@ function vistaHoja(id) {
           return `<div class="recurso"><div><div class="recurso-nombre">${(f.rasgos || []).some((x) => norm(x.nombre) === norm(r.nombre)) ? enlaceRegla('rasgo', r.nombre, 'pj:' + id) : esc(r.nombre)}${r.max > 5 ? ` <span class="tenue num">(máx. ${r.max})</span>` : ''}</div>${r.detalle || recarga ? `<div class="recurso-det">${esc([r.detalle && !/[.!?]$/.test(r.detalle) ? r.detalle + '.' : r.detalle, recarga].filter(Boolean).join(' '))}</div>` : ''}</div>${control}</div>`;
         }).join('')}
         <div class="recurso"><div style="min-width:0;flex:1"><div class="recurso-nombre">Estados ${infoRegla('concepto', 'Estado')}</div>
-          <div class="pj-chips">${est.length ? est.map((x) => `<span class="chip est">${enlaceEstado(x)}<button type="button" data-accion="estado-quitar" data-id="${esc(id)}" data-k="${esc(x)}" aria-label="Quitar ${esc(x)}">×</button></span>`).join('') : '<span class="tenue" style="font-size:15px">Ninguno</span>'}</div>
-          <div class="agregar"><label class="sr" for="estado-in">Nuevo estado</label><input id="estado-in" placeholder="Ej. Envenenado, Derribado" data-borrador data-enter="estado-poner" data-id="${esc(id)}" value="${esc(ui.borradores['estado-in'] ?? '')}"><button type="button" class="btn btn-peq" data-accion="estado-poner" data-id="${esc(id)}">Añadir</button></div>
+          ${estadosDe('pj:' + id).length ? listaEfectos('pj:' + id, { enlace: true, quitar: true }) : '<span class="tenue" style="font-size:15px">Ninguno</span>'}
+          ${avisoConcEstado('pj:' + id)}
+          <div class="agregar">${selectorEstado('pj:' + id, 'hoja')}</div>
         </div></div>
       </section>
 
@@ -2893,7 +2953,6 @@ function dmRelojes() {
 }
 
 function filaPresenciaDM(k, p) {
-  const est = Object.keys(p.estados || {});
   const conPv = +p.pvMax > 0; const pv = pvPr(p);
   const salud = conPv && !p.derrotado ? saludAprox(pv, +p.pvMax) : null;
   const t = plantillaDe(p);
@@ -2902,9 +2961,9 @@ function filaPresenciaDM(k, p) {
     <div class="recurso-nombre">${esc(p.nombre)} <span class="tenue">· ${esc(TIPOS_PRESENCIA[p.tipo] || 'Enemigo')}${p.oculto ? ' · oculto en la mesa' : ''}</span></div>
     ${conPv ? `<div class="recurso-det num">${p.derrotado ? 'Derrotado · ' : ''}PV <b style="color:var(--texto)">${pv}</b>/${p.pvMax}${p.ca !== '' && p.ca != null ? ` · CA ${esc(p.ca)}` : ''}${salud ? ` · la mesa ve «${salud.texto}»` : ''}</div><div class="barra-pv ${nivelPv(pv, +p.pvMax)}" style="margin:5px 0 2px"><span style="width:${pct(pv, +p.pvMax)}%"></span></div>`
       : `<div class="recurso-det">${p.derrotado ? 'Derrotado' : `${p.dano || 0} de daño recibido`}${p.ca !== '' && p.ca != null ? ` · CA ${esc(p.ca)}` : ''}</div>`}
-    <div class="pj-chips">${est.map((x) => `<span class="chip est">${esc(x)}<button type="button" data-accion="pr-estado-quitar" data-k="${esc(k)}" data-e="${esc(x)}" aria-label="Quitar ${esc(x)}">×</button></span>`).join('')}</div>
+    <div class="pj-chips">${chipsEstado('pr:' + k, { enlace: true, quitar: true })}</div>
     ${conPv ? `<div class="agregar"><label class="sr" for="pr-cant-${esc(k)}">Cantidad de PV para ${esc(p.nombre)}</label><input id="pr-cant-${esc(k)}" type="number" min="1" inputmode="numeric" placeholder="PV" data-borrador data-enter="pr-cant" data-k="${esc(k)}" data-tipo="dano" value="${val('pr-cant-' + k)}"><button type="button" class="btn btn-peq btn-peligro" data-accion="pr-cant" data-k="${esc(k)}" data-tipo="dano">Daño</button><button type="button" class="btn btn-peq btn-bien" data-accion="pr-cant" data-k="${esc(k)}" data-tipo="cura">Curar</button></div>` : ''}
-    <div class="agregar"><label class="sr" for="pr-est-${esc(k)}">Estado</label><input id="pr-est-${esc(k)}" placeholder="Estado" data-borrador data-enter="pr-estado" data-k="${esc(k)}" value="${val('pr-est-' + k)}"><button type="button" class="btn btn-peq" data-accion="pr-estado" data-k="${esc(k)}">Añadir</button></div>
+    <div class="agregar">${selectorEstado('pr:' + k, 'cr', p.nombre)}</div>
     ${ataques.length ? `<div class="recurso-det" style="margin-top:6px">Ataques: ${esc(ataques.map((x) => `${x.nombre} ${x.bono || ''}`.trim()).join(' · '))}${C().activo ? ' · se tiran en la pestaña Combate' : ''}</div>` : ''}
     ${t ? `<details class="pl-perfil" data-abrir="m:${esc(k)}"${ui.abiertos.has('m:' + k) ? ' open' : ''}><summary>Perfil de ${esc(t.nombre)}</summary>${htmlPerfil(t)}</details>` : ''}
   </div>
@@ -2957,6 +3016,7 @@ function dmMesa() {
   return `${sesion0Pendiente() ? htmlSesion0(false) : ''}<div class="narrador">
     <div class="columna">
       ${dmCombate()}
+      ${htmlEstadosDM()}
       <section class="panel">
         <h2 class="panel-titulo">En escena</h2>
         <p class="tenue" style="font-size:15px;margin:0 0 8px">Enemigos, aliados y personajes no jugadores que aparecen en el mapa y en la mesa.</p>
@@ -3165,19 +3225,19 @@ function htmlAtaquePnj(k, p, i, a) {
 }
 
 function htmlEnemigoCombate(k, p) {
-  const conPv = +p.pvMax > 0; const pv = pvPr(p); const est = Object.keys(p.estados || {}); const t = plantillaDe(p);
+  const conPv = +p.pvMax > 0; const pv = pvPr(p); const t = plantillaDe(p);
   const salud = conPv && !p.derrotado ? saludAprox(pv, +p.pvMax) : null;
   const ataques = (p.ataques || []).filter((a) => a && a.nombre);
   return `<details class="enemigo${p.derrotado ? ' caido' : ''}${p.oculto ? ' oculta' : ''}${esTurnoDe('pr', k) ? ' turno' : ''}" data-abrir="en:${esc(k)}"${ui.abiertos.has('en:' + k) || esTurnoDe('pr', k) ? ' open' : ''} style="--c:${COLOR_TIPO[p.tipo] || COLOR_TIPO.enemigo}">
     <summary>${srcDe(p.img) ? `<img class="guardian-foto" src="${srcDe(p.img)}" alt="">` : `<span class="guardian-foto avatar-ini">${esc((p.nombre || '?').slice(0, 1))}</span>`}
       <span style="min-width:0;flex:1"><b>${esc(p.nombre)}</b>${esTurnoDe('pr', k) ? ' <span class="su-turno">Su turno</span>' : ''}${p.oculto ? ' <span class="tenue">(oculto)</span>' : ''}
-        <small class="tenue num">${p.derrotado ? 'Derrotado' : conPv ? `PV ${pv}/${p.pvMax}` : `${p.dano || 0} de daño`}${p.ca !== '' && p.ca != null ? ` · CA ${esc(p.ca)}` : ''}${salud ? ` · la mesa ve «${salud.texto}»` : ''}</small>
+        <small class="tenue num">${p.derrotado ? 'Derrotado' : conPv ? `PV ${pv}/${p.pvMax}` : `${p.dano || 0} de daño`}${p.ca !== '' && p.ca != null ? ` · CA ${esc(p.ca)}` : ''}${salud ? ` · la mesa ve «${salud.texto}»` : ''}</small>${iconosEstado('pr:' + k)}
         ${conPv ? `<span class="barra-pv mini ${nivelPv(pv, +p.pvMax)}"><span style="width:${pct(pv, +p.pvMax)}%"></span></span>` : ''}</span></summary>
     <div class="enemigo-cuerpo">
-      ${est.length ? `<div class="pj-chips">${est.map((x) => `<span class="chip est">${esc(x)}<button type="button" data-accion="pr-estado-quitar" data-k="${esc(k)}" data-e="${esc(x)}" aria-label="Quitar ${esc(x)}">×</button></span>`).join('')}</div>` : ''}
+      ${estadosDe('pr:' + k).length ? listaEfectos('pr:' + k, { enlace: true, quitar: true }) : ''}
       ${ataques.map((a, i) => htmlAtaquePnj(k, p, i, a)).join('') || '<p class="tenue" style="margin:0">Sin ataques anotados.</p>'}
-      <div class="agregar">${conPv ? `<label class="sr" for="pr-cant-${esc(k)}">PV</label><input id="pr-cant-${esc(k)}" type="number" min="1" inputmode="numeric" placeholder="PV" data-borrador data-enter="pr-cant" data-k="${esc(k)}" data-tipo="dano" value="${val('pr-cant-' + k)}"><button type="button" class="btn btn-peq btn-peligro" data-accion="pr-cant" data-k="${esc(k)}" data-tipo="dano">Daño</button><button type="button" class="btn btn-peq btn-bien" data-accion="pr-cant" data-k="${esc(k)}" data-tipo="cura">Curar</button>` : ''}
-        <label class="sr" for="pr-est-${esc(k)}">Estado</label><input id="pr-est-${esc(k)}" placeholder="Estado" data-borrador data-enter="pr-estado" data-k="${esc(k)}" value="${val('pr-est-' + k)}"><button type="button" class="btn btn-peq" data-accion="pr-estado" data-k="${esc(k)}">Añadir</button></div>
+      <div class="agregar">${conPv ? `<label class="sr" for="pr-cant-${esc(k)}">PV</label><input id="pr-cant-${esc(k)}" type="number" min="1" inputmode="numeric" placeholder="PV" data-borrador data-enter="pr-cant" data-k="${esc(k)}" data-tipo="dano" value="${val('pr-cant-' + k)}"><button type="button" class="btn btn-peq btn-peligro" data-accion="pr-cant" data-k="${esc(k)}" data-tipo="dano">Daño</button><button type="button" class="btn btn-peq btn-bien" data-accion="pr-cant" data-k="${esc(k)}" data-tipo="cura">Curar</button>` : ''}</div>
+      <div class="agregar">${selectorEstado('pr:' + k, 'cb', p.nombre)}</div>
       <div class="fila" style="gap:6px;margin-top:8px"><button type="button" class="btn btn-peq" data-accion="pr-derrotado" data-k="${esc(k)}">${p.derrotado ? 'Revivir' : 'Derrotado'}</button><button type="button" class="btn btn-peq${p.oculto ? ' btn-oro' : ''}" data-accion="pr-oculto" data-k="${esc(k)}">${p.oculto ? 'Mostrar' : 'Ocultar'}</button><button type="button" class="btn btn-peq btn-peligro" data-accion="pr-quitar" data-k="${esc(k)}">Quitar</button></div>
       ${t ? `<details class="pl-perfil" data-abrir="m:${esc(k)}"${ui.abiertos.has('m:' + k) ? ' open' : ''}><summary>Perfil de ${esc(t.nombre)}</summary>${htmlPerfil(t)}</details>` : ''}
     </div>
@@ -3189,18 +3249,19 @@ function infoOrdenTV(p) {
   let barra = '', chips = [];
   if (p.tipo === 'pj' && F(p.ref).nombre) {
     const id = p.ref, pv = pvDe(id), f = F(id);
-    if (tienePv(id)) { barra = `<span class="orden-pv num"><b>${pv}</b>/${f.pvMax}${pvTempDe(id) ? ` <small>+${pvTempDe(id)}</small>` : ''}</span><span class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></span>`; if (pv <= 0) chips.push('<span class="chip malo">Inconsciente</span>'); }
+    if (tienePv(id)) { barra = `<span class="orden-pv num"><b>${pv}</b>/${f.pvMax}${pvTempDe(id) ? ` <small>+${pvTempDe(id)}</small>` : ''}</span><span class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></span>`; }
     if (S(id).concentra) chips.push(chipConc(id));
-    chips.push(...Object.keys(S(id).estados || {}).map((x) => `<span class="chip est">${esc(x)}</span>`));
+    chips.push(chipsEstado('pj:' + id));
   } else if (p.tipo === 'pr' && presencia(p.ref)) {
     const q = presencia(p.ref), salud = !q.derrotado && +q.pvMax > 0 ? saludAprox(pvPr(q), +q.pvMax) : null;
     if (salud) chips.push(`<span class="chip salud ${salud.clase}">${salud.texto}</span>`);
-    chips.push(...Object.keys(q.estados || {}).map((x) => `<span class="chip est">${esc(x)}</span>`));
+    chips.push(chipsEstado('pr:' + p.ref));
   } else if (p.tipo === 'ms' && mascotaDe(p.ref) && +mascotaDe(p.ref).pvMax > 0) {
     const m = mascotaDe(p.ref), pv = pvMasc(m);
     barra = `<span class="orden-pv num"><b>${pv}</b>/${m.pvMax}</span><span class="barra-pv ${nivelPv(pv, +m.pvMax)}"><span style="width:${pct(pv, +m.pvMax)}%"></span></span>`;
-    chips.push(...Object.keys(m.estados || {}).map((x) => `<span class="chip est">${esc(x)}</span>`));
+    chips.push(chipsEstado('ms:' + p.ref));
   }
+  chips = chips.filter(Boolean);
   return barra || chips.length ? `<span class="orden-info">${barra}${chips.join('')}</span>` : '';
 }
 
@@ -3211,7 +3272,7 @@ function htmlOrdenCombate() {
     <h2 class="panel-titulo">${icono('espadas')} Orden de iniciativa <span class="extra">Ronda ${c.ronda}</span></h2>
     <ol class="orden${dm ? ' dm' : ''}">${lista.map(([pid, p]) => `<li class="${pid === c.turno ? 'actual' : ''}${derrotadoP(p) ? ' caido' : ''}" style="--c:${colorP(p)}">
       ${dm ? `<label class="sr" for="cini-${pid}">Iniciativa de ${esc(nombreP(p))}</label><input class="campo num ini-in" id="cini-${pid}" type="number" inputmode="numeric" value="${esc(p.ini ?? '')}" data-cambio="ini" data-pid="${pid}">` : `<span class="ini num">${p.ini === '' || p.ini == null ? '—' : esc(p.ini)}</span>`}
-      <span class="quien">${esc(nombreP(p))}${derrotadoP(p) ? ' <span class="tenue">(derrotado)</span>' : ocultoP(p) ? ' <span class="tenue">(oculto)</span>' : ''}${ui.tv ? infoOrdenTV(p) : ''}</span>
+      <span class="quien">${esc(nombreP(p))}${derrotadoP(p) ? ' <span class="tenue">(derrotado)</span>' : ocultoP(p) ? ' <span class="tenue">(oculto)</span>' : ''}${ui.tv ? infoOrdenTV(p) : iconosEstado(`${p.tipo}:${p.ref}`)}</span>
       ${pid === c.turno ? '<span class="su-turno">Su turno</span>' : dm ? `<button type="button" class="btn btn-peq" data-accion="turno-a" data-pid="${pid}">Su turno</button>` : ''}
       ${dm ? `<button type="button" class="btn btn-peq btn-peligro" data-accion="cb-quitar" data-pid="${pid}" aria-label="Quitar a ${esc(nombreP(p))} del combate">×</button>` : ''}</li>`).join('')}</ol>
     ${dm ? `<div class="fila" style="margin-top:12px"><button type="button" class="btn" data-accion="turno" data-d="-1">◀ Anterior</button><button type="button" class="btn btn-oro" data-accion="turno" data-d="1">Siguiente turno ▶</button></div>` : ''}
@@ -3226,12 +3287,13 @@ function htmlRegistroCombate(n = 14) {
 function htmlMiCombate() {
   const id = ui.yo && F(ui.yo).nombre && puedeVer(ui.yo) ? ui.yo : null;
   if (!id) return `<section class="panel"><p style="margin:0">Para atacar desde aquí, abre tu personaje en <a href="#ficha">Mi personaje</a> con tu PIN.</p></section>`;
-  const f = F(id); const pv = pvDe(id); const est = Object.keys(S(id).estados || {}); const t = turnoDe();
+  const f = F(id); const pv = pvDe(id); const t = turnoDe();
   const miTurno = t && t.tipo === 'pj' && t.ref === id; const turnoMascota = t && t.tipo === 'ms' && t.ref === id;
   return `<section class="panel mi-combate${miTurno ? ' mi-turno' : ''}" style="--c:${f.color}">
     <div class="fila" style="gap:12px;flex-wrap:nowrap">${avatar(id)}<div style="min-width:0;flex:1"><b class="pj-nombre">${esc(f.nombre)}</b>${miTurno ? ' <span class="su-turno">¡Es tu turno!</span>' : turnoMascota ? ` <span class="su-turno">¡Turno de ${esc((mascotaDe(id) || {}).nombre || 'tu mascota')}!</span>` : ''}
       ${tienePv(id) ? `<div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div><small class="num">${pv}/${f.pvMax} PV${conTemp(id)} · CA ${esc(dato(caDe(id).valor))}${S(id).concentra ? ` · ◈ ${esc(S(id).concentra)}${pierdeConc(id) ? ' (se pierde a 0 PV)' : ''}` : ''}</small>` : ''}
-      ${est.length ? `<div class="pj-chips">${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}</div></div>
+      </div></div>
+    ${estadosDe('pj:' + id).length ? listaEfectos('pj:' + id, { enlace: true }) : ''}
     ${mascotaDe(id) ? htmlMascotaTarjeta(id, false) : ''}
   </section>
   ${miTurno ? `${htmlTurno(id)}${htmlCombateJugador(id)}` : `${htmlCombateJugador(id)}${htmlTurno(id)}`}`;
@@ -3255,6 +3317,7 @@ function vistaCombate() {
     const resto = enemigos.filter(([k]) => !activas.some(([q]) => q === k));
     const tarjetas = (l) => l.map(([k, p]) => htmlEnemigoCombate(k, p)).join('');
     return `<div class="combate">${cab}
+      ${htmlEstadosDM()}
       <div class="columna">
         ${t && t.tipo === 'pj' ? htmlTurno(t.ref, true) : ''}
         ${htmlAccionesDM() ? `<section class="panel cola-dm"><h2 class="panel-titulo">Ataques de los jugadores</h2>${htmlAccionesDM()}</section>` : ''}
@@ -3305,15 +3368,16 @@ const conMascota = () => listaPj().filter(([id]) => mascotaDe(id));
 
 function htmlMascotaTarjeta(id, conDM) {
   const m = mascotaDe(id); if (!m) return '';
-  const pv = pvMasc(m); const est = Object.keys(m.estados || {});
+  const pv = pvMasc(m); const est = chipsEstado('ms:' + id, { enlace: true, quitar: conDM });
   return `<div class="mascota" style="--c:${F(id).color}">
     ${srcDe(m.img) ? `<img class="mascota-foto" src="${srcDe(m.img)}" alt="">` : `<span class="mascota-foto avatar-ini" aria-hidden="true">🐾</span>`}
     <div style="min-width:0;flex:1"><div class="fila-sep" style="gap:6px"><b class="mascota-nombre">${esc(m.nombre)}</b><span class="tenue num" style="font-size:14px">${[m.especie, m.ca !== '' && m.ca != null ? `CA ${m.ca}` : '', m.velocidad].filter(Boolean).map(esc).join(' · ')}</span></div>
       ${+m.pvMax > 0 ? `<div class="barra-pv ${nivelPv(pv, +m.pvMax)}" style="margin:4px 0 2px"><span style="width:${pct(pv, +m.pvMax)}%"></span></div><small class="num">${pv}/${m.pvMax} PV${pv <= 0 ? ' · fuera de combate' : ''}</small>` : ''}
-      ${est.length ? `<div class="pj-chips">${est.map((x) => `<span class="chip est">${esc(x)}</span>`).join('')}</div>` : ''}
+      ${est ? `<div class="pj-chips">${est}</div>` : ''}
       ${(m.ataques || []).length ? `<ul class="vinetas mascota-atq">${m.ataques.map((a) => `<li><b>${esc(a.nombre)}</b> ${esc([a.bono, a.dano].filter(Boolean).join(' · '))}</li>`).join('')}</ul>` : ''}
       ${m.notas ? `<p class="tenue" style="margin:6px 0 0;font-size:14px">${esc(m.notas)}</p>` : ''}
       ${conDM ? `<div class="agregar"><label class="sr" for="ms-cant-${esc(id)}">PV de ${esc(m.nombre)}</label><input id="ms-cant-${esc(id)}" type="number" min="1" inputmode="numeric" placeholder="PV" data-borrador value="${val('ms-cant-' + id)}"><button type="button" class="btn btn-peq btn-peligro" data-accion="ms-pv" data-id="${esc(id)}" data-tipo="dano">Daño</button><button type="button" class="btn btn-peq btn-bien" data-accion="ms-pv" data-id="${esc(id)}" data-tipo="cura">Curar</button></div>
+        <div class="agregar">${selectorEstado('ms:' + id, 'ms', m.nombre)}</div>
         <div class="fila" style="gap:6px;margin-top:8px"><button type="button" class="btn btn-peq" data-accion="ms-editar" data-id="${esc(id)}">Editar</button>${botonConfirmar('quitar-ms-' + id, 'Quitar mascota', 'ms-quitar', `data-id="${esc(id)}"`, 'btn btn-peq btn-peligro')}</div>` : ''}
     </div></div>`;
 }
@@ -3393,7 +3457,7 @@ function htmlVistaPersonaje(id) {
   const mochila = objs.filter(([, o]) => !o.equipado); const legado = Object.values(s.inventario || {});
   const libro = libroDe(id); const porNivel = {}; for (const [, c] of libro) (porNivel[c.nivel] = porNivel[c.nivel] || []).push(c.nombre);
   const esp = Object.entries(f.espacios || {}).filter(([, v]) => +v > 0);
-  const est = Object.keys(s.estados || {});
+  const est = chipsEstado('pj:' + id, { enlace: true, quitar: true });
   return `<section class="panel vista-pj" style="--c:${f.color}">
     <div class="vista-pj-cab"><div style="min-width:0;flex:1"><h2>${esc(f.nombre)}</h2>${f.epiteto ? `<div class="tenue">${esc(f.epiteto)}</div>` : ''}<div class="pj-clase">${esc([f.raza, [f.clase, f.subclase].filter(Boolean).join(' · '), f.nivel ? `Nivel ${f.nivel}` : '', f.origen].filter(Boolean).join(' · '))}</div></div>
       <div class="fila" style="gap:6px;justify-content:flex-end">
@@ -3419,7 +3483,8 @@ function htmlVistaPersonaje(id) {
         <div class="muneco-retrato">${f.retrato && srcDe(f.retrato) ? `<img src="${srcDe(f.retrato)}" alt="Retrato de ${esc(f.nombre)}">` : `<span class="avatar-ini">${esc((f.nombre || '?').slice(0, 1))}</span>`}
           <span class="insignia ca" title="Clase de armadura${ca.nota ? ': ' + esc(ca.nota) : ''}"><small>CA</small><b class="num">${esc(dato(ca.valor))}</b></span></div>
         ${tienePv(id) ? `<div class="muneco-pv"><div class="barra-pv ${nivelPv(pv, f.pvMax)}"><span style="width:${pct(pv, f.pvMax)}%"></span></div><span class="num"><b>${pv}</b> / ${f.pvMax} PV</span></div>` : '<div class="tenue" style="text-align:center">PV por definir</div>'}
-        ${est.length || s.concentra ? `<div class="pj-chips" style="justify-content:center">${chipConc(id)}${est.map((x) => `<span class="chip est">${enlaceEstado(x)}</span>`).join('')}</div>` : ''}
+        ${est || s.concentra ? `<div class="pj-chips" style="justify-content:center">${chipConc(id)}${est}</div>` : ''}
+        <div class="agregar" style="justify-content:center">${selectorEstado('pj:' + id, 'dm', f.nombre)}</div>
       </div>
       <div class="slots der">${der.join('')}</div>
     </div>
@@ -4939,8 +5004,11 @@ const ACCIONES = {
   'rec-delta'(d) { const r = (F(d.id).recursos || []).find((x) => x.id === d.k); if (!r) return; escribirEstado(d.id, `recursos/${d.k}`, Math.max(0, Math.min(r.max, recDe(d.id, r) + +d.d))); },
   'conc-fin'(d) { escribirEstado(d.id, 'concentra', ''); },
   'conc-poner'(d) { const t = ($('#conc-in').value || '').trim(); if (!t) { aviso('Escribe el nombre del conjuro'); return; } delete ui.borradores['conc-in']; escribirEstado(d.id, 'concentra', t); },
-  'estado-quitar'(d) { escribirEstado(d.id, `estados/${claveSegura(d.k)}`, null); },
-  'estado-poner'(d) { const t = ($('#estado-in').value || '').trim(); if (!t) { aviso('Escribe el estado'); return; } delete ui.borradores['estado-in']; escribirEstado(d.id, `estados/${claveSegura(t)}`, true); },
+  'est-quitar'(d) { if (puedeEstados(d.s)) sync.escribir({ [`${rutaEstados(d.s)}/${claveSegura(d.k)}`]: null }); },
+  'est-nivel'(d) {
+    if (!puedeEstados(d.s)) return; const e = leerEstados(guardadosEst(d.s)).find((y) => y.k === d.k); if (!e) return;
+    const n = Math.min(6, e.nivel + +d.d); sync.escribir({ [`${rutaEstados(d.s)}/${claveSegura(d.k)}`]: n > 0 ? n : null });
+  },
   oro(d) { escribirEstado(d.id, 'oro', Math.max(0, (S(d.id).oro || 0) + +d.d)); },
   'inv-quitar'(d) { if (!esDM()) return; escribirEstado(d.id, `inventario/${d.k}`, null); },
   'inv-poner'(d) { const t = ($('#inv-in').value || '').trim(); if (!t) { aviso('Escribe el objeto'); return; } delete ui.borradores['inv-in']; escribirEstado(d.id, `inventario/${nuevoId('i')}`, t); },
@@ -5168,8 +5236,6 @@ const ACCIONES = {
   },
   'pr-dano'(d) { const p = E.presencias[d.k]; sync.escribir({ [`presencias/${d.k}/dano`]: Math.max(0, (p.dano || 0) + +d.d) }); },
   'pr-derrotado'(d) { const p = E.presencias[d.k]; const u = { [`presencias/${d.k}/derrotado`]: !p.derrotado }; if (!p.derrotado && !p.oculto) anotar(u, `${p.nombre} cae`); sync.escribir(u); },
-  'pr-estado'(d) { const el = $('#pr-est-' + d.k); const t = ((el && el.value) || '').trim(); if (!t) { aviso('Escribe el estado'); return; } delete ui.borradores['pr-est-' + d.k]; sync.escribir({ [`presencias/${d.k}/estados/${claveSegura(t)}`]: true }); },
-  'pr-estado-quitar'(d) { sync.escribir({ [`presencias/${d.k}/estados/${claveSegura(d.e)}`]: null }); },
   'pr-quitar'(d) {
     const u = { [`presencias/${d.k}`]: null };
     for (const [pid, x] of Object.entries(C().participantes || {})) if (x.tipo === 'pr' && x.ref === d.k) { u[`combate/participantes/${pid}`] = null; if (C().turno === pid) { const l = participantes().filter(([q]) => q !== pid); const i = participantes().findIndex(([q]) => q === pid); u['combate/turno'] = l.length ? l[Math.min(i, l.length - 1)][0] : ''; } }
@@ -6445,6 +6511,12 @@ const CAMBIOS = {
   'gen-hist'(t) {
     const g = genEstado(), h = g.hist[+t.value], c = h && leerCodigo(h.c); if (!c) return;
     g.P = { ...GEN_DEF, ...c.P }; g.estilo = c.estilo; g.pila = []; g.renombres = {}; g.manos = []; g.quitados = []; g.origen = null; g.nombreEditado = false; genGenerar();
+  },
+  'est-poner'(t) {
+    const x = t.dataset.s, id = t.value; t.value = ''; if (!ESTADOS[id] || !puedeEstados(x)) return;
+    const ya = leerEstados(guardadosEst(x)).find((e) => e.id === id); // lo que ya había escrito a mano (p. ej. «Envenenada») conserva su clave
+    if (ya && !ya.nivel) return;
+    sync.escribir({ [`${rutaEstados(x)}/${ya ? ya.k : ESTADOS[id].nombre}`]: ESTADOS[id].niveles ? Math.min(6, (ya ? ya.nivel : 0) + 1) : true });
   },
   'ms-plantilla'(t) { const pl = plDe(t.value); if (!pl) return; const b = ui.borradores; const ui0 = {}; const img = imgParaCampana(pl.img, t.value, pl.nombre, ui0); if (Object.keys(ui0).length) sync.escribir(ui0); Object.assign(b, { 'ms-especie': pl.nombre, 'ms-img': img, 'ms-ca': pl.ca ?? '', 'ms-pvMax': pl.pv ?? '', 'ms-velocidad': pl.velocidad || '', 'ms-ini': pl.ini || '', 'ms-ataques': listaATexto('ataques', pl.ataques), 'ms-notas': (pl.rasgos || []).map((r) => `${r.nombre}: ${r.texto}`).join('\n') }); if (!b['ms-nombre']) b['ms-nombre'] = pl.nombre; render(); },
   'sn-mejora'(t) { if (!ui.sn) return; ui.sn.mejora[t.dataset.c] = t.value; if (ui.sn.mejora.a1 === ui.sn.mejora.a2) ui.sn.mejora.a2 = ''; guardarSn(); render(); },
