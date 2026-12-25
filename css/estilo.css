@@ -1321,3 +1321,30 @@ body.en-combate .barra-mi { display: none; }
 .tc-fin .vinetas { margin-bottom: 10px; }
 .tc-terminar { width: 100%; }
 @media (min-width: 900px) { .tc-terminar { width: auto; } }
+
+/* ---------- estados oficiales ---------- */
+.chip.est { gap: 5px; }
+.chip.est.malo { border-color: rgba(224, 86, 75, .6); color: #ffc9c3; background: rgba(224, 86, 75, .12); }
+.chip.est button:not(.rl) { position: relative; min-width: 20px; padding: 0 3px; font-size: 17px; cursor: pointer; }
+.chip.est button:not(.rl)::after { content: ""; position: absolute; inset: -8px -2px; }
+.chip.est button:disabled { opacity: .3; cursor: default; }
+.est-lista { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
+.est-lista li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 15px; line-height: 1.35; }
+.est-lista li > .chip { flex: none; }
+.est-lista li > span:last-child { flex: 1 1 200px; min-width: 0; }
+.est-conc { margin: 6px 0 0; font-size: 15px; color: #d9caff; }
+.estados-dm { border-color: rgba(232, 172, 62, .45); }
+.est-filas { display: grid; gap: 10px 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.est-fila { min-width: 0; padding-left: 12px; border-left: 3px solid var(--linea); }
+.est-fila.turno { border-left-color: var(--oro); }
+.est-quien { font-size: 17px; }
+.agregar select.campo-est, .est-poner select.campo { flex: 1 1 170px; min-width: 0; max-width: 340px; }
+.est-poner { flex-wrap: wrap; }
+.est-iconos { display: inline-flex; gap: 4px; margin-left: 8px; color: #ffe0a8; vertical-align: middle; }
+.est-iconos .ico { width: 18px; height: 18px; }
+.ficha-est { position: absolute; top: 0; left: 100%; display: flex; gap: 1px; transform: translate(-60%, -45%) scale(var(--iz, 1)); pointer-events: none; }
+.ficha-est i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #e8ac3e; color: #1d1608; border: 1px solid #1a140a; font: 700 10px/1 var(--f-etiqueta); text-shadow: none; }
+.ficha-est .ico { width: 12px; height: 12px; stroke-width: 2.4; vertical-align: 0; }
+.mapa.con-casillas .ficha-est i { width: clamp(11px, calc(var(--tokq) * .5), 18px); height: clamp(11px, calc(var(--tokq) * .5), 18px); font-size: clamp(7px, calc(var(--tokq) * .28), 10px); }
+.mapa.con-casillas .ficha-est .ico { width: 68%; height: 68%; }
+.enemigo > summary .est-iconos { margin-left: 0; }
