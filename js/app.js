@@ -1,15 +1,15 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261225a';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261225a';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261225a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261225a';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261225a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261225a';
-import { animarTirada } from './animar-dados.js?v=20261225a';
-import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20261225a';
-import { ESTADOS, efectoEstado, leerEstados, inmunidadesEstado } from './estados.js?v=20261225a';
-import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20261225a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261225a';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261225a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261225b';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261225b';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261225b';
+import { vista as vistaReglasSRD } from './reglas.js?v=20261225b';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261225b';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261225b';
+import { animarTirada } from './animar-dados.js?v=20261225b';
+import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20261225b';
+import { ESTADOS, efectoEstado, leerEstados, inmunidadesEstado } from './estados.js?v=20261225b';
+import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20261225b';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261225b';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261225b';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -220,7 +220,7 @@ function htmlMapa(editable) {
   listaPj().forEach(([id], i) => {
     const p = pos[id] || (ini && casI ? { x: ini.x + (i - (nPj - 1) / 2) * casI * 100, y: ini.y - casI * 100 * (ANCHO_MAPA / ALTO_MAPA) } : { x: 20 + i * 7, y: 92 });
     const f = F(id); const src = srcDe(f.retrato);
-    fichas.push(`<div class="ficha-mapa" data-ficha="${esc(id)}" style="left:${p.x}%;top:${p.y}%;--c:${f.color}${src ? `;background-image:url(${src})` : ''}" role="img" aria-label="${esc(f.nombre + etqEstados('pj:' + id))}">${src ? '' : esc((f.nombre || '?')[0].toUpperCase())}${marcaEstados('pj:' + id)}<span class="etq">${esc(f.nombre)}</span></div>`);
+    fichas.push(`<div class="ficha-mapa${C().activo && esTurnoDe('pj', id) ? ' en-turno' : ''}" data-ficha="${esc(id)}" style="left:${p.x}%;top:${p.y}%;--c:${f.color}${src ? `;background-image:url(${src})` : ''}" role="img" aria-label="${esc(f.nombre + etqEstados('pj:' + id))}">${src ? '' : esc((f.nombre || '?')[0].toUpperCase())}${puntosMapa('pj:' + id)}${etqMapa('pj:' + id, f.nombre)}</div>`);
   });
   const nb = nieblaDe(clave), verTodo = vistaDMNiebla();
   presenciasVisibles().forEach(([k, pr], i) => {
@@ -228,7 +228,7 @@ function htmlMapa(editable) {
     if (nb && !verTodo && nieblaCubre(nb, p.x, p.y)) return; // lo que está en la niebla no se ve en la TV ni en los celulares
     const src = srcDe(pr.img);
     const letra = esc((pr.nombre || '?').slice(0, 2).replace(/^./, (c) => c.toUpperCase()));
-    fichas.push(`<div class="ficha-mapa presencia ${esc(pr.tipo || 'enemigo')}${pr.derrotado ? ' caido' : ''}${pr.oculto ? ' oculta' : ''}" data-ficha="${esc(k)}" style="left:${p.x}%;top:${p.y}%${src ? `;background-image:url(${src})` : ''}" role="img" aria-label="${esc(pr.nombre + etqEstados('pr:' + k))}">${src ? '' : letra}${pr.derrotado ? '' : marcaEstados('pr:' + k)}<span class="etq">${esc(pr.nombre)}</span></div>`);
+    fichas.push(`<div class="ficha-mapa presencia${C().activo && esTurnoDe('pr', k) ? ' en-turno' : ''} ${esc(pr.tipo || 'enemigo')}${pr.derrotado ? ' caido' : ''}${pr.oculto ? ' oculta' : ''}" data-ficha="${esc(k)}" style="left:${p.x}%;top:${p.y}%${src ? `;background-image:url(${src})` : ''}" role="img" aria-label="${esc(pr.nombre + etqEstados('pr:' + k))}">${src ? '' : letra}${pr.derrotado ? '' : puntosMapa('pr:' + k)}${etqMapa('pr:' + k, pr.nombre, pr.derrotado)}</div>`);
   });
   // Mapas del generador a escala de paraje: cuadrícula de 1,5 m encima y fichas del tamaño de una casilla
   const gen = mapa.generado || null, cas = gen && +gen.casilla > 0 ? +gen.casilla : 0;
@@ -487,21 +487,26 @@ function estadosDe(x) {
   return l;
 }
 const icoEstado = (e) => (e.id ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ESTADOS[e.id].ico}</svg>` : '');
+const colorEstado = (e) => (e.id ? ` style="--e:${ESTADOS[e.id].color}"` : '');
 const textoEstado = (e) => `${e.nombre}${e.nivel ? ` ${e.nivel}` : ''}`;
 // op.enlace: el nombre abre la regla (no usar dentro de un botón) · op.quitar: con × (y − + en Cansancio)
 function chipEstado(x, e, op = {}) {
   const nombre = op.enlace && e.id ? `${enlaceRegla('estado', e.nombre)}${e.nivel ? ` <b class="num">${e.nivel}</b>` : ''}` : esc(textoEstado(e));
   const d = `data-s="${esc(x)}" data-k="${esc(e.k)}"`;
   const ctl = !op.quitar || e.auto ? '' : `${e.nivel ? `<button type="button" data-accion="est-nivel" ${d} data-d="-1" aria-label="Bajar un nivel de ${esc(e.nombre)}">−</button><button type="button" data-accion="est-nivel" ${d} data-d="1" aria-label="Subir un nivel de ${esc(e.nombre)}"${e.nivel >= 6 ? ' disabled' : ''}>+</button>` : ''}<button type="button" data-accion="est-quitar" ${d} aria-label="Quitar ${esc(e.nombre)}">×</button>`;
-  return `<span class="chip est${e.auto ? ' malo' : ''}"${e.efecto ? ` title="${esc(e.efecto)}"` : ''}>${icoEstado(e)}${op.enlace ? `<span>${nombre}</span>` : nombre}${ctl}</span>`;
+  return `<span class="chip est"${colorEstado(e)}${e.efecto ? ` title="${esc(e.efecto)}"` : ''}>${icoEstado(e)}${op.enlace ? `<span>${nombre}</span>` : nombre}${ctl}</span>`;
 }
 const chipsEstado = (x, op) => estadosDe(x).map((e) => chipEstado(x, e, op)).join('');
 // Solo los iconos, para el orden de iniciativa y las fichas del mapa
-const iconosEstado = (x) => { const l = estadosDe(x); return l.length ? `<span class="est-iconos" role="img" aria-label="${esc(l.map(textoEstado).join(', '))}" title="${esc(l.map(textoEstado).join(', '))}">${l.map((e) => icoEstado(e) || '<b>!</b>').join('')}</span>` : ''; };
-function marcaEstados(x) {
-  const l = estadosDe(x); if (!l.length) return '';
-  return `<span class="ficha-est" aria-hidden="true">${l.slice(0, 2).map((e) => `<i>${icoEstado(e) || '!'}</i>`).join('')}${l.length > 2 ? `<i>+${l.length - 2}</i>` : ''}</span>`;
+const iconosEstado = (x) => { const l = estadosDe(x); return l.length ? `<span class="est-iconos" role="img" aria-label="${esc(l.map(textoEstado).join(', '))}" title="${esc(l.map(textoEstado).join(', '))}">${l.map((e) => `<i${colorEstado(e)}>${icoEstado(e) || '!'}</i>`).join('')}</span>` : ''; };
+// En el mapa: con espacio, el nombre de cada estado en su color debajo del nombre (etqMapa); en mapas pequeños, solo puntos (puntosMapa).
+// Primero los que incapacitan, que son los que más importan si no caben todos.
+const estadosMapa = (x) => estadosDe(x).sort((a, b) => !!b.incapacita - !!a.incapacita);
+function etqMapa(x, n, sin) {
+  const l = sin ? [] : estadosMapa(x);
+  return `<span class="etq">${esc(n)}${l.length ? `<span class="etq-est">${l.slice(0, 2).map((e) => `<i${colorEstado(e)}>${esc(textoEstado(e))}</i>`).join('')}${l.length > 2 ? `<i class="mas">+${l.length - 2}</i>` : ''}</span>` : ''}</span>`;
 }
+const puntosMapa = (x) => { const l = estadosMapa(x); return l.length ? `<span class="ficha-est" aria-hidden="true">${l.slice(0, 3).map((e) => `<i${colorEstado(e)}></i>`).join('')}</span>` : ''; };
 const etqEstados = (x) => { const l = estadosDe(x); return l.length ? `: ${l.map(textoEstado).join(', ')}` : ''; };
 // Cada estado con lo que hace, en una línea
 const listaEfectos = (x, op) => `<ul class="est-lista">${estadosDe(x).map((e) => `<li>${chipEstado(x, e, op)}<span>${e.efecto ? esc(e.efecto) : '<span class="tenue">Escrito a mano: no es un estado del reglamento.</span>'}</span></li>`).join('')}</ul>`;
@@ -1183,7 +1188,7 @@ let catalogoConj = null; let cargandoConj = null;
 function cargarCatalogoConj() {
   if (catalogoConj) return Promise.resolve();
   if (cargandoConj) return cargandoConj;
-  cargandoConj = fetch('reglas/conjuros.json?v=20261225a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = null; render(); });
+  cargandoConj = fetch('reglas/conjuros.json?v=20261225b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = null; render(); });
   return cargandoConj;
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
@@ -1287,7 +1292,7 @@ function cargarCreador() {
   if (datosCreador) return Promise.resolve();
   if (cargandoCreador) return cargandoCreador;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  cargandoCreador = Promise.all([pedirJson('reglas/creador.json?v=20261225a'), pedirJson('reglas/subclases.json?v=20261225a').catch(() => ({}))])
+  cargandoCreador = Promise.all([pedirJson('reglas/creador.json?v=20261225b'), pedirJson('reglas/subclases.json?v=20261225b').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = null; render(); });
   return cargandoCreador;
