@@ -1324,7 +1324,6 @@ body.en-combate .barra-mi { display: none; }
 
 /* ---------- estados oficiales ---------- */
 .chip.est { gap: 5px; }
-.chip.est.malo { border-color: rgba(224, 86, 75, .6); color: #ffc9c3; background: rgba(224, 86, 75, .12); }
 .chip.est button:not(.rl) { position: relative; min-width: 20px; padding: 0 3px; font-size: 17px; cursor: pointer; }
 .chip.est button:not(.rl)::after { content: ""; position: absolute; inset: -8px -2px; }
 .chip.est button:disabled { opacity: .3; cursor: default; }
@@ -1342,9 +1341,16 @@ body.en-combate .barra-mi { display: none; }
 .est-poner { flex-wrap: wrap; }
 .est-iconos { display: inline-flex; gap: 4px; margin-left: 8px; color: #ffe0a8; vertical-align: middle; }
 .est-iconos .ico { width: 18px; height: 18px; }
-.ficha-est { position: absolute; top: 0; left: 100%; display: flex; gap: 1px; transform: translate(-60%, -45%) scale(var(--iz, 1)); pointer-events: none; }
-.ficha-est i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #e8ac3e; color: #1d1608; border: 1px solid #1a140a; font: 700 10px/1 var(--f-etiqueta); text-shadow: none; }
-.ficha-est .ico { width: 12px; height: 12px; stroke-width: 2.4; vertical-align: 0; }
-.mapa.con-casillas .ficha-est i { width: clamp(11px, calc(var(--tokq) * .5), 18px); height: clamp(11px, calc(var(--tokq) * .5), 18px); font-size: clamp(7px, calc(var(--tokq) * .28), 10px); }
-.mapa.con-casillas .ficha-est .ico { width: 68%; height: 68%; }
 .enemigo > summary .est-iconos { margin-left: 0; }
+/* Cada estado tiene su color (--e, de js/estados.js) en toda la app */
+.chip.est { --e: #e8ac3e; border-color: color-mix(in srgb, var(--e) 65%, transparent); background: color-mix(in srgb, var(--e) 14%, transparent); color: var(--texto); }
+.chip.est > .ico { color: var(--e); }
+.est-iconos i { display: inline-flex; color: var(--e, #e8ac3e); font-style: normal; font-weight: 700; }
+.ficha-mapa.en-turno { z-index: 3; }
+.etq-est { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; margin-top: 2px; }
+.etq-est i { background: var(--e, #e8ac3e); color: #15121b; font-style: normal; line-height: 1.35; padding: 1px 7px; border-radius: 4px; box-shadow: 0 0 0 1px rgba(10, 8, 14, .7); }
+.etq-est .mas { background: rgba(10, 8, 14, .82); color: var(--texto); }
+.ficha-est { position: absolute; top: 0; left: 100%; display: none; gap: 1px; transform: translate(-60%, -40%) scale(var(--iz, 1)); pointer-events: none; }
+.ficha-est i { width: 11px; height: 11px; border-radius: 50%; background: var(--e, #e8ac3e); border: 1.5px solid #15121b; }
+@container (max-width: 760px) { .ficha-est { display: flex; } }
+body.tv .ficha-mapa .etq { font-size: 14px; }
