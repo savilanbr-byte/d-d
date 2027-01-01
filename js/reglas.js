@@ -3,7 +3,7 @@
 // reglas/reglas-extra.json añade lo que no está en el SRD (habilidades explicadas, dotes, trasfondos y especies).
 // También resuelve los nombres enlazados en el resto de la app (resolver, fichaDeRegla), que se ven en js/panel-regla.js.
 
-import { esPanteon, entradasPanteon, vistaPanteon } from './panteon.js?v=20270101a';
+import { esPanteon, entradasPanteon, vistaPanteon } from './panteon.js?v=20270101b';
 
 export const ATRIBUCION = 'Esta obra incluye material procedente del documento de referencia del sistema 5.2.1 (“SRD 5.2.1”) de Wizards of the Coast LLC, disponible en https://www.dndbeyond.com/srd. La licencia sobre el SRD 5.2.1 se concede de acuerdo con la licencia internacional de atribución/reconocimiento 4.0 de Creative Commons, disponible en https://creativecommons.org/licenses/by/4.0/legalcode.';
 
@@ -82,7 +82,7 @@ export function cargar(grupo, alListo) {
   if (datos[grupo]) return;
   if (cargando[grupo]) { cargando[grupo].push(alListo); return; }
   cargando[grupo] = [alListo];
-  Promise.all([pedir(`reglas/reglas-${grupo}.json`), grupo === 'jugador' ? pedir('reglas/reglas-extra.json?v=20270101a').catch(() => ({})) : {}])
+  Promise.all([pedir(`reglas/reglas-${grupo}.json`), grupo === 'jugador' ? pedir('reglas/reglas-extra.json?v=20270101b').catch(() => ({})) : {}])
     .then(([d, extra]) => { sumarExtra(d, extra); if (grupo === 'jugador') agruparSubclases(d); indexar(grupo, d); datos[grupo] = d; errores[grupo] = false; })
     .catch(() => { errores[grupo] = true; })
     .finally(() => { const l = cargando[grupo]; delete cargando[grupo]; new Set(l).forEach((f) => f()); });
