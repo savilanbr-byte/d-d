@@ -25,6 +25,11 @@ const SIMBOLOS = {
 };
 export const simbolo = (id) => `<svg class="pn-simbolo" viewBox="0 0 64 64" aria-hidden="true">${SIMBOLOS[id] || ''}</svg>`;
 
+// Retratos de Sergio en img/panteon: <id>.webp (carta), <id>-m.webp (índice) y <id>-c.webp (cara, para elegir fe)
+const VER_IMG = '20270101b';
+const retrato = (x, tam = '') => `<img class="pn-retrato" src="img/panteon/${x.id}${tam}.webp?v=${VER_IMG}" alt="${tam ? '' : esc(`${x.nombre}, ${x.titulo}`)}" width="${tam ? 420 : 900}" height="${tam ? 630 : 1350}" loading="lazy" decoding="async">`;
+export const caraFe = (id) => `<img class="fe-cara" src="img/panteon/${id}-c.webp?v=${VER_IMG}" alt="" width="168" height="168" loading="lazy" decoding="async">`;
+
 /* ---------- los doce ---------- */
 const DIOSES = [
   { id: 'edra', nombre: 'Edra', titulo: 'La Partera', dominios: ['Vida', 'Paz'], color: '#8fcf7a', temas: 'Amor, familia, cosecha y curación',
@@ -203,7 +208,7 @@ export function entradasPanteon(dm) {
 const ir = (id, clase, dentro) => `<button type="button" class="${clase}" data-accion="regla-ir" data-id="${esc(id)}">${dentro}</button>`;
 const negrita = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const sello = (x) => (x.tipo ? x.tipo : x.dominios.join(' y '));
-const ficha = (x) => `<button type="button" class="pn-carta" style="--c:${x.color}" data-accion="regla-ir" data-id="panteon-${x.id}">${simbolo(x.id)}<span class="pn-nombre">${esc(x.nombre)}</span><span class="pn-titulo">${esc(x.titulo)}</span><span class="pn-dom">${esc(sello(x))}</span></button>`;
+const ficha = (x) => `<button type="button" class="pn-carta" style="--c:${x.color}" data-accion="regla-ir" data-id="panteon-${x.id}">${retrato(x, '-m')}<span class="pn-nombre">${simbolo(x.id)}${esc(x.nombre)}</span><span class="pn-titulo">${esc(x.titulo)}</span><span class="pn-dom">${esc(sello(x))}</span></button>`;
 const secreto = (html) => `<aside class="rg-caja pn-secreto"><p class="rg-caja-t">Solo para el DM</p>${html}</aside>`;
 const fila = (et, t) => `<div><dt>${et}</dt><dd>${esc(t)}</dd></div>`;
 
@@ -223,12 +228,12 @@ function indice(dm) {
 function carta(x, dm) {
   const p = parejaDe(x); const otro = p && dios(p.a === x.id ? p.b : p.a);
   return `<article class="pn-detalle" style="--c:${x.color}">
-    <header class="pn-cab">${simbolo(x.id)}<div><h2 class="rg-titulo">${esc(x.nombre)}</h2><p class="pn-sub">${esc(x.titulo)}</p><p class="pn-dom">${x.tipo ? `Patrón ${x.tipo === 'Gran Antiguo' ? 'del Gran Antiguo' : x.tipo === 'Archihada' ? 'archihada' : esc(x.tipo.toLowerCase())}` : `${x.dominios.length > 1 ? 'Dominios' : 'Dominio'}: ${esc(sello(x))}`}</p></div></header>
+    ${retrato(x)}<div class="pn-cuerpo"><header class="pn-cab">${simbolo(x.id)}<div><h2 class="rg-titulo">${esc(x.nombre)}</h2><p class="pn-sub">${esc(x.titulo)}</p><p class="pn-dom">${x.tipo ? `Patrón ${x.tipo === 'Gran Antiguo' ? 'del Gran Antiguo' : x.tipo === 'Archihada' ? 'archihada' : esc(x.tipo.toLowerCase())}` : `${x.dominios.length > 1 ? 'Dominios' : 'Dominio'}: ${esc(sello(x))}`}</p></div></header>
     <div class="rg-texto"><p>${esc(x.quien)}</p>
     <dl class="pn-datos">${x.tipo ? fila('Qué da', x.da) + fila('Qué cobra', x.cobra) : fila('Temas', `${x.temas}.`) + fila('Símbolo', x.simbolo) + fila('Cómo se le reza', x.rezo) + fila('Qué pide', x.pide) + fila('Qué le ofende', x.ofende) + fila('Señal de su favor', x.favor)}</dl>
     ${x.sub ? `<p class="pn-subclase">Subclase de ${x.tipo ? 'brujo' : 'clérigo'}: ${ir(x.sub[1], 'rl', esc(x.sub[0]))}</p>` : ''}
     ${p ? `<h3 class="rg-h">${esc(p.vinculo)}</h3><p>${esc(p.texto)}</p><div class="pn-otro">${ficha(otro)}</div>` : ''}
-    ${dm && x.secreto ? secreto(`<p>${negrita(x.secreto)}</p>`) : ''}</div></article>`;
+    ${dm && x.secreto ? secreto(`<p>${negrita(x.secreto)}</p>`) : ''}</div></div></article>`;
 }
 
 export function vistaPanteon(sec, { dm, qPrevia }) {

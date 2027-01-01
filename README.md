@@ -97,7 +97,7 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 
 Doce dioses y cuatro patrones propios, pensados para cualquier campaña. Están en **Reglas → Panteón**, con su símbolo, dominio, cómo se les reza, qué piden, qué les ofende y la señal de su favor. Van en seis parejas unidas por un vínculo, y el buscador de reglas también los encuentra.
 
-En **DM → Reglas → Panteón** salen además los secretos («Solo para el DM»). Es una cortina, no un candado: el texto está en el código público. Todo vive en `js/panteon.js`; para cambiar un texto basta con editarlo ahí.
+En **DM → Reglas → Panteón** salen además los secretos («Solo para el DM»). Es una cortina, no un candado: el texto está en el código público. Todo vive en `js/panteon.js`; para cambiar un texto basta con editarlo ahí. Los retratos están en `img/panteon/`, en tres tamaños por cada uno: `<id>.webp` (900 × 1350, la carta), `<id>-m.webp` (420 × 630, el índice) y `<id>-c.webp` (168 × 168, la cara). Si cambias uno, sube `VER_IMG`.
 
 **Fe o patrón del personaje.** Se elige en el creador (paso «Fe», o «Patrón o fe» para el brujo) o, si el personaje ya existe, con **Elegir fe** en su ficha o en **Editar ficha**. Siempre es opcional y no cambia ningún número. Se guarda en `ficha.fe` (el id del dios o del patrón) y sale en la cabecera de la ficha, en «Personajes por aprobar» y en DM → Personajes; al tocarlo sube su carta, sin secretos. Al elegir subclase, la que va con su dios o su patrón queda señalada.
 

@@ -1,16 +1,16 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20270101a';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20270101a';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20270101a';
-import { vista as vistaReglasSRD } from './reglas.js?v=20270101a';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20270101a';
-import { fePorId, feDeSubclase, DIOSES_FE, PATRONES_FE, simbolo as simboloFe } from './panteon.js?v=20270101a';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20270101a';
-import { animarTirada } from './animar-dados.js?v=20270101a';
-import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20270101a';
-import { ESTADOS, efectoEstado, leerEstados, inmunidadesEstado } from './estados.js?v=20270101a';
-import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20270101a';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20270101a';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20270101a';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20270101b';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20270101b';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20270101b';
+import { vista as vistaReglasSRD } from './reglas.js?v=20270101b';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20270101b';
+import { fePorId, feDeSubclase, DIOSES_FE, PATRONES_FE, simbolo as simboloFe, caraFe } from './panteon.js?v=20270101b';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20270101b';
+import { animarTirada } from './animar-dados.js?v=20270101b';
+import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20270101b';
+import { ESTADOS, efectoEstado, leerEstados, inmunidadesEstado } from './estados.js?v=20270101b';
+import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20270101b';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20270101b';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20270101b';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1189,7 +1189,7 @@ let catalogoConj = null; let cargandoConj = null;
 function cargarCatalogoConj() {
   if (catalogoConj) return Promise.resolve();
   if (cargandoConj) return cargandoConj;
-  cargandoConj = fetch('reglas/conjuros.json?v=20270101a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = null; render(); });
+  cargandoConj = fetch('reglas/conjuros.json?v=20270101b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = null; render(); });
   return cargandoConj;
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
@@ -1293,7 +1293,7 @@ function cargarCreador() {
   if (datosCreador) return Promise.resolve();
   if (cargandoCreador) return cargandoCreador;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  cargandoCreador = Promise.all([pedirJson('reglas/creador.json?v=20270101a'), pedirJson('reglas/subclases.json?v=20270101a').catch(() => ({}))])
+  cargandoCreador = Promise.all([pedirJson('reglas/creador.json?v=20270101b'), pedirJson('reglas/subclases.json?v=20270101b').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = null; render(); });
   return cargandoCreador;
@@ -1700,10 +1700,10 @@ function pasoIdentidad() {
 }
 /* Fe o patrón: ficha.fe guarda el id (js/panteon.js). Siempre es opcional y no cambia ningún número. */
 const esBrujo = (f) => esClase(f, /^bruj/); const esClerigo = (f) => esClase(f, /^clerig/);
-const chipFe = (id) => { const x = fePorId(id); return x ? `<button type="button" class="fe-chip" style="--c:${x.color}" ${datosRegla('dios', x.id)}>${simboloFe(x.id)}<span><small>${x.tipo ? 'Patrón' : 'Fe'}</small>${esc(x.nombre)}, ${esc(x.titulo.replace(/^(La|El) /, (t) => t.toLowerCase()))}</span></button>` : ''; };
+const chipFe = (id) => { const x = fePorId(id); return x ? `<button type="button" class="fe-chip" style="--c:${x.color}" ${datosRegla('dios', x.id)}>${caraFe(x.id)}<span><small>${x.tipo ? 'Patrón' : 'Fe'}</small>${esc(x.nombre)}, ${esc(x.titulo.replace(/^(La|El) /, (t) => t.toLowerCase()))}</span>${simboloFe(x.id)}</button>` : ''; };
 function htmlEligeFe(f, accion, de = '') {
   const brujo = esBrujo(f); const clerigo = esClerigo(f); const suya = (brujo || clerigo) && feDeSubclase(f.subclase);
-  const op = (x) => `<div class="fe-op" style="--c:${x.color}"><button type="button" class="cr-carta${f.fe === x.id ? ' elegida' : ''}" data-accion="${accion}" data-n="${x.id}"${de} aria-pressed="${f.fe === x.id}">${simboloFe(x.id)}<span class="cr-carta-txt"><b>${esc(x.nombre)}</b><small>${esc(x.titulo)}</small><small class="tenue">${esc(x.tipo || `${x.dominios.join(' y ')} · ${x.temas}`)}</small>${suya === x ? '<small class="fe-suya">Va con tu subclase</small>' : ''}</span></button><button type="button" class="rl-i" ${datosRegla('dios', x.id)} aria-label="Leer la carta de ${esc(x.nombre)}" title="Leer su carta"><span aria-hidden="true">i</span></button></div>`;
+  const op = (x) => `<div class="fe-op" style="--c:${x.color}"><button type="button" class="cr-carta${f.fe === x.id ? ' elegida' : ''}" data-accion="${accion}" data-n="${x.id}"${de} aria-pressed="${f.fe === x.id}">${caraFe(x.id)}<span class="cr-carta-txt"><b>${esc(x.nombre)}</b><small>${esc(x.titulo)}</small><small class="tenue">${esc(x.tipo || `${x.dominios.join(' y ')} · ${x.temas}`)}</small>${suya === x ? '<small class="fe-suya">Va con tu subclase</small>' : ''}</span></button><button type="button" class="rl-i" ${datosRegla('dios', x.id)} aria-label="Leer la carta de ${esc(x.nombre)}" title="Leer su carta"><span aria-hidden="true">i</span></button></div>`;
   const grupo = (titulo, ayuda, l) => (l.length ? `<p class="sub">${titulo}</p>${ayuda ? `<p class="tenue fe-ayuda">${ayuda}</p>` : ''}<div class="cr-cartas">${l.map(op).join('')}</div>` : '');
   const conSub = DIOSES_FE.filter((x) => x.sub); const sinSub = DIOSES_FE.filter((x) => !x.sub);
   const ninguna = f.fe ? `<div class="fila fe-ninguna"><button type="button" class="btn btn-peq" data-accion="${accion}" data-n=""${de}>Quitar lo elegido</button></div>` : '';
