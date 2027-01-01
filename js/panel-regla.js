@@ -1,7 +1,8 @@
 // Panel que sube desde abajo con la explicación de un nombre enlazado (dote, conjuro, rasgo, habilidad, estado…).
 // Vive fuera de #vista, así que un cambio de otro dispositivo no lo cierra. Cada nivel que se abre es una entrada
 // del historial: el botón «atrás» del celular vuelve al anterior y, en el primero, cierra el panel.
-import { cargar, reglasListas, reglasConError, resolver, fichaDeRegla } from './reglas.js?v=20261225b';
+import { cargar, reglasListas, reglasConError, resolver, fichaDeRegla } from './reglas.js?v=20270101a';
+import { panelFe } from './panteon.js?v=20270101a';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const llano = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -14,6 +15,7 @@ export const panelAbierto = () => pila.length > 0;
 
 function contenido(x) {
   if (x.t === 'mod') return { titulo: x.titulo, etq: x.etq, concepto: '', cuerpo: x.html, id: '' };
+  if (x.t === 'dios') return panelFe(x.n) || { titulo: x.n, etq: '', concepto: '', cuerpo: '<p class="tenue">No está en el panteón.</p>', id: '' };
   const e = resolver(x); const f = e && fichaDeRegla(e);
   const local = String(x.local || '').trim();
   // El texto de la ficha solo se repite si dice algo distinto al de las reglas (una adaptación del DM, o la opción elegida)

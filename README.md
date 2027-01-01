@@ -63,7 +63,7 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 | **Mi personaje** | Ficha viva: PV y **PG temporales** (los pone el jugador o el DM; el daño los gasta primero, no se suman y se van con el descanso largo), espacios de conjuro, concentración, recursos con usos, estados, ataques (con cuántos da la acción Atacar si hay Ataque adicional), conjuros, pistas privadas, notas, atributos, rasgos y equipo. Se edita con **Editar ficha**. |
 | **Historia** | Enciclopedia de la campaña (mundo, personajes no jugadores, lugares, objetos, inscripciones, misterios), galería con las imágenes que el DM ya reveló, pistas del grupo y el diario de cada jugador (lo ven solo él y el DM; el DM ve todos los diarios). |
 | **Glifos** | La llave del alfabeto de cada personaje (ver «Glifos»). |
-| **Reglas** | Las reglas de jugador del SRD 5.2.1 en español (cómo jugar, creación de personajes, clases, orígenes, dotes, equipo, conjuros y glosario), con índice y buscador. |
+| **Reglas** | Las reglas de jugador del SRD 5.2.1 en español (cómo jugar, creación de personajes, clases, orígenes, dotes, equipo, conjuros y glosario), con índice y buscador, y el **Panteón** propio (ver «Panteón»). |
 | **DM → Mesa** | Combate (preparar iniciativa, tirar d20 para enemigos, siguiente turno, rondas), tiradas del DM (ataques con ventaja o desventaja, daño, críticos y tiradas libres; solo las ve el DM), enemigos y aliados en escena (desde el banco o a mano, con PV, daño y curación, ataques para tirar, perfil y opción de ocultarlos de la mesa), ambiente, relojes, pistas del grupo, mapa y fichas, escena y descansos. |
 | **DM → Objetos** | Banco de objetos de la campaña y 🌐 genéricos para dar a los personajes (ver «Bancos genéricos»). |
 | **DM → Banco PNJ** | Plantillas reutilizables de enemigos, aliados y personajes no jugadores (CA, PV, dados de golpe, iniciativa, atributos, ataques, rasgos, acciones y notas del DM), ordenadas por grupo y con buscador. «A escena» crea copias numeradas (Bandido 1, Bandido 2…) con sus propios PV y estados; pueden llegar ocultas, con PV tirados y, si hay combate, con su iniciativa ya tirada. La mesa y los celulares solo ven su salud aproximada: Ileso, Herido, Malherido o A punto de caer. Importar y exportar en `.json`. **Filtro por VD** (desde / hasta; con el filtro, cada grupo se ordena de menor a mayor VD) y **Encuentro rápido**: con los personajes de la campaña (o los que escribas), su nivel y la dificultad (Baja, Moderada, Alta), calcula el presupuesto de PX del SRD 5.2.1, dice hasta qué VD cabe una criatura sola, da ejemplos con lo que hay en el banco y filtra con un botón. Cada plantilla muestra sus PX. |
@@ -92,6 +92,14 @@ Las plantillas genéricas guardan su retrato adentro (la Biblioteca es de cada c
 - Si la ficha dice algo distinto a las reglas (una adaptación del DM), el panel muestra primero «En esta ficha» y luego «En las reglas». Lo que no existe en las reglas muestra el texto de la ficha.
 - Técnico: `js/panel-regla.js` (panel e historial) y `resolver` / `fichaDeRegla` en `js/reglas.js`. En `js/app.js`, `enlaceRegla(tipo, nombre, de)` y `infoRegla(tipo, nombre)`. Las reglas (unos 230 KB comprimidos) se descargan al tocar el primer enlace.
 - `reglas/reglas-extra.json` añade a la pestaña Reglas lo que no está en el SRD: las 18 habilidades explicadas, 4 conceptos (dote, especie, rasgo, trasfondo), 6 dotes, 12 trasfondos, 9 especies y 36 subclases. Se genera con `python3 herramientas/generar_reglas_extra.py reglas` desde `explicaciones.json`, `trasfondos-extra.json`, `especies-extra.json` y `subclases-extra.json`: hay que volver a correrlo si cambia alguno.
+
+## Panteón
+
+Doce dioses y cuatro patrones propios, pensados para cualquier campaña. Están en **Reglas → Panteón**, con su símbolo, dominio, cómo se les reza, qué piden, qué les ofende y la señal de su favor. Van en seis parejas unidas por un vínculo, y el buscador de reglas también los encuentra.
+
+En **DM → Reglas → Panteón** salen además los secretos («Solo para el DM»). Es una cortina, no un candado: el texto está en el código público. Todo vive en `js/panteon.js`; para cambiar un texto basta con editarlo ahí.
+
+**Fe o patrón del personaje.** Se elige en el creador (paso «Fe», o «Patrón o fe» para el brujo) o, si el personaje ya existe, con **Elegir fe** en su ficha o en **Editar ficha**. Siempre es opcional y no cambia ningún número. Se guarda en `ficha.fe` (el id del dios o del patrón) y sale en la cabecera de la ficha, en «Personajes por aprobar» y en DM → Personajes; al tocarlo sube su carta, sin secretos. Al elegir subclase, la que va con su dios o su patrón queda señalada.
 
 ## Glifos
 
@@ -360,6 +368,7 @@ En **DM → Banco PNJ → Importar** se carga un archivo `.json` con este format
 | `js/generador.js` | Generador procedural de mapas (paraje, comarca, región y país) |
 | `js/equipo.js` | Armas y armaduras del SRD 5.2.1 y competencias por clase |
 | `js/dados.js` | Tiradas de dados y salud aproximada de los PNJ |
+| `js/panteon.js` | El panteón: dioses, patrones, símbolos y secretos del DM |
 | `js/glifos.js` | Los seis alfabetos de glifos y qué raza usa cada uno |
 | `js/reglas.js` | Lector de reglas: índice, buscador y dibujo de tablas y perfiles |
 | `reglas/reglas-jugador.json`, `reglas/reglas-dm.json` | El SRD 5.2.1 en español convertido a capítulos y secciones |

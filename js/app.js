@@ -1,15 +1,16 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261225b';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261225b';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261225b';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261225b';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261225b';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261225b';
-import { animarTirada } from './animar-dados.js?v=20261225b';
-import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20261225b';
-import { ESTADOS, efectoEstado, leerEstados, inmunidadesEstado } from './estados.js?v=20261225b';
-import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20261225b';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261225b';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261225b';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20270101a';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20270101a';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20270101a';
+import { vista as vistaReglasSRD } from './reglas.js?v=20270101a';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20270101a';
+import { fePorId, feDeSubclase, DIOSES_FE, PATRONES_FE, simbolo as simboloFe } from './panteon.js?v=20270101a';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20270101a';
+import { animarTirada } from './animar-dados.js?v=20270101a';
+import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20270101a';
+import { ESTADOS, efectoEstado, leerEstados, inmunidadesEstado } from './estados.js?v=20270101a';
+import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20270101a';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20270101a';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20270101a';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1188,7 +1189,7 @@ let catalogoConj = null; let cargandoConj = null;
 function cargarCatalogoConj() {
   if (catalogoConj) return Promise.resolve();
   if (cargandoConj) return cargandoConj;
-  cargandoConj = fetch('reglas/conjuros.json?v=20261225b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = null; render(); });
+  cargandoConj = fetch('reglas/conjuros.json?v=20270101a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = null; render(); });
   return cargandoConj;
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
@@ -1292,7 +1293,7 @@ function cargarCreador() {
   if (datosCreador) return Promise.resolve();
   if (cargandoCreador) return cargandoCreador;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  cargandoCreador = Promise.all([pedirJson('reglas/creador.json?v=20261225b'), pedirJson('reglas/subclases.json?v=20261225b').catch(() => ({}))])
+  cargandoCreador = Promise.all([pedirJson('reglas/creador.json?v=20270101a'), pedirJson('reglas/subclases.json?v=20270101a').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = null; render(); });
   return cargandoCreador;
@@ -1399,7 +1400,7 @@ const claveOp = (tipo, x) => `${tipo}:${x.propio ? 'p-' + x.propio : x.nombre}`;
 
 function nuevoCreador(dm) {
   return { dm: !!dm, paso: 0, especie: '', opcionEspecie: '', clase: '', trasfondo: '', base: { FUE: 8, DES: 8, CON: 8, INT: 8, SAB: 8, CAR: 8 }, bonoModo: '21', bono2: '', bono1: '', habilidades: [], habEspecie: '', elec: {}, equipoClase: 'A', equipoTrasfondo: 'A', trucos: [], conjuros: [],
-    ap: { sexo: '', edad: '', altura: '', complexion: '', piel: '', pelo: '', ojos: '', rasgos: '', ropa: '', expresion: '', estilo: 'Pintura de fantasía' }, id: { nombre: '', epiteto: '', alineamiento: '', personalidad: '', objetivo: '', historia: '', cita: '', pin: '', color: '' }, pa: { ...PASADO_VACIO }, retratoSrc: '', solicitud: null };
+    ap: { sexo: '', edad: '', altura: '', complexion: '', piel: '', pelo: '', ojos: '', rasgos: '', ropa: '', expresion: '', estilo: 'Pintura de fantasía' }, id: { nombre: '', epiteto: '', fe: '', alineamiento: '', personalidad: '', objetivo: '', historia: '', cita: '', pin: '', color: '' }, pa: { ...PASADO_VACIO }, retratoSrc: '', solicitud: null };
 }
 function guardarCr() { try { ls.set('mesa-creador', JSON.stringify(ui.cr)); } catch (e) { /* sin espacio */ } }
 function abrirCreador(dm) {
@@ -1499,7 +1500,7 @@ const nConjuros1 = () => { const l = lanzadorCr(); if (!l) return 0; return ui.c
 function pasosCr() {
   const p = [['especie', 'Especie'], ['clase', 'Clase'], ['trasfondo', 'Trasfondo'], ['atributos', 'Atributos'], ['habilidades', 'Habilidades'], ['equipo', 'Equipo']];
   if (lanzadorCr()) p.push(['conjuros', 'Conjuros']);
-  p.push(['apariencia', 'Apariencia'], ['identidad', 'Identidad'], ['pasado', 'Tu pasado'], ['resumen', 'Resumen']);
+  p.push(['apariencia', 'Apariencia'], ['identidad', 'Identidad'], ['fe', ui.cr.clase === 'Brujo' ? 'Patrón o fe' : 'Fe'], ['pasado', 'Tu pasado'], ['resumen', 'Resumen']);
   return p;
 }
 // Qué falta para pasar de cada paso
@@ -1576,7 +1577,7 @@ function construirPersonaje(cr = ui.cr) {
   const ficha = {
     ...fichaVacia(cr.id.color || COLORES.find((x) => !usados.includes(x)) || COLORES[0]),
     nombre: cr.id.nombre.trim(), epiteto: cr.id.epiteto.trim(), raza: [cr.especie, cr.opcionEspecie].filter(Boolean).join(' · '), clase: cr.clase, subclase: '', nivel: 1,
-    edad: cr.ap.edad, genero: cr.ap.sexo, alineamiento: cr.id.alineamiento, origen: cr.trasfondo, pin: cr.id.pin,
+    edad: cr.ap.edad, genero: cr.ap.sexo, alineamiento: cr.id.alineamiento, fe: cr.id.fe || '', origen: cr.trasfondo, pin: cr.id.pin,
     pvMax: Math.max(1, pv), ca: caBase || 10 + m('DES'), caNota: caparazon && caBase === CA_CAPARAZON ? 'Caparazón' : '', caBase: caBase || '',
     velocidad: (op && (op.velocidad || ((op.texto || '').match(/Tu velocidad (?:aumenta a|es de) (\d+(?:,\d+)? m)/) || [])[1])) || (e && e.velocidad) || '9 m', iniciativa: conSigno(m('DES') + (compEnIni(rasgos) ? comp : 0)), competencia: '+2',
     cd: lan ? String(8 + comp + m(lan.aptitud)) : '', ataqueConjuro: lan ? conSigno(comp + m(lan.aptitud)) : '',
@@ -1697,6 +1698,30 @@ function pasoIdentidad() {
   </div>
   <div style="margin-top:10px"><span class="etq">Color en la mesa</span><div class="colores" role="radiogroup">${COLORES.map((c) => `<button type="button" class="color${d.color === c ? ' activo' : ''}" style="--c:${c}" role="radio" aria-checked="${d.color === c}" aria-label="Color ${c}" data-accion="cr-color" data-c="${c}"></button>`).join('')}</div></div>`;
 }
+/* Fe o patrón: ficha.fe guarda el id (js/panteon.js). Siempre es opcional y no cambia ningún número. */
+const esBrujo = (f) => esClase(f, /^bruj/); const esClerigo = (f) => esClase(f, /^clerig/);
+const chipFe = (id) => { const x = fePorId(id); return x ? `<button type="button" class="fe-chip" style="--c:${x.color}" ${datosRegla('dios', x.id)}>${simboloFe(x.id)}<span><small>${x.tipo ? 'Patrón' : 'Fe'}</small>${esc(x.nombre)}, ${esc(x.titulo.replace(/^(La|El) /, (t) => t.toLowerCase()))}</span></button>` : ''; };
+function htmlEligeFe(f, accion, de = '') {
+  const brujo = esBrujo(f); const clerigo = esClerigo(f); const suya = (brujo || clerigo) && feDeSubclase(f.subclase);
+  const op = (x) => `<div class="fe-op" style="--c:${x.color}"><button type="button" class="cr-carta${f.fe === x.id ? ' elegida' : ''}" data-accion="${accion}" data-n="${x.id}"${de} aria-pressed="${f.fe === x.id}">${simboloFe(x.id)}<span class="cr-carta-txt"><b>${esc(x.nombre)}</b><small>${esc(x.titulo)}</small><small class="tenue">${esc(x.tipo || `${x.dominios.join(' y ')} · ${x.temas}`)}</small>${suya === x ? '<small class="fe-suya">Va con tu subclase</small>' : ''}</span></button><button type="button" class="rl-i" ${datosRegla('dios', x.id)} aria-label="Leer la carta de ${esc(x.nombre)}" title="Leer su carta"><span aria-hidden="true">i</span></button></div>`;
+  const grupo = (titulo, ayuda, l) => (l.length ? `<p class="sub">${titulo}</p>${ayuda ? `<p class="tenue fe-ayuda">${ayuda}</p>` : ''}<div class="cr-cartas">${l.map(op).join('')}</div>` : '');
+  const conSub = DIOSES_FE.filter((x) => x.sub); const sinSub = DIOSES_FE.filter((x) => !x.sub);
+  const ninguna = f.fe ? `<div class="fila fe-ninguna"><button type="button" class="btn btn-peq" data-accion="${accion}" data-n=""${de}>Quitar lo elegido</button></div>` : '';
+  const cuerpo = brujo ? grupo('Patrones', 'Con ellos no se reza: se negocia. Tu subclase de brujo (nivel 3) dice con cuál hiciste el pacto.', PATRONES_FE) + grupo('O una deidad', '', DIOSES_FE)
+    : clerigo ? grupo('Con dominio para tu subclase', 'En el nivel 3 eliges tu dominio. Estos cuatro tienen uno en las reglas.', conSub) + grupo('Otras deidades', 'También valen: habla con tu DM qué dominio le queda mejor.', sinSub)
+      : grupo('Deidades', '', DIOSES_FE);
+  return ninguna + cuerpo;
+}
+function pasoFe() {
+  const f = { clase: ui.cr.clase, subclase: '', fe: ui.cr.id.fe };
+  return `<p class="cr-guia">${esBrujo(f) ? '¿Con quién hiciste tu pacto?' : esClerigo(f) ? '¿A quién le rezas? De esa deidad viene tu magia.' : '¿A quién le reza tu personaje cuando tiene miedo?'} Es opcional y no cambia tus números. Con ⓘ lees su carta.</p>${htmlEligeFe(f, 'cr-fe')}`;
+}
+// Desde la ficha: para personajes que ya existen
+function vistaFe(id) {
+  const f = F(id);
+  return `<section class="panel creador"><div class="fila-sep"><h2 class="panel-titulo" style="margin:0">${esBrujo(f) ? 'Patrón o fe' : 'Fe'} de ${esc(f.nombre)}</h2><button type="button" class="btn btn-peq" data-accion="fe-cerrar">Volver a la ficha</button></div>
+    <p class="cr-guia" style="margin-top:12px">Es opcional y no cambia ningún número. Con ⓘ lees su carta.</p>${htmlEligeFe(f, 'fe-elegir', ` data-id="${esc(id)}"`)}</section>`;
+}
 /* Tu pasado: preguntas privadas (solo las ve el DM). Las personas, el hogar y el objeto llegan a la Historia sin revelar. */
 const PASADO_VACIO = { hogar: '', hogarTxt: '', quiere: '', quiereTxt: '', busca: '', buscaTxt: '', objeto: '', objetoTxt: '', secreto: '', sacrificio: '', disfruta: '', noVer: '' };
 const hayPasado = (pa) => !!pa && Object.values(pa).some((v) => String(v || '').trim());
@@ -1767,7 +1792,7 @@ function htmlResumenPersonaje(ficha, estado, retratoSrc, de = 'cr') {
   const des = modDeValor(f.atributos.DES);
   const ca = arm ? arm.base + (arm.des === 'total' ? des : arm.des === 'max2' ? Math.min(2, des) : 0) + (tieneRasgo(f.rasgos, 'Dote: Defensa') ? 1 : 0) + (esc0 ? 2 : 0) : (+f.caBase || 10 + des) + (esc0 ? 2 : 0);
   return `<div class="cr-resumen">
-    <div class="cr-resumen-cab">${retratoSrc ? `<img class="cr-ret" src="${retratoSrc}" alt="">` : `<span class="cr-ret avatar-ini" style="--c:${f.color}">${esc((f.nombre || '?').slice(0, 1))}</span>`}<div><h3>${esc(f.nombre || 'Sin nombre')}</h3>${f.epiteto ? `<div class="tenue">${esc(f.epiteto)}</div>` : ''}<div>${esc([f.raza, f.clase, 'Nivel 1', f.origen].filter(Boolean).join(' · '))}</div></div></div>
+    <div class="cr-resumen-cab">${retratoSrc ? `<img class="cr-ret" src="${retratoSrc}" alt="">` : `<span class="cr-ret avatar-ini" style="--c:${f.color}">${esc((f.nombre || '?').slice(0, 1))}</span>`}<div><h3>${esc(f.nombre || 'Sin nombre')}</h3>${f.epiteto ? `<div class="tenue">${esc(f.epiteto)}</div>` : ''}<div>${esc([f.raza, f.clase, 'Nivel 1', f.origen].filter(Boolean).join(' · '))}</div>${chipFe(f.fe)}</div></div>
     <div class="vitales"><div class="vital"><b class="num">${f.pvMax}</b><span>PV</span></div><div class="vital"><b class="num">${ca}</b><span>CA</span></div><div class="vital"><b class="num">${esc(f.iniciativa)}</b><span>Iniciativa</span></div><div class="vital"><b>${esc(f.velocidad)}</b><span>Velocidad</span></div></div>
     <div class="atributos" style="margin-top:10px">${ATRIBUTOS.map((a) => `<div class="atr"><span>${a}</span><b class="num">${f.atributos[a]}</b><small class="num">${mod(f.atributos[a])}</small></div>`).join('')}</div>
     <p class="sub">Salvaciones y habilidades</p><p style="margin:0">${[...f.salvaciones.map((x) => esc(`${x.nombre} ${x.valor}`)), ...f.habilidades.map((x) => `${enlaceHab(x.nombre)} ${esc(x.valor)}`)].join(' · ')}</p>
@@ -1792,7 +1817,7 @@ function pasoResumen() {
 function vistaCreador() {
   if (!datosCreador) { cargarCreador(); return '<section class="panel"><p class="tenue" style="margin:0">Preparando el creador…</p></section>'; }
   const pasos = pasosCr(); const i = Math.min(ui.cr.paso, pasos.length - 1); const [k, titulo] = pasos[i];
-  const cuerpo = { especie: pasoEspecie, clase: pasoClase, trasfondo: pasoTrasfondo, atributos: pasoAtributos, habilidades: pasoHabilidades, equipo: pasoEquipo, conjuros: pasoConjuros, apariencia: pasoApariencia, identidad: pasoIdentidad, pasado: pasoPasado, resumen: pasoResumen }[k]();
+  const cuerpo = { especie: pasoEspecie, clase: pasoClase, trasfondo: pasoTrasfondo, atributos: pasoAtributos, habilidades: pasoHabilidades, equipo: pasoEquipo, conjuros: pasoConjuros, apariencia: pasoApariencia, identidad: pasoIdentidad, fe: pasoFe, pasado: pasoPasado, resumen: pasoResumen }[k]();
   const falta = faltaEnPaso(k);
   return `<section class="panel creador">
     <div class="fila-sep"><h2 class="panel-titulo" style="margin:0">Crear personaje</h2><button type="button" class="btn btn-peq" data-accion="cr-salir">Salir</button></div>
@@ -2154,9 +2179,9 @@ function htmlRasgosPorNivel(rasgos, clase, pinta) {
   return niveles.map((n) => `<div class="sub-nivel"><p class="sub-nivel-t">Nivel ${n} de ${esc(String(clase || '').toLowerCase())}</p>${rasgos.filter((r) => r.nivel === n).map(pinta).join('')}</div>`).join('');
 }
 const nivelesSub = (sc) => [...new Set((sc.rasgos || []).map((r) => r.nivel))].join(' · ');
-function htmlEligeSubclase(c, elegida, accion, extra = '') {
+function htmlEligeSubclase(c, elegida, accion, extra = '', fe = null) {
   const l = subclasesDe(c.nombre); const sc = l.find((x) => x.nombre === elegida);
-  return `<div class="cr-cartas">${l.map((x) => `<button type="button" class="cr-carta${elegida === x.nombre ? ' elegida' : ''}" data-accion="${accion}" data-n="${esc(x.nombre)}" aria-pressed="${elegida === x.nombre}">${ilusSub(x)}<span class="cr-carta-txt"><b>${esc(x.nombre)}</b><small>${esc(x.resumen || x.lema || '')}</small><small class="tenue">Rasgos en nivel ${esc(nivelesSub(x))}</small></span></button>`).join('')}${extra}</div>
+  return `<div class="cr-cartas">${l.map((x) => `<button type="button" class="cr-carta${elegida === x.nombre ? ' elegida' : ''}" data-accion="${accion}" data-n="${esc(x.nombre)}" aria-pressed="${elegida === x.nombre}">${ilusSub(x)}<span class="cr-carta-txt"><b>${esc(x.nombre)}</b><small>${esc(x.resumen || x.lema || '')}</small><small class="tenue">Rasgos en nivel ${esc(nivelesSub(x))}</small>${fe && feDeSubclase(x.nombre) === fe ? `<small class="fe-suya">Va con ${esc(fe.nombre)}</small>` : ''}</span></button>`).join('')}${extra}</div>
   ${sc ? `<section class="cr-detalle sub-detalle">${ilusSub(sc, 'cr-ilu grande')}<div><h3>${esc(sc.nombre)}</h3>${sc.lema ? `<p class="sub-lema">${esc(sc.lema)}</p>` : ''}${sc.descripcion ? textoMas(sc.descripcion, 240, 'scd:' + sc.nombre) : ''}
     ${sc.lanzador ? `<p class="tenue" style="font-size:14px">Te da magia de la lista del ${esc(sc.lanzador.lista.toLowerCase())}, con ${NOMBRE_ATRIBUTO[sc.lanzador.aptitud]}.</p>` : ''}
     <p class="sub">Lo que te da</p>${htmlRasgosPorNivel(sc.rasgos || [], sc.clase, (r) => `<details class="pl-perfil"><summary>${esc(r.nombre)}</summary><p class="conj-texto">${esc(r.texto)}</p></details>`)}
@@ -2180,7 +2205,7 @@ function htmlSubclaseDM(id) {
   const falta = sc ? faltaEleccion(lista, st.elec) : 'Elige una subclase';
   return `<div class="sub-dm">
     <p class="cr-guia" style="margin-top:0">${f.subclase ? `Ahora: <b>${esc(f.subclase)}</b>${actual ? '' : ' (escrita a mano, no está en la lista)'}. ` : ''}${nivelDe(f) < nivelSubclase(c) ? `Va en nivel ${nivelDe(f)}: lo normal es elegirla en el nivel ${nivelSubclase(c)}, al subir. ` : ''}Al darla entra todo lo de su nivel actual (${nivelDe(f)}): rasgos, recursos y conjuros siempre preparados.</p>
-    ${htmlEligeSubclase(c, sc ? sc.nombre : '', 'scl-elegir')}
+    ${htmlEligeSubclase(c, sc ? sc.nombre : '', 'scl-elegir', '', fePorId(f.fe))}
     ${lista.length ? htmlElecciones(lista, st.elec, 'scl-elec') : ''}
     <div class="fila" style="margin-top:12px"><button type="button" class="btn btn-oro btn-peq" data-accion="scl-dar" data-id="${esc(id)}" ${falta || ui.esperando ? 'disabled' : ''}>${ui.esperando === 'scl:' + id ? 'Cargando…' : !f.subclase ? 'Dar esta subclase' : actual && sc && actual.nombre === sc.nombre ? 'Volver a aplicarla' : 'Cambiar a esta subclase'}</button>${falta ? `<span class="tenue" style="font-size:14px">${esc(falta)}</span>` : ''}
       ${f.subclase ? botonConfirmar('quitar-sub-' + id, 'Quitar la subclase', 'scl-quitar', `data-id="${esc(id)}"`, 'btn btn-peq btn-peligro') : ''}
@@ -2241,7 +2266,7 @@ function vistaSubida() {
   } else if (k === 'subclase') {
     const raro = f.subclase && !subclaseDeFicha(f, c) ? f.subclase : '';
     cuerpo = `<p class="cr-guia">Llegaste a tu nivel de subclase: elige tu especialidad de ${esc(c.nombre.toLowerCase())}. Te dará rasgos en los niveles que ves en cada carta${sn.a > nivelSubclase(c) ? `, y ahora mismo todo lo de hasta tu nivel ${sn.a}` : ''}. Tu DM lo revisa.</p>
-      ${htmlEligeSubclase(c, sn.subclase === MANTENER_SUB ? '' : sn.subclase, 'sn-subclase', raro ? `<button type="button" class="cr-carta${sn.subclase === MANTENER_SUB ? ' elegida' : ''}" data-accion="sn-subclase" data-n="${MANTENER_SUB}" aria-pressed="${sn.subclase === MANTENER_SUB}">${ilustracion('c:' + c.nombre, c.nombre)}<span class="cr-carta-txt"><b>Mantener «${esc(raro)}»</b><small>La subclase de tu campaña. Sus rasgos los maneja tu DM.</small></span></button>` : '')}`;
+      ${htmlEligeSubclase(c, sn.subclase === MANTENER_SUB ? '' : sn.subclase, 'sn-subclase', raro ? `<button type="button" class="cr-carta${sn.subclase === MANTENER_SUB ? ' elegida' : ''}" data-accion="sn-subclase" data-n="${MANTENER_SUB}" aria-pressed="${sn.subclase === MANTENER_SUB}">${ilustracion('c:' + c.nombre, c.nombre)}<span class="cr-carta-txt"><b>Mantener «${esc(raro)}»</b><small>La subclase de tu campaña. Sus rasgos los maneja tu DM.</small></span></button>` : '', fePorId(F(sn.id).fe))}`;
     if (subclaseDeNombre(c, sn.subclase) && !catalogoConj) cargarCatalogoConj();
   } else if (k === 'rasgos') {
     const scR = subclaseDeSubida(f, c, sn.a, sn);
@@ -2382,7 +2407,9 @@ function vistaHoja(id) {
         ${f.epiteto ? `<div class="epiteto">${esc(f.epiteto)}</div>` : ''}
         <h1>${esc(f.nombre)}</h1>
         ${datos ? `<div class="datos">${esc(datos)}</div>` : ''}
+        ${chipFe(f.fe)}
         <div class="cabeza-acciones">
+          ${puedeVer(id) ? `<button type="button" class="btn btn-peq" data-accion="fe-abrir" data-id="${esc(id)}">${f.fe ? 'Cambiar' : 'Elegir'} ${esBrujo(f) ? 'patrón' : 'fe'}</button>` : ''}
           <button type="button" class="btn btn-peq" data-accion="pj-editar" data-id="${esc(id)}">Editar ficha</button>
           <button type="button" class="btn btn-peq" data-accion="cambiar">Cambiar de personaje</button>
           ${abierto(id) ? `<button type="button" class="btn btn-peq" data-accion="bloquear" data-id="${esc(id)}">Bloquear</button>` : ''}
@@ -2551,7 +2578,7 @@ function listaEditada(campo, texto, previa) {
   });
 }
 
-const CAMPOS_TEXTO = ['nombre', 'epiteto', 'raza', 'clase', 'subclase', 'genero', 'alineamiento', 'nivel', 'edad', 'origen', 'color', 'pin', 'retrato', 'pvMax', 'ca', 'caNota', 'caBase', 'velocidad', 'iniciativa', 'competencia', 'cd', 'ataqueConjuro', 'apariencia', 'personalidad', 'historia', 'objetivo', 'cita'];
+const CAMPOS_TEXTO = ['nombre', 'epiteto', 'raza', 'clase', 'subclase', 'genero', 'alineamiento', 'fe', 'nivel', 'edad', 'origen', 'color', 'pin', 'retrato', 'pvMax', 'ca', 'caNota', 'caBase', 'velocidad', 'iniciativa', 'competencia', 'cd', 'ataqueConjuro', 'apariencia', 'personalidad', 'historia', 'objetivo', 'cita'];
 
 function cargarEditor(id) {
   for (const k of Object.keys(ui.borradores)) if (k.startsWith('pj-')) delete ui.borradores[k];
@@ -2583,6 +2610,7 @@ function vistaEditor() {
       ${campo('edad', 'Edad')}
       ${campo('genero', 'Género')}
       ${campo('alineamiento', 'Alineamiento')}
+      <div><label class="etq" for="pj-fe">Fe o patrón</label><select class="campo" id="pj-fe" data-borrador style="width:100%"><option value="">Sin definir</option>${[['Deidades', DIOSES_FE], ['Patrones', PATRONES_FE]].map(([t, l]) => `<optgroup label="${t}">${l.map((x) => `<option value="${x.id}"${ui.borradores['pj-fe'] === x.id ? ' selected' : ''}>${esc(`${x.nombre} (${x.tipo || x.dominios.join(' y ')})`)}</option>`).join('')}</optgroup>`).join('')}</select></div>
       ${campo('pin', 'PIN de 4 dígitos *', 'inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"')}
     </div>
     <div class="form-fila">
@@ -2635,6 +2663,7 @@ function vistaFicha() {
   if (ui.editandoPj && (ui.editandoPj === 'nuevo' || puedeVer(ui.editandoPj))) return vistaEditor();
   if (!ui.ver || !F(ui.ver).nombre) return vistaElegir();
   if (!puedeVer(ui.ver)) return vistaPin(ui.ver);
+  if (ui.feDe === ui.ver) return vistaFe(ui.ver);
   return vistaHoja(ui.ver);
 }
 
@@ -3464,7 +3493,7 @@ function htmlVistaPersonaje(id) {
   const esp = Object.entries(f.espacios || {}).filter(([, v]) => +v > 0);
   const est = chipsEstado('pj:' + id, { enlace: true, quitar: true });
   return `<section class="panel vista-pj" style="--c:${f.color}">
-    <div class="vista-pj-cab"><div style="min-width:0;flex:1"><h2>${esc(f.nombre)}</h2>${f.epiteto ? `<div class="tenue">${esc(f.epiteto)}</div>` : ''}<div class="pj-clase">${esc([f.raza, [f.clase, f.subclase].filter(Boolean).join(' · '), f.nivel ? `Nivel ${f.nivel}` : '', f.origen].filter(Boolean).join(' · '))}</div></div>
+    <div class="vista-pj-cab"><div style="min-width:0;flex:1"><h2>${esc(f.nombre)}</h2>${f.epiteto ? `<div class="tenue">${esc(f.epiteto)}</div>` : ''}<div class="pj-clase">${esc([f.raza, [f.clase, f.subclase].filter(Boolean).join(' · '), f.nivel ? `Nivel ${f.nivel}` : '', f.origen].filter(Boolean).join(' · '))}</div>${chipFe(f.fe)}</div>
       <div class="fila" style="gap:6px;justify-content:flex-end">
         ${subidaDe(id) ? `<span class="chip">${esc(estadoSubidaTxt(id))}</span>` : `<button type="button" class="btn btn-peq btn-oro" data-accion="sub-otorgar" data-id="${esc(id)}">Subir de nivel</button>`}
         <button type="button" class="btn btn-peq" data-accion="pj-ver" data-id="${esc(id)}">Ficha completa</button>
@@ -4919,11 +4948,11 @@ const ACCIONES = {
   'ins-quitar'() { if (!esDM()) return; sync.escribir({ 'escena/inscripcion': null }); aviso('La inscripción salió de la mesa'); },
   'alf-ver'(d) { if (ALFABETOS[d.a]) ui.glVer = d.a; render(); },
   'alf-elegir'(d) { ui.confirmar = null; if (!ALFABETOS[d.a] || !puedeVer(d.id) || alfDe(d.id)) { render(); return; } sync.escribir({ [`personajes/${d.id}/alfabeto`]: d.a }); aviso(`${F(d.id).nombre} conoce el alfabeto ${ALFABETOS[d.a].nombre}`); },
-  elegir(d) { ui.ver = d.id; ui.pin = ''; ui.pinError = false; ui.editandoPj = null; if (!['ficha', 'glifos'].includes(ui.ruta)) location.hash = 'ficha'; else render(); },
+  elegir(d) { ui.ver = d.id; ui.feDe = null; ui.pin = ''; ui.pinError = false; ui.editandoPj = null; if (!['ficha', 'glifos'].includes(ui.ruta)) location.hash = 'ficha'; else render(); },
   'pin-tecla'(d) { pinTecla(d.d); },
   'pin-borrar'() { ui.pin = ui.pin.slice(0, -1); ui.pinError = false; render(); },
   'pin-volver'() { if (ui.ruta === 'dm') location.hash = 'mesa'; else { ui.ver = null; render(); } },
-  cambiar() { ui.ver = null; ui.editandoPj = null; render(); },
+  cambiar() { ui.ver = null; ui.feDe = null; ui.editandoPj = null; render(); },
   bloquear(d) {
     delete ui.desbloqueos[d.id]; guardarDesbloqueos();
     if (ui.yo === d.id) { ui.yo = null; ls.set('mesa-yo', ''); }
@@ -5038,7 +5067,7 @@ const ACCIONES = {
     const num = (k) => { const v = parseInt(g(k), 10); return Number.isFinite(v) ? v : ''; };
     const ficha = {
       ...previo, // lo que el formulario no tiene (p. ej. la Maestría con armas) se queda
-      nombre, epiteto: g('epiteto'), raza: g('raza'), clase: g('clase'), subclase: g('subclase'), genero: g('genero'), alineamiento: g('alineamiento'),
+      nombre, epiteto: g('epiteto'), raza: g('raza'), clase: g('clase'), subclase: g('subclase'), genero: g('genero'), alineamiento: g('alineamiento'), fe: g('fe'),
       nivel: num('nivel') || 1, edad: g('edad'), origen: g('origen'),
       color: g('color') || COLORES[0], pin, retrato: g('retrato'),
       pvMax: pvMax > 0 ? pvMax : '', ca: num('ca'), caNota: g('caNota'), caBase: num('caBase'), velocidad: g('velocidad'), iniciativa: g('iniciativa'), competencia: g('competencia'),
@@ -5938,7 +5967,7 @@ if (!esDM()) return;
   'cr-descartar'() { ui.confirmar = null; ls.set('mesa-creador', ''); ui.cr = null; },
   'cr-especie'(d) { if (ui.cr.especie !== d.n) Object.assign(ui.cr, { especie: d.n, opcionEspecie: '', habEspecie: '' }); const fijas = habilidadesEspecie(); ui.cr.habilidades = ui.cr.habilidades.filter((h) => !fijas.includes(h)); guardarCr(); },
   'cr-opesp'(d) { ui.cr.opcionEspecie = d.n; if (!(habEspecieOpciones() || []).includes(ui.cr.habEspecie)) ui.cr.habEspecie = ''; guardarCr(); },
-  'cr-clase'(d) { if (ui.cr.clase !== d.n) Object.assign(ui.cr, { clase: d.n, habilidades: [], trucos: [], conjuros: [], equipoClase: 'A' }); guardarCr(); },
+  'cr-clase'(d) { if (d.n !== 'Brujo' && (fePorId(ui.cr.id.fe) || {}).tipo) ui.cr.id.fe = ''; if (ui.cr.clase !== d.n) Object.assign(ui.cr, { clase: d.n, habilidades: [], trucos: [], conjuros: [], equipoClase: 'A' }); guardarCr(); },
   'cr-trasfondo'(d) {
     if (ui.cr.trasfondo === d.n) return;
     ui.cr.trasfondo = d.n; ui.cr.bono2 = ''; ui.cr.bono1 = ''; ui.cr.equipoTrasfondo = 'A';
@@ -5967,6 +5996,14 @@ if (!esDM()) return;
     try { navigator.clipboard.writeText(t).then(hecho, () => { const el = $('#cr-prompt'); if (el) { el.select(); document.execCommand('copy'); hecho(); } }); } catch (e) { const el = $('#cr-prompt'); if (el) { el.select(); document.execCommand('copy'); hecho(); } }
   },
   'cr-sin-retrato'() { ui.cr.retratoSrc = ''; guardarCr(); },
+  'cr-fe'(d) { ui.cr.id.fe = ui.cr.id.fe === d.n ? '' : d.n; guardarCr(); },
+  'fe-abrir'(d) { if (puedeVer(d.id)) { ui.feDe = d.id; window.scrollTo(0, 0); } },
+  'fe-cerrar'() { ui.feDe = null; window.scrollTo(0, 0); },
+  async 'fe-elegir'(d) {
+    if (!puedeVer(d.id) || (d.n && !fePorId(d.n))) return;
+    const x = fePorId(d.n); await sync.escribir({ [`personajes/${d.id}/ficha/fe`]: d.n || null }); ui.feDe = null; window.scrollTo(0, 0);
+    aviso(x ? `${F(d.id).nombre} ${x.tipo ? 'tiene un pacto con' : 'le reza a'} ${x.nombre}` : 'Sin fe ni patrón');
+  },
   'cr-color'(d) { ui.cr.id.color = d.c; guardarCr(); },
   'leer-mas'(d) { if (ui.abiertos.has(d.k)) ui.abiertos.delete(d.k); else ui.abiertos.add(d.k); },
   'cr-paso'(d) {
