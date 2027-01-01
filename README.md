@@ -99,6 +99,8 @@ Doce dioses y cuatro patrones propios, pensados para cualquier campaña. Están 
 
 En **DM → Reglas → Panteón** salen además los secretos («Solo para el DM»). Es una cortina, no un candado: el texto está en el código público. Todo vive en `js/panteon.js`; para cambiar un texto basta con editarlo ahí.
 
+**Fe o patrón del personaje.** Se elige en el creador (paso «Fe», o «Patrón o fe» para el brujo) o, si el personaje ya existe, con **Elegir fe** en su ficha o en **Editar ficha**. Siempre es opcional y no cambia ningún número. Se guarda en `ficha.fe` (el id del dios o del patrón) y sale en la cabecera de la ficha, en «Personajes por aprobar» y en DM → Personajes; al tocarlo sube su carta, sin secretos. Al elegir subclase, la que va con su dios o su patrón queda señalada.
+
 ## Glifos
 
 Seis alfabetos propios para escribir en español y plantear acertijos de traducción. Cada jugador ve en **Glifos** la llave del alfabeto de su personaje, según su raza:

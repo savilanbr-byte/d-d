@@ -167,8 +167,23 @@ const MITO_SECRETO = [
   'Odelia trazó las reglas y **nunca soltó a su hermana**.',
 ];
 
-/* ---------- entradas ---------- */
 const todos = [...DIOSES, ...PATRONES];
+
+/* ---------- la fe de un personaje (ficha.fe = id del dios o del patrón) ---------- */
+export const fePorId = (id) => todos.find((x) => x.id === id) || null;
+export const DIOSES_FE = DIOSES; export const PATRONES_FE = PATRONES;
+// Con qué dios o patrón va una subclase («Dominio de la luz» → Nefira)
+export const feDeSubclase = (sub) => todos.find((x) => x.sub && x.sub[0].toLowerCase() === String(sub || '').trim().toLowerCase()) || null;
+// Contenido para el panel que sube desde abajo (sin secretos: se abre desde la ficha)
+export function panelFe(id) {
+  const x = fePorId(id); if (!x) return null;
+  const html = carta(x, false).replace(/<h2 class="rg-titulo">.*?<\/h2>/, '')
+    .replace(/data-accion="regla-ir" data-id="panteon-(\w+)"/g, 'data-accion="regla" data-t="dios" data-n="$1"')
+    .replace(/data-accion="regla-ir"/g, 'data-accion="rp-ir"');
+  return { titulo: x.nombre, etq: x.tipo ? 'Patrón' : 'Deidad', concepto: '', cuerpo: html, id: `panteon-${x.id}` };
+}
+
+/* ---------- entradas ---------- */
 const porId = new Map(todos.map((x) => [`panteon-${x.id}`, x]));
 const parejaDe = (x) => PAREJAS.find((p) => p.a === x.id || p.b === x.id);
 const dios = (id) => todos.find((x) => x.id === id);
@@ -178,7 +193,7 @@ export const esPanteon = (sec) => sec === 'panteon' || porId.has(sec);
 export function entradasPanteon(dm) {
   const e = todos.map((x) => {
     const p = parejaDe(x);
-    return { id: `panteon-${x.id}`, titulo: `${x.nombre}, ${x.titulo}`, donde: x.tipo ? 'Panteón › Patrones' : 'Panteón › Dioses',
+    return { id: `panteon-${x.id}`, titulo: `${x.nombre}, ${x.titulo.replace(/^(La|El) /, (t) => t.toLowerCase())}`, donde: x.tipo ? 'Panteón › Patrones' : 'Panteón › Dioses',
       txt: [x.dominios ? `Dominio: ${x.dominios.join(' y ')}.` : `Patrón ${x.tipo}.`, x.temas && `${x.temas}.`, x.quien, x.simbolo, x.rezo, x.pide, x.ofende, x.favor, x.da, x.cobra, p && p.texto, dm && x.secreto && x.secreto.replace(/\*\*/g, '')].filter(Boolean).join(' ') };
   });
   return [{ id: 'panteon', titulo: 'Panteón: dioses, deidades y patrones', donde: 'Capítulo', txt: ['La creación.', ...MITO, ...(dm ? MITO_SECRETO.map((t) => t.replace(/\*\*/g, '')) : [])].join(' ') }, ...e];
