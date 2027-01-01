@@ -1,15 +1,15 @@
-import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20261225b';
-import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20261225b';
-import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20261225b';
-import { vista as vistaReglasSRD } from './reglas.js?v=20261225b';
-import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20261225b';
-import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20261225b';
-import { animarTirada } from './animar-dados.js?v=20261225b';
-import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20261225b';
-import { ESTADOS, efectoEstado, leerEstados, inmunidadesEstado } from './estados.js?v=20261225b';
-import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20261225b';
-import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20261225b';
-import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20261225b';
+import { ATRIBUTOS, NOMBRE_ATRIBUTO, COLORES, CATEGORIAS, TIPOS_PRESENCIA, MOMENTOS, LUCES, CLIMAS, TEMPERATURAS, fichaVacia } from './datos.js?v=20270101a';
+import { crearSync, claveSegura, listarCampanas, crearCampana, eliminarCampana, crearSyncGlobal } from './sync.js?v=20270101a';
+import { PARTIDA_ID, CAMPANA_PEDIDA } from '../config.js?v=20270101a';
+import { vista as vistaReglasSRD } from './reglas.js?v=20270101a';
+import { abrirRegla, cerrarRegla, ocultarRegla, accionesRegla } from './panel-regla.js?v=20270101a';
+import { tirarExpr, tirarD20, bonoNum, modDe, promedio, saludAprox } from './dados.js?v=20270101a';
+import { animarTirada } from './animar-dados.js?v=20270101a';
+import { opcionesTurno, TIPOS_TURNO, ACCIONES_COMUNES, gastaUso, marcaTurno, reaccionUsada, hastaReaccion } from './turno.js?v=20270101a';
+import { ESTADOS, efectoEstado, leerEstados, inmunidadesEstado } from './estados.js?v=20270101a';
+import { ALFABETOS, alfabetoDeRaza, glifo, llaveHtml, guiaFono, limpiar as aGlifos, inscripcionAjustada, FONDOS, FONDO_PROPIO, EFECTOS, estiloDe, colorValido, contraste } from './glifos.js?v=20270101a';
+import { ARMAS, ARMADURAS, MONEDAS, competenteCon } from './equipo.js?v=20270101a';
+import { generarMapa, dibujarMapa, casillaDe, hexMapa, codigoMapa, leerCodigo, acercarA, ponerManos, nombreLugarMano, TIPOS_LUGAR_MANO, VERSION_GENERADOR, NOMBRES_ESTILO, ESCALAS, escalaDe, nombreEscala, ESTILOS_MAZMORRA, esMazmorra, KM_BASE_ESCENA, vToKm, kmToV, fmtKm, fmtViaje, TIPOS_ESCENA, BIOMAS, ANCHO_MAPA, ALTO_MAPA, NOMBRES_AMBIENTE } from './generador.js?v=20270101a';
 
 /* ================= UTILIDADES ================= */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1188,7 +1188,7 @@ let catalogoConj = null; let cargandoConj = null;
 function cargarCatalogoConj() {
   if (catalogoConj) return Promise.resolve();
   if (cargandoConj) return cargandoConj;
-  cargandoConj = fetch('reglas/conjuros.json?v=20261225b').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = null; render(); });
+  cargandoConj = fetch('reglas/conjuros.json?v=20270101a').then((r) => r.json()).then((d) => { catalogoConj = d.conjuros || []; }).catch(() => { aviso('No se pudo cargar el catálogo de conjuros'); }).finally(() => { cargandoConj = null; render(); });
   return cargandoConj;
 }
 const RAICES_CLASE = { bardo: 'bard', brujo: 'bruj', 'clérigo': 'cleri', druida: 'druid', explorador: 'explor', hechicero: 'hechicer', mago: 'mag', 'paladín': 'paladin' };
@@ -1292,7 +1292,7 @@ function cargarCreador() {
   if (datosCreador) return Promise.resolve();
   if (cargandoCreador) return cargandoCreador;
   const pedirJson = (u) => fetch(u).then((r) => r.json());
-  cargandoCreador = Promise.all([pedirJson('reglas/creador.json?v=20261225b'), pedirJson('reglas/subclases.json?v=20261225b').catch(() => ({}))])
+  cargandoCreador = Promise.all([pedirJson('reglas/creador.json?v=20270101a'), pedirJson('reglas/subclases.json?v=20270101a').catch(() => ({}))])
     .then(([d, s]) => { d.subclases = s.subclases || []; d.conjurosExtra = s.conjurosExtra || {}; datosCreador = d; })
     .catch(() => aviso('No se pudieron cargar los datos del creador')).finally(() => { cargandoCreador = null; render(); });
   return cargandoCreador;

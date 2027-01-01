@@ -3,6 +3,8 @@
 // reglas/reglas-extra.json añade lo que no está en el SRD (habilidades explicadas, dotes, trasfondos y especies).
 // También resuelve los nombres enlazados en el resto de la app (resolver, fichaDeRegla), que se ven en js/panel-regla.js.
 
+import { esPanteon, entradasPanteon, vistaPanteon } from './panteon.js?v=20270101a';
+
 export const ATRIBUCION = 'Esta obra incluye material procedente del documento de referencia del sistema 5.2.1 (“SRD 5.2.1”) de Wizards of the Coast LLC, disponible en https://www.dndbeyond.com/srd. La licencia sobre el SRD 5.2.1 se concede de acuerdo con la licencia internacional de atribución/reconocimiento 4.0 de Creative Commons, disponible en https://creativecommons.org/licenses/by/4.0/legalcode.';
 
 const datos = { jugador: null, dm: null };
@@ -80,7 +82,7 @@ export function cargar(grupo, alListo) {
   if (datos[grupo]) return;
   if (cargando[grupo]) { cargando[grupo].push(alListo); return; }
   cargando[grupo] = [alListo];
-  Promise.all([pedir(`reglas/reglas-${grupo}.json`), grupo === 'jugador' ? pedir('reglas/reglas-extra.json?v=20261225b').catch(() => ({})) : {}])
+  Promise.all([pedir(`reglas/reglas-${grupo}.json`), grupo === 'jugador' ? pedir('reglas/reglas-extra.json?v=20270101a').catch(() => ({})) : {}])
     .then(([d, extra]) => { sumarExtra(d, extra); if (grupo === 'jugador') agruparSubclases(d); indexar(grupo, d); datos[grupo] = d; errores[grupo] = false; })
     .catch(() => { errores[grupo] = true; })
     .finally(() => { const l = cargando[grupo]; delete cargando[grupo]; new Set(l).forEach((f) => f()); });
@@ -186,13 +188,17 @@ function htmlEntrada(e) {
 }
 
 /* ---------- búsqueda ---------- */
+// El panteón propio (js/panteon.js) se busca junto con las reglas; sus secretos, solo en el panel del DM
+const panteon = {};
+const delPanteon = (dm) => panteon[dm] || (panteon[dm] = entradasPanteon(dm).map((e) => ({ ...e, nivel: 2, tn: norm(e.titulo), txtN: norm(e.txt) })));
+
 function buscar(q, grupos) {
   const qn = norm(q).trim();
   if (qn.length < 2) return [];
   const toks = qn.split(/\s+/).filter(Boolean);
   const res = [];
-  for (const e of entradas.values()) {
-    if (!grupos.includes(e.grupo)) continue;
+  for (const e of [...entradas.values(), ...delPanteon(grupos.includes('dm'))]) {
+    if (e.grupo && !grupos.includes(e.grupo)) continue;
     let s = 0;
     if (e.tn === qn) s = 300;
     else if (e.tn.startsWith(qn)) s = 200;
@@ -226,13 +232,16 @@ export function vista(clave, est, alListo) {
   if (grupos.some((g) => errores[g])) return `<section class="panel"><p>No se pudieron cargar las reglas. Revisa la conexión y vuelve a abrir la pestaña.</p></section>`;
   if (!listos) return `<section class="panel rg"><p class="tenue">Cargando reglas…</p></section>`;
   const buscador = `<div class="rg-busca"><label class="sr" for="rq-${clave}">Buscar en las reglas</label>
-    <input class="campo" id="rq-${clave}" type="search" placeholder="${clave === 'dm' ? 'Buscar monstruo, objeto, regla, conjuro…' : 'Buscar regla, estado, conjuro, clase…'}" autocomplete="off" data-buscar="${clave}" value="${esc(est.q || '')}"></div>`;
+    <input class="campo" id="rq-${clave}" type="search" placeholder="${clave === 'dm' ? 'Buscar monstruo, objeto, regla, dios…' : 'Buscar regla, conjuro, clase, dios…'}" autocomplete="off" data-buscar="${clave}" value="${esc(est.q || '')}"></div>`;
+  const propio = (est.q || '').trim().length < 2 && esPanteon(est.sec); // el panteón no es del SRD
   let cuerpo;
   if ((est.q || '').trim().length >= 2) {
     const r = buscar(est.q, grupos);
     cuerpo = r.length
-      ? `<p class="tenue rg-cuenta">${r.length === 60 ? 'Más de 60' : r.length} resultado${r.length === 1 ? '' : 's'}</p><ul class="rg-resultados">${r.map(({ e, frag }) => `<li><button type="button" data-accion="regla-ir" data-id="${esc(e.id)}" data-desde-busqueda="1"><span class="rg-r-t">${esc(e.titulo)}</span><span class="rg-r-c">${esc(padres(e).map((p) => p.titulo).join(' › ') || 'Capítulo')}${clave === 'dm' && e.grupo === 'jugador' ? ' · reglas de jugador' : ''}</span>${frag ? `<span class="rg-r-f">${frag}</span>` : ''}</button></li>`).join('')}</ul>`
+      ? `<p class="tenue rg-cuenta">${r.length === 60 ? 'Más de 60' : r.length} resultado${r.length === 1 ? '' : 's'}</p><ul class="rg-resultados">${r.map(({ e, frag }) => `<li><button type="button" data-accion="regla-ir" data-id="${esc(e.id)}" data-desde-busqueda="1"><span class="rg-r-t">${esc(e.titulo)}</span><span class="rg-r-c">${esc(e.donde || padres(e).map((p) => p.titulo).join(' › ') || 'Capítulo')}${clave === 'dm' && e.grupo === 'jugador' ? ' · reglas de jugador' : ''}</span>${frag ? `<span class="rg-r-f">${frag}</span>` : ''}</button></li>`).join('')}</ul>`
       : '<p class="tenue">Nada coincide con esa búsqueda.</p>';
+  } else if (esPanteon(est.sec)) {
+    cuerpo = vistaPanteon(est.sec, { dm: clave === 'dm', qPrevia: est.qPrevia });
   } else if (est.sec && entradas.has(est.sec)) {
     const e = entradas.get(est.sec);
     const migas = padres(e);
@@ -242,12 +251,12 @@ export function vista(clave, est, alListo) {
       <nav class="rg-pasos">${ant ? `<button type="button" class="btn btn-peq" data-accion="regla-ir" data-id="${esc(ant.id)}">◀ ${esc(ant.titulo)}</button>` : '<span></span>'}${sig ? `<button type="button" class="btn btn-peq" data-accion="regla-ir" data-id="${esc(sig.id)}">${esc(sig.titulo)} ▶</button>` : ''}</nav>`;
   } else {
     const caps = datos[clave].capitulos;
-    cuerpo = `<div class="rg-caps">${caps.map((c) => `<button type="button" class="rg-cap" data-accion="regla-ir" data-id="${esc(c.id)}"><span class="rg-cap-t">${esc(c.titulo)}</span><span class="rg-cap-n">${c.nodos.filter((n) => n[0] === 'h' && n[1] === 2).length || c.nodos.filter((n) => n[0] === 'h').length} apartados</span></button>`).join('')}</div>
+    cuerpo = `<div class="rg-caps">${caps.map((c) => `<button type="button" class="rg-cap" data-accion="regla-ir" data-id="${esc(c.id)}"><span class="rg-cap-t">${esc(c.titulo)}</span><span class="rg-cap-n">${c.nodos.filter((n) => n[0] === 'h' && n[1] === 2).length || c.nodos.filter((n) => n[0] === 'h').length} apartados</span></button>`).join('')}<button type="button" class="rg-cap" data-accion="regla-ir" data-id="panteon"><span class="rg-cap-t">Panteón</span><span class="rg-cap-n">${clave === 'dm' ? 'Con los secretos del DM' : '12 dioses y 4 patrones'}</span></button></div>
       ${clave === 'dm' ? '<p class="tenue" style="font-size:14px">El buscador también encuentra las reglas de jugador.</p>' : ''}`;
   }
   return `<section class="panel rg" id="rg-panel">
-    <h2 class="panel-titulo">${clave === 'dm' ? 'Reglas del DM' : 'Reglas'} <span class="extra">SRD 5.2.1</span></h2>
-    ${buscador}${cuerpo}${pie}</section>`;
+    <h2 class="panel-titulo">${clave === 'dm' ? 'Reglas del DM' : 'Reglas'} <span class="extra">${propio ? 'Panteón propio' : 'SRD 5.2.1'}</span></h2>
+    ${buscador}${cuerpo}${propio ? '' : pie}</section>`;
 }
 
 /* ---------- nombres enlazados desde el resto de la app ---------- */
